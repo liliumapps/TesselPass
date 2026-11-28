@@ -65,6 +65,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.liliumapps.tesselpass.R
@@ -76,6 +77,7 @@ import androidx.compose.ui.unit.dp
 import androidx.fragment.app.FragmentActivity
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.liliumapps.tesselpass.security.BiometricAuth
 import com.liliumapps.tesselpass.security.VaultProfile
@@ -132,6 +134,7 @@ fun UnlockScreen(
     val activity = context as? FragmentActivity
     val scope = rememberCoroutineScope()
     val keyboard = LocalSoftwareKeyboardController.current
+    val passwordFocus = remember { FocusRequester() }
 
     var password by rememberSaveable(active?.id) { mutableStateOf("") }
     // A key file picked for this unlock, or none (Unlock options); remembered once the vault opens.
@@ -183,6 +186,16 @@ fun UnlockScreen(
 
     LaunchedEffect(state.biometricAvailable, active?.id) {
         if (state.biometricAvailable && !locked) launchBiometric()
+    }
+
+    LaunchedEffect(active?.id, switching, options, state.biometricAvailable, locked) {
+        if (!switching && !options && !state.biometricAvailable && !locked && active != null) {
+            // Let a dismissing modal sheet release window focus (and biometric state settle)
+            // before focusing the password field and opening the IME.
+            delay(150)
+            runCatching { passwordFocus.requestFocus() }
+            keyboard?.show()
+        }
     }
 
     Box(Modifier.fillMaxSize()) {
@@ -239,6 +252,7 @@ fun UnlockScreen(
             secret = true,
             imeAction = ImeAction.Done,
             isError = state.error != null,
+            focusRequester = passwordFocus,
             onImeAction = {
                 if (canUnlock && !state.loading && !state.awaitingKey) unlock()
             },

@@ -71,7 +71,7 @@ We believe **security should never be paywalled.** Encryption, YubiKey hardware 
 | Feature | Free | Tessel Pass Pro |
 |---|:---:|:---:|
 | Unlimited items, logins, cards & 2FA codes | ✅ | ✅ |
-| KeePass (`.kdbx`) vaults & full import/export | Up to 3 vaults | Unlimited |
+| KeePass (`.kdbx`) vaults & full import/export | Up to 2 vaults | Unlimited |
 | YubiKey (USB & NFC), Key Files & Biometric unlock | ✅ | ✅ |
 | Android Autofill & Auto-copy TOTP on autofill | ✅ | ✅ |
 | Security Health Dashboard & Password Generator | ✅ | ✅ |

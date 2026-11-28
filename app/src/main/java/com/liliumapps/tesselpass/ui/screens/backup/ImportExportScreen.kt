@@ -194,7 +194,20 @@ private fun ExportSheet(viewModel: ImportExportViewModel, onDone: () -> Unit) {
                 modifier = Modifier.padding(horizontal = 6.dp),
             )
             QpTextField(value = password, onValueChange = { password = it }, label = stringResource(R.string.backup_password), secret = true, imeAction = ImeAction.Done)
-            if (password.isNotEmpty()) StrengthLine(PasswordStrength.evaluate(password), Modifier.padding(horizontal = 4.dp))
+            if (password.isNotEmpty()) {
+                StrengthLine(
+                    PasswordStrength.evaluate(password),
+                    Modifier.padding(horizontal = 4.dp),
+                    detail = if (password.length < PasswordPolicy.MIN_LENGTH) {
+                        pluralStringResource(R.plurals.setup_strength_min_length, PasswordPolicy.MIN_LENGTH, PasswordPolicy.MIN_LENGTH)
+                    } else {
+                        null
+                    },
+                )
+            }
+            if (PasswordPolicy.isAcceptable(password) && !PasswordPolicy.isStrong(password)) {
+                InfoNote(stringResource(R.string.setup_password_weak_storage_warning), tone = com.liliumapps.tesselpass.ui.design.BadgeTone.Warn)
+            }
             if (viewModel.vaultUsesKeyFile) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(checked = keepKeyFile, onCheckedChange = { keepKeyFile = it })

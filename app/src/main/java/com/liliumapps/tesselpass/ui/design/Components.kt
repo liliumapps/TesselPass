@@ -70,6 +70,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -490,6 +491,7 @@ fun QpTextField(
     /** Whether a [secret] is shown, when the caller decides; null keeps it to the show/hide toggle. */
     revealed: Boolean? = null,
     onRevealedChange: ((Boolean) -> Unit)? = null,
+    focusRequester: FocusRequester = remember { FocusRequester() },
 ) {
     Box(
         modifier
@@ -517,6 +519,7 @@ fun QpTextField(
             labelAsHint = true,
             revealed = revealed,
             onRevealedChange = onRevealedChange,
+            focusRequester = focusRequester,
         )
     }
 }

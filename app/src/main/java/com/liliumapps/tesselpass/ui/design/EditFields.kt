@@ -36,6 +36,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -81,8 +82,10 @@ fun QpEditRow(
      */
     revealed: Boolean? = null,
     onRevealedChange: ((Boolean) -> Unit)? = null,
+    focusRequester: FocusRequester = remember { FocusRequester() },
 ) {
-    val focus = remember { FocusRequester() }
+    val focus = focusRequester
+    val keyboard = LocalSoftwareKeyboardController.current
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     var ownRevealed by rememberSaveable { mutableStateOf(false) }
@@ -99,7 +102,10 @@ fun QpEditRow(
         modifier
             .fillMaxWidth()
             .heightIn(min = if (labelAsHint) 56.dp else 64.dp)
-            .clickable(interactionSource = null, indication = null, enabled = enabled) { focus.requestFocus() }
+            .clickable(interactionSource = null, indication = null, enabled = enabled) {
+                focus.requestFocus()
+                keyboard?.show()
+            }
             .padding(start = 16.dp, end = if (trailing != null || secret) 4.dp else 16.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

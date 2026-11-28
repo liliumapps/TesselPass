@@ -39,7 +39,7 @@ data class Limits(
     companion object {
         private const val MB = 1024L * 1024L
 
-        val Free = Limits(attachmentsPerItem = 5, attachmentBytes = 5 * MB, attachmentBytesPerItem = 25 * MB, folders = 20, tags = 25, vaults = 3)
+        val Free = Limits(attachmentsPerItem = 5, attachmentBytes = 5 * MB, attachmentBytesPerItem = 25 * MB, folders = 20, tags = 25, vaults = 2)
         val Pro = Limits(attachmentsPerItem = Int.MAX_VALUE, attachmentBytes = 20 * MB, attachmentBytesPerItem = 64 * MB, folders = Int.MAX_VALUE, tags = Int.MAX_VALUE, vaults = Int.MAX_VALUE)
 
         fun of(pro: Boolean) = if (pro) Pro else Free

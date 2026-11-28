@@ -29,6 +29,11 @@ class VaultLimitsTest {
 
     private fun free(folders: List<Folder> = emptyList(), items: List<VaultItem> = emptyList()) = VaultLimits(Limits.Free, folders, items)
 
+    @Test
+    fun freeVault_allowsUpToTwoVaults() {
+        assertEquals(2, Limits.Free.vaults)
+    }
+
     // ---- Folders --------------------------------------------------------------------
 
     @Test

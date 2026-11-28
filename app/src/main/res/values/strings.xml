@@ -857,6 +857,8 @@
     <!-- New vault: the one note under the master password fields, said calmly. "Us" is the makers
          of Tessel Pass. -->
     <string name="setup_password_note">You can change your master password later, while the vault is unlocked. If you forget it, nobody can reset it, not even us, so keep it somewhere safe.</string>
+    <string name="setup_password_weak_warning">This password is easier to guess. Consider using at least 12 characters or the suggested passphrase.</string>
+    <string name="setup_password_weak_storage_warning">This vault is saved in a folder where the file can be copied or synced. Using a stronger password (12+ characters or a passphrase) is strongly recommended.</string>
     <string name="setup_create_vault">Create vault</string>
     <string name="setup_open_title">Open KeePass database</string>
     <string name="setup_choose_kdbx">Choose a .kdbx file</string>

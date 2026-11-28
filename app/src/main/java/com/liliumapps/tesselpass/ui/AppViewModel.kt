@@ -1,9 +1,10 @@
 package com.liliumapps.tesselpass.ui
 
+import android.net.Uri
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -18,6 +19,7 @@ import com.liliumapps.tesselpass.security.AppLockManager
 import com.liliumapps.tesselpass.security.LockManager
 import com.liliumapps.tesselpass.security.VaultCrypto
 import com.liliumapps.tesselpass.R
+import com.liliumapps.tesselpass.ui.screens.setup.SetupStep
 import com.liliumapps.tesselpass.ui.userMessage
 import javax.inject.Inject
 
@@ -33,10 +35,15 @@ data class AppUiState(
     val opening: Boolean = false,
     /** [AppPhase.RECOVERY] because the vault's file in a folder couldn't be reached: it can be found again. */
     val linkLost: Boolean = false,
+    /** Current step within [AppPhase.SETUP], persisted across activity recreation and file pickers. */
+    val setupStep: SetupStep? = null,
+    /** File chosen in the system document picker for opening an existing vault. */
+    val openFileUri: Uri? = null,
 )
 
 @HiltViewModel
 class AppViewModel @Inject constructor(
+    private val savedStateHandle: SavedStateHandle,
     private val crypto: VaultCrypto,
     private val settingsRepository: SettingsRepository,
     private val repository: VaultRepository,
@@ -52,37 +59,57 @@ class AppViewModel @Inject constructor(
     val activeVaultColor: StateFlow<String?> =
         crypto.activeVault.map { it?.color }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    private val addingVault = MutableStateFlow(false)
+    private val addingVault = savedStateHandle.getStateFlow(KEY_ADDING_VAULT, false)
+    private val setupStep = savedStateHandle.getStateFlow<String?>(KEY_SETUP_STEP, null)
+    private val openFileUri = savedStateHandle.getStateFlow<Uri?>(KEY_OPEN_FILE_URI, null)
 
     val uiState: StateFlow<AppUiState> =
         combine(
-            settingsRepository.settings,
-            crypto.unlocked,
-            crypto.status,
-            repository.loaded,
-            addingVault,
-        ) { settings, unlocked, status, loaded, adding ->
+            combine(settingsRepository.settings, crypto.unlocked, crypto.status, repository.loaded, addingVault) { settings, unlocked, status, loaded, adding ->
+                BaseState(settings, unlocked, status, loaded, adding)
+            },
+            setupStep,
+            openFileUri,
+        ) { base, stepName, fileUri ->
             val phase = when {
-                status == null -> AppPhase.LOADING
+                base.status == null -> AppPhase.LOADING
                 // Only show the vault once it has been read into memory, so the list doesn't flash empty.
-                unlocked && loaded -> AppPhase.UNLOCKED
-                unlocked -> AppPhase.LOADING
-                status.recoveryRequired -> AppPhase.RECOVERY
-                !status.initialized || adding -> AppPhase.SETUP
+                base.unlocked && base.loaded -> AppPhase.UNLOCKED
+                base.unlocked -> AppPhase.LOADING
+                base.status.recoveryRequired -> AppPhase.RECOVERY
+                !base.status.initialized || base.adding -> AppPhase.SETUP
                 else -> AppPhase.LOCKED
             }
             AppUiState(
                 phase = phase,
-                settings = settings,
-                addingVault = adding && status?.initialized == true,
-                opening = unlocked && !loaded,
-                linkLost = status?.linkLost == true,
+                settings = base.settings,
+                addingVault = base.adding && base.status?.initialized == true,
+                opening = base.unlocked && !base.loaded,
+                linkLost = base.status?.linkLost == true,
+                setupStep = stepName?.let { runCatching { SetupStep.valueOf(it) }.getOrNull() },
+                openFileUri = fileUri,
             )
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), AppUiState())
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, AppUiState())
+
+    private data class BaseState(
+        val settings: AppSettings,
+        val unlocked: Boolean,
+        val status: VaultCrypto.Status?,
+        val loaded: Boolean,
+        val adding: Boolean,
+    )
 
     init {
         // Leaving setup by unlocking a new vault ends "adding".
-        viewModelScope.launch { crypto.unlocked.collect { if (it) addingVault.value = false } }
+        viewModelScope.launch {
+            crypto.unlocked.collect {
+                if (it) {
+                    savedStateHandle[KEY_ADDING_VAULT] = false
+                    savedStateHandle[KEY_SETUP_STEP] = null
+                    savedStateHandle[KEY_OPEN_FILE_URI] = null
+                }
+            }
+        }
         // Offer this vault to other password managers' import (labelled with its name).
         viewModelScope.launch {
             crypto.unlocked.collect { unlocked -> if (unlocked) transfer.refreshExport(crypto.activeVault.value?.name ?: "Tessel Pass") }
@@ -95,11 +122,40 @@ class AppViewModel @Inject constructor(
 
     fun addVault() {
         if (proAccess.has(com.liliumapps.tesselpass.domain.ProFeature.HIGHER_LIMITS) || crypto.vaults.value.size < com.liliumapps.tesselpass.domain.Limits.Free.vaults) {
-            addingVault.value = true
+            savedStateHandle[KEY_SETUP_STEP] = SetupStep.WELCOME.name
+            savedStateHandle[KEY_OPEN_FILE_URI] = null
+            savedStateHandle[KEY_ADDING_VAULT] = true
         }
     }
 
-    fun cancelAddVault() { addingVault.value = false }
+    fun cancelAddVault() {
+        savedStateHandle[KEY_ADDING_VAULT] = false
+        savedStateHandle[KEY_SETUP_STEP] = null
+        savedStateHandle[KEY_OPEN_FILE_URI] = null
+    }
+
+    fun setSetupStep(step: SetupStep) {
+        savedStateHandle[KEY_SETUP_STEP] = step.name
+        if (step != SetupStep.OPEN) savedStateHandle[KEY_OPEN_FILE_URI] = null
+    }
+
+    fun onOpenVaultFilePicked(uri: Uri?) {
+        if (uri != null) {
+            savedStateHandle[KEY_OPEN_FILE_URI] = uri
+            savedStateHandle[KEY_SETUP_STEP] = SetupStep.OPEN.name
+            if (crypto.status.value?.initialized == true) {
+                savedStateHandle[KEY_ADDING_VAULT] = true
+            }
+        } else if (openFileUri.value == null) {
+            savedStateHandle[KEY_SETUP_STEP] = SetupStep.WELCOME.name
+        }
+    }
+
+    companion object {
+        private const val KEY_ADDING_VAULT = "adding_vault"
+        private const val KEY_SETUP_STEP = "setup_step"
+        private const val KEY_OPEN_FILE_URI = "open_file_uri"
+    }
 
     /** "How Tessel Pass works" was finished or skipped: it doesn't open setup again. */
     fun completeOnboarding() {

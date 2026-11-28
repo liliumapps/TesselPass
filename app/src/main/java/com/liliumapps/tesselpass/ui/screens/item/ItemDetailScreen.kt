@@ -146,8 +146,26 @@ fun ItemDetailScreen(
 
     val item = state.item
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-    // Shows every hidden value at once; each field's own eye still works after.
-    var revealAll by rememberSaveable { mutableStateOf(false) }
+    val schemaFields = remember(item) {
+        item?.type?.schema?.mapNotNull { spec -> item.fields[spec.key]?.takeIf { it.isNotBlank() }?.let { spec to it } }.orEmpty()
+    }
+    val passkey = remember(item) { item?.let(Passkeys::of) }
+    val custom = remember(item, passkey) {
+        item?.customFields?.filter { it.value.isNotBlank() && (passkey == null || !Passkeys.isPasskeyField(it.label)) }.orEmpty()
+    }
+    val secretKeys = remember(schemaFields, custom) {
+        buildList {
+            schemaFields.forEach { (spec, _) -> if (spec.isSecret) add("schema:${spec.key}") }
+            custom.forEachIndexed { index, field -> if (field.secret) add("custom:$index:${field.label}") }
+        }
+    }
+    // Tracks which secret fields are currently revealed so the top bar button is strictly
+    // "Show all" (reveals every secret) or "Hide all" (hides every secret), never an inverted toggle.
+    var revealedKeys by rememberSaveable(itemId) { mutableStateOf(emptyList<String>()) }
+    val allRevealed = secretKeys.isNotEmpty() && secretKeys.all { it in revealedKeys }
+    fun toggleSecretKey(key: String) {
+        revealedKeys = if (key in revealedKeys) revealedKeys - key else revealedKeys + key
+    }
     Scaffold(
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
         containerColor = androidx.compose.ui.graphics.Color.Transparent,
@@ -161,11 +179,13 @@ fun ItemDetailScreen(
                             tint = if (item.favorite) MaterialTheme.ext.warn else MaterialTheme.ext.textMed,
                         )
                     }
-                    IconButton(onClick = { revealAll = !revealAll }) {
-                        Icon(
-                            if (revealAll) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
-                            contentDescription = stringResource(if (revealAll) R.string.item_detail_hide_all else R.string.item_detail_show_all),
-                        )
+                    if (secretKeys.isNotEmpty()) {
+                        IconButton(onClick = { revealedKeys = if (allRevealed) emptyList() else secretKeys }) {
+                            Icon(
+                                if (allRevealed) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
+                                contentDescription = stringResource(if (allRevealed) R.string.item_detail_hide_all else R.string.item_detail_show_all),
+                            )
+                        }
                     }
                     IconButton(onClick = onEdit) { Icon(Icons.Filled.Edit, contentDescription = stringResource(R.string.action_edit)) }
                 }
@@ -205,13 +225,14 @@ fun ItemDetailScreen(
             }
 
             // Fields + code
-            val schemaFields = item.type.schema.mapNotNull { spec -> item.fields[spec.key]?.takeIf { it.isNotBlank() }?.let { spec to it } }
             if (schemaFields.isNotEmpty() || item.hasTotp) {
                 QpGroup(Modifier.padding(top = 12.dp)) {
                     schemaFields.forEach { (spec, value) ->
+                        val key = "schema:${spec.key}"
                         item {
                             FieldRow(
-                                revealAll = revealAll,
+                                revealed = key in revealedKeys,
+                                onToggleReveal = { toggleSecretKey(key) },
                                 label = item.type.fieldLabel(spec),
                                 value = value,
                                 secret = spec.isSecret,
@@ -243,18 +264,18 @@ fun ItemDetailScreen(
             }
 
             // Passkey (KeePassXC's fields), then the other custom fields
-            val passkey = Passkeys.of(item)
             passkey?.let { PasskeySection(it, onDelete = viewModel::deletePasskey) }
-            val custom = item.customFields.filter { it.value.isNotBlank() && (passkey == null || !Passkeys.isPasskeyField(it.label)) }
             if (custom.isNotEmpty()) {
                 val templateKinds = viewModel.templateKinds(item.templateId)
                 QpGroup(title = stringResource(R.string.item_detail_more_fields)) {
-                    custom.forEach { field ->
+                    custom.forEachIndexed { index, field ->
+                        val key = "custom:$index:${field.label}"
                         // A template's own kind wins for its fields; a hidden field stays hidden.
                         val kind = if (field.secret) FieldKind.SECRET else templateKinds[field.label]?.takeIf { it != FieldKind.SECRET } ?: field.kind
                         item {
                             FieldRow(
-                                revealAll = revealAll,
+                                revealed = key in revealedKeys,
+                                onToggleReveal = { toggleSecretKey(key) },
                                 label = field.label,
                                 value = if (kind == FieldKind.DATE) shownDate(field.value) else field.value,
                                 secret = field.secret,
@@ -386,7 +407,8 @@ fun ItemDetailScreen(
 
 @Composable
 private fun FieldRow(
-    revealAll: Boolean,
+    revealed: Boolean,
+    onToggleReveal: () -> Unit,
     label: String,
     value: String,
     secret: Boolean,
@@ -401,7 +423,6 @@ private fun FieldRow(
     /** Trailing actions after copy, as the menu on an old password. */
     extra: (@Composable () -> Unit)? = null,
 ) {
-    var revealed by rememberSaveable(label, revealAll) { mutableStateOf(revealAll) }
     Row(
         Modifier.fillMaxWidth().heightIn(min = 60.dp).clickable(onClick = onCopy).padding(start = 16.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -424,7 +445,7 @@ private fun FieldRow(
             }
         }
         if (secret) {
-            IconButton(onClick = { revealed = !revealed }) {
+            IconButton(onClick = onToggleReveal) {
                 Icon(if (revealed) Icons.Filled.VisibilityOff else Icons.Filled.Visibility, contentDescription = stringResource(if (revealed) R.string.action_hide else R.string.action_show), tint = MaterialTheme.ext.textMed)
             }
         }
@@ -503,8 +524,10 @@ private fun DetailsGroup(
             if (showHistory) {
                 history.forEach { (secret, replacedAt) ->
                     item {
+                        var historyRevealed by rememberSaveable(replacedAt) { mutableStateOf(false) }
                         FieldRow(
-                            revealAll = false,
+                            revealed = historyRevealed,
+                            onToggleReveal = { historyRevealed = !historyRevealed },
                             label = stringResource(R.string.item_detail_replaced_on, formatDate(replacedAt)),
                             value = secret,
                             secret = true,

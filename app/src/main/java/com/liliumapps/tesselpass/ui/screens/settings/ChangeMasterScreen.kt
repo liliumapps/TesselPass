@@ -59,6 +59,7 @@ fun ChangeMasterScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltVi
     YubiKeyListener(viewModel.yubiKey, enabled = usesYubiKey)
     val strength = PasswordStrength.evaluate(next)
     val acceptable = PasswordPolicy.isAcceptable(next)
+    val strong = PasswordPolicy.isStrong(next)
     val matches = next.isNotEmpty() && next == confirm
 
     Scaffold(containerColor = androidx.compose.ui.graphics.Color.Transparent, topBar = { QpTopBar(title = stringResource(R.string.settings_master_password), onBack = onBack) }) { padding ->
@@ -72,7 +73,16 @@ fun ChangeMasterScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltVi
             if (usesYubiKey) InfoNote(stringResource(R.string.change_master_yubikey_note))
             QpTextField(value = current, onValueChange = { current = it; wrongCurrent = false }, label = stringResource(R.string.change_master_current), secret = true, isError = wrongCurrent)
             QpTextField(value = next, onValueChange = { if (it.length <= PasswordPolicy.MAX_LENGTH) next = it }, label = stringResource(R.string.change_master_new), secret = true)
-            if (next.isNotEmpty()) StrengthLine(strength, Modifier.padding(horizontal = 4.dp), detail = if (!acceptable) stringResource(R.string.change_master_needs, PasswordStrength.MIN_VAULT_BITS.toInt(), PasswordPolicy.MIN_LENGTH) else null)
+            if (next.isNotEmpty()) {
+                StrengthLine(
+                    strength,
+                    Modifier.padding(horizontal = 4.dp),
+                    detail = if (!acceptable) androidx.compose.ui.res.pluralStringResource(R.plurals.setup_strength_min_length, PasswordPolicy.MIN_LENGTH, PasswordPolicy.MIN_LENGTH) else null,
+                )
+            }
+            if (acceptable && !strong) {
+                InfoNote(stringResource(R.string.setup_password_weak_warning), tone = BadgeTone.Warn)
+            }
             PassphraseSuggestion(onUse = { next = it; confirm = it })
             QpTextField(
                 value = confirm,

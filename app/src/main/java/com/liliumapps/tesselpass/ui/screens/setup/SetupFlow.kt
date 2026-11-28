@@ -28,9 +28,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Lock
@@ -97,7 +97,7 @@ import com.liliumapps.tesselpass.ui.screens.auth.AuthViewModel
 import com.liliumapps.tesselpass.ui.theme.AccentPalette
 import com.liliumapps.tesselpass.ui.theme.ext
 
-private enum class SetupStep { INTRO, WELCOME, CREATE, OPEN }
+enum class SetupStep { INTRO, WELCOME, CREATE, OPEN }
 
 /**
  * First run, or adding another vault: welcome, then create a vault or open a KeePass database.
@@ -111,33 +111,44 @@ fun SetupFlow(
     onCancel: (() -> Unit)?,
     showIntro: Boolean = false,
     onIntroSeen: () -> Unit = {},
+    step: SetupStep? = null,
+    onStepChange: (SetupStep) -> Unit = {},
+    openFileUri: Uri? = null,
+    onPickOpenFile: () -> Unit = {},
 ) {
-    var step by rememberSaveable { mutableStateOf(if (showIntro) SetupStep.INTRO else SetupStep.WELCOME) }
+    val currentStep = step ?: if (showIntro) SetupStep.INTRO else SetupStep.WELCOME
     fun leaveIntro() {
         if (showIntro) onIntroSeen()
-        step = SetupStep.WELCOME
+        onStepChange(SetupStep.WELCOME)
     }
-    BackHandler(enabled = step != SetupStep.WELCOME || onCancel != null) {
-        when (step) {
+    BackHandler(enabled = currentStep != SetupStep.WELCOME || onCancel != null) {
+        when (currentStep) {
             SetupStep.INTRO -> leaveIntro()
             SetupStep.WELCOME -> onCancel?.invoke()
-            else -> step = SetupStep.WELCOME
+            else -> onStepChange(SetupStep.WELCOME)
         }
     }
     Box(Modifier.fillMaxSize()) {
-    AnimatedContent(targetState = step, label = "setup") { current ->
+    AnimatedContent(targetState = currentStep, label = "setup") { current ->
         when (current) {
             SetupStep.INTRO -> HowItWorksIntro(onDone = ::leaveIntro)
             SetupStep.WELCOME -> WelcomeScreen(
                 accent = accent,
                 adding = onCancel != null,
-                onCreate = { step = SetupStep.CREATE },
-                onOpen = { step = SetupStep.OPEN },
-                onHowItWorks = { step = SetupStep.INTRO },
+                onCreate = { onStepChange(SetupStep.CREATE) },
+                onOpen = {
+                    onStepChange(SetupStep.OPEN)
+                    onPickOpenFile()
+                },
+                onHowItWorks = { onStepChange(SetupStep.INTRO) },
                 onCancel = onCancel,
             )
-            SetupStep.CREATE -> CreateVaultScreen(firstVault = onCancel == null, onBack = { step = SetupStep.WELCOME })
-            SetupStep.OPEN -> OpenVaultScreen(onBack = { step = SetupStep.WELCOME })
+            SetupStep.CREATE -> CreateVaultScreen(firstVault = onCancel == null, onBack = { onStepChange(SetupStep.WELCOME) })
+            SetupStep.OPEN -> OpenVaultScreen(
+                file = openFileUri,
+                onPickFile = onPickOpenFile,
+                onBack = { onStepChange(SetupStep.WELCOME) },
+            )
         }
     }
     // While working, the app's UnlockCover is drawn above this screen.
@@ -163,7 +174,7 @@ private fun WelcomeScreen(
         Box(Modifier.fillMaxWidth().height(56.dp)) {
             if (onCancel != null) {
                 IconButton(onClick = onCancel, modifier = Modifier.align(Alignment.CenterStart)) {
-                    Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.action_cancel))
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                 }
             }
         }
@@ -215,7 +226,7 @@ private fun CreateVaultScreen(
     // A suggested password is shown in both fields, so it can be written down.
     var passwordShown by rememberSaveable { mutableStateOf(false) }
     var confirmShown by rememberSaveable { mutableStateOf(false) }
-    var folder by remember { mutableStateOf<Uri?>(null) }
+    var folder by rememberSaveable { mutableStateOf<Uri?>(null) }
     var keyFile by remember { mutableStateOf<VaultCrypto.KeyFileSource?>(null) }
     val keyFileName = remember(keyFile) { keyFile?.let { fileLabel(context, it.uri) } }
     var yubiKeySlot by rememberSaveable { mutableStateOf<Int?>(null) }
@@ -236,6 +247,7 @@ private fun CreateVaultScreen(
     }
 
     val acceptable = PasswordPolicy.isAcceptable(password)
+    val strong = PasswordPolicy.isStrong(password)
     val matches = password.isNotEmpty() && password == confirm
     val canCreate = name.isNotBlank() && acceptable && matches && !state.loading
     // Why Create is off, said above the button rather than left to guess.
@@ -243,7 +255,6 @@ private fun CreateVaultScreen(
         name.isBlank() -> stringResource(R.string.setup_blocker_name)
         password.isEmpty() -> stringResource(R.string.setup_blocker_password)
         password.length < PasswordPolicy.MIN_LENGTH -> pluralStringResource(R.plurals.setup_blocker_too_short, PasswordPolicy.MIN_LENGTH, PasswordPolicy.MIN_LENGTH)
-        !acceptable -> stringResource(R.string.setup_blocker_too_easy)
         confirm.isEmpty() -> stringResource(R.string.setup_blocker_confirm)
         !matches -> stringResource(R.string.setup_blocker_mismatch)
         else -> null
@@ -282,11 +293,17 @@ private fun CreateVaultScreen(
                 StrengthLine(
                     state.strength,
                     modifier = Modifier.padding(horizontal = 4.dp),
-                    detail = when {
-                        password.length < PasswordPolicy.MIN_LENGTH -> pluralStringResource(R.plurals.setup_strength_min_length, PasswordPolicy.MIN_LENGTH, PasswordPolicy.MIN_LENGTH)
-                        !acceptable -> stringResource(R.string.setup_strength_needs_bits, PasswordStrength.MIN_VAULT_BITS.toInt())
-                        else -> null
+                    detail = if (password.length < PasswordPolicy.MIN_LENGTH) {
+                        pluralStringResource(R.plurals.setup_strength_min_length, PasswordPolicy.MIN_LENGTH, PasswordPolicy.MIN_LENGTH)
+                    } else {
+                        null
                     },
+                )
+            }
+            if (acceptable && !strong) {
+                InfoNote(
+                    stringResource(if (folder != null) R.string.setup_password_weak_storage_warning else R.string.setup_password_weak_warning),
+                    tone = BadgeTone.Warn,
                 )
             }
             QpTextField(
@@ -378,15 +395,15 @@ private fun CreateVaultScreen(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun OpenVaultScreen(
+    file: Uri?,
+    onPickFile: () -> Unit,
     onBack: () -> Unit,
     viewModel: AuthViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    var file by remember { mutableStateOf<Uri?>(null) }
-    var askedForFile by rememberSaveable { mutableStateOf(false) }
     var password by rememberSaveable { mutableStateOf("") }
-    var keyFile by remember { mutableStateOf<Uri?>(null) }
+    var keyFile by rememberSaveable { mutableStateOf<Uri?>(null) }
     var keepInPlace by rememberSaveable { mutableStateOf(true) }
     // Opening a database that needs a YubiKey is free: nobody is kept from their data.
     var yubiKeySlot by rememberSaveable { mutableStateOf<Int?>(null) }
@@ -395,15 +412,6 @@ private fun OpenVaultScreen(
     val keyState by viewModel.yubiKey.state.collectAsStateWithLifecycle()
     // Reads the key's slots while choosing; the challenge itself comes when the database opens.
     YubiKeyListener(viewModel.yubiKey, enabled = yubiKeySlot != null || page == KeyPage.TEST, readSlots = !state.awaitingKey && !state.loading)
-    val pickFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) file = uri else if (file == null) onBack()
-    }
-    LaunchedEffect(Unit) {
-        if (!askedForFile) {
-            askedForFile = true
-            pickFile.launch(arrayOf("*/*"))
-        }
-    }
 
     Scaffold(
         containerColor = androidx.compose.ui.graphics.Color.Transparent,
@@ -432,7 +440,7 @@ private fun OpenVaultScreen(
                                 Icon(Icons.Filled.FolderOpen, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                             }
                         },
-                        trailing = { TextButton(onClick = { pickFile.launch(arrayOf("*/*")) }) { Text(stringResource(R.string.action_change)) } },
+                        trailing = { TextButton(onClick = onPickFile) { Text(stringResource(R.string.action_change)) } },
                     )
                 }
             }

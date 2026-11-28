@@ -1,6 +1,8 @@
 package com.liliumapps.tesselpass.ui
 
 import android.app.Activity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -114,6 +116,11 @@ fun TesselPassApp(
                 animate = animate,
             )
         }
+        // Registered at the app root so picking a .kdbx file still lands on OpenVaultScreen even
+        // if Android recreates the activity while the system file picker is open.
+        val pickOpenVaultFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            appViewModel.onOpenVaultFilePicked(uri)
+        }
         CompositionLocalProvider(LocalToast provides toast) {
             Box(Modifier.fillMaxSize().paperDotGrid()) {
                 AnimatedContent(
@@ -142,6 +149,10 @@ fun TesselPassApp(
                             onCancel = if (uiState.addingVault) appViewModel::cancelAddVault else null,
                             showIntro = Onboarding.startsWithIntro(settings.onboardingComplete, uiState.addingVault),
                             onIntroSeen = appViewModel::completeOnboarding,
+                            step = uiState.setupStep,
+                            onStepChange = appViewModel::setSetupStep,
+                            openFileUri = uiState.openFileUri,
+                            onPickOpenFile = { pickOpenVaultFile.launch(arrayOf("*/*")) },
                         )
                         AppPhase.LOCKED -> UnlockScreen(
                             accent = effectiveAccent,
