@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- A stand-in "other app" with a login form, for the autofill part of the screen tour.
+             It lives in the test APK (another package), so Tessel Pass's autofill serves it. -->
+        <activity
+            android:name="com.liliumapps.tesselpass.tour.TourLoginActivity"
+            android:exported="true"
+            android:label="Tour Login"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar"
+            android:windowSoftInputMode="adjustResize" />
+    </application>
+</manifest>

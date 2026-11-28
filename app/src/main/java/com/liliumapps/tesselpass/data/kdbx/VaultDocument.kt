@@ -1,0 +1,349 @@
+package com.liliumapps.tesselpass.data.kdbx
+
+import app.keemobile.kotpass.database.KeePassDatabase
+import app.keemobile.kotpass.database.modifiers.binaries
+import app.keemobile.kotpass.database.modifiers.modifyBinaries
+import app.keemobile.kotpass.database.modifiers.modifyContent
+import app.keemobile.kotpass.database.modifiers.removeUnusedBinaries
+import app.keemobile.kotpass.models.BinaryData
+import app.keemobile.kotpass.models.BinaryReference
+import app.keemobile.kotpass.models.DeletedObject
+import app.keemobile.kotpass.models.Entry
+import app.keemobile.kotpass.models.Group
+import app.keemobile.kotpass.models.TimeData
+import com.liliumapps.tesselpass.data.kdbx.KdbxTree.Located
+import com.liliumapps.tesselpass.domain.Folder
+import com.liliumapps.tesselpass.domain.ItemTemplate
+import com.liliumapps.tesselpass.domain.VaultItem
+import okio.ByteString
+import java.time.Instant
+import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
+
+/**
+ * Vault operations on an open KDBX database, as pure functions returning a new database.
+ *
+ * Folders are the groups under the root (nested groups from other clients are listed flat);
+ * the trash is the KeePass recycle bin. Deleting forever records a KDBX DeletedObject so a
+ * KeePassXC merge drops the entry too.
+ */
+object VaultDocument {
+
+    /** [hasTrash] is false when the vault has its recycle bin turned off, so deleting is for good. */
+    data class Projection(
+        val items: List<VaultItem>,
+        val folders: List<Folder>,
+        val templates: List<ItemTemplate> = emptyList(),
+        val hasTrash: Boolean = true,
+    )
+
+    /** Whether deleting moves items to a trash (the recycle bin is on) rather than deleting them for good. */
+    fun hasTrash(database: KeePassDatabase): Boolean = database.content.meta.recycleBinEnabled
+
+    /** Attachment sizes by content hash; compressed (KDBX 3.1) attachments are inflated once. */
+    private val sizeCache = ConcurrentHashMap<ByteString, Long>()
+
+    internal fun attachmentSize(database: KeePassDatabase): (BinaryReference) -> Long {
+        val binaries = database.binaries
+        return { ref ->
+            sizeCache[ref.hash] ?: binaries[ref.hash]?.let { data ->
+                val size = when (data) {
+                    is BinaryData.Uncompressed -> data.rawContent.size.toLong()
+                    is BinaryData.Compressed -> runCatching { data.getContent().size.toLong() }.getOrDefault(0L)
+                }
+                sizeCache[ref.hash] = size
+                size
+            } ?: 0L
+        }
+    }
+
+    private fun protectedFields(database: KeePassDatabase) =
+        KdbxMapper.protectedFields(database.content.meta.memoryProtection)
+
+    fun project(database: KeePassDatabase): Projection {
+        val root = database.content.group
+        val sizes = attachmentSize(database)
+        val recycleBin = KdbxTree.recycleBinId(database)
+        // Templates aren't items or a folder (see KdbxTemplates).
+        val templatesGroup = KdbxTemplates.groupId(database)
+        val icons = database.content.meta.customIcons
+        val customIcon = { id: UUID -> icons[id]?.data }
+        val folders = mutableListOf<Folder>()
+        val items = mutableListOf<VaultItem>()
+        val trashed = mutableListOf<Pair<Entry, UUID?>>()
+
+        fun walk(group: Group, isRoot: Boolean, inBin: Boolean) {
+            if (group.uuid == templatesGroup) return
+            val here = inBin || group.uuid == recycleBin
+            if (!isRoot && !here) folders += KdbxMapper.toFolder(group)
+            for (entry in group.entries) {
+                if (here) {
+                    trashed += entry to entry.previousParentGroup
+                } else {
+                    val folderId = if (isRoot) null else group.uuid.toString()
+                    items += KdbxMapper.toItem(entry, folderId, deleted = false, attachmentSize = sizes, customIcon = customIcon)
+                }
+            }
+            group.groups.forEach { walk(it, isRoot = false, inBin = here) }
+        }
+        walk(root, isRoot = true, inBin = false)
+
+        val folderIds = folders.map { it.id }.toSet()
+        trashed.forEach { (entry, previous) ->
+            val folderId = previous?.toString()?.takeIf { it in folderIds }
+            items += KdbxMapper.toItem(entry, folderId, deleted = true, attachmentSize = sizes, customIcon = customIcon)
+        }
+        return Projection(
+            items = items,
+            folders = folders.sortedWith(compareBy({ it.sortOrder }, { it.name.lowercase() })),
+            templates = KdbxTemplates.templates(database),
+            hasTrash = hasTrash(database),
+        )
+    }
+
+    fun passwordHistory(database: KeePassDatabase, id: String): List<Pair<String, Long>> {
+        val located = locate(database, id) ?: return emptyList()
+        return KdbxMapper.passwordHistory(located.entry)
+    }
+
+    /**
+     * Forget old password [secret] of item [id]: every history version holding it is removed.
+     * Null [secret] clears the item's whole history. The entry itself is unchanged.
+     */
+    fun deleteFromHistory(database: KeePassDatabase, id: String, secret: String?): KeePassDatabase {
+        val located = locate(database, id) ?: return database
+        val entry = KdbxMapper.withoutHistory(located.entry, secret)
+        if (entry === located.entry) return database
+        return KdbxTree.withRoot(database, KdbxTree.replaceEntry(database.content.group, entry))
+    }
+
+    // ---- Items ----------------------------------------------------------------------
+
+    /** Add or update [item]; its custom icon image is stored, and one it no longer uses dropped. */
+    fun upsertItem(database: KeePassDatabase, item: VaultItem, now: Instant): KeePassDatabase {
+        val (withIcon, stored) = KdbxIcons.store(database, item, now)
+        val previous = locate(database, item.id)?.entry
+        return KdbxIcons.prune(upsertStored(withIcon, stored, now), KdbxIcons.iconsOf(previous))
+    }
+
+    private fun upsertStored(database: KeePassDatabase, item: VaultItem, now: Instant): KeePassDatabase {
+        var db = database
+        val located = locate(db, item.id)
+        val entry = KdbxMapper.toEntry(located?.entry, item, now, KdbxHistory.limits(db), protectedFields(db))
+        // Without a recycle bin a deleted item has nowhere to wait, so it stays where it is (or
+        // goes to its folder) rather than being lost; deleting goes through moveToTrash.
+        val target = when {
+            !item.deleted -> folderGroup(db, item.folderId)
+            located?.inRecycleBin == true -> located.parent
+            else -> ensureBin(db, now)?.also { db = it.first }?.second
+                ?: located?.parent
+                ?: folderGroup(db, item.folderId)
+        }
+        val root = db.content.group
+        val newRoot = if (located == null) {
+            KdbxTree.addEntry(root, target, entry)
+        } else {
+            KdbxTree.moveEntry(root, located, entry, target, now)
+        }
+        return KdbxTree.withRoot(db, newRoot)
+    }
+
+    fun setFavorite(database: KeePassDatabase, id: String, favorite: Boolean, now: Instant): KeePassDatabase {
+        val located = locate(database, id) ?: return database
+        val item = KdbxMapper.toItem(located.entry, null, located.inRecycleBin)
+        if (item.favorite == favorite) return database
+        val entry = KdbxMapper.toEntry(
+            located.entry,
+            item.copy(favorite = favorite),
+            now,
+            KdbxHistory.limits(database),
+            protectedFields(database),
+        )
+        return KdbxTree.withRoot(database, KdbxTree.replaceEntry(database.content.group, entry))
+    }
+
+    /**
+     * Put item [id] in folder [folderId] (null for none) without editing it, as KeePassXC's drag
+     * and drop: the entry keeps its history and only its location time changes.
+     */
+    fun moveItem(database: KeePassDatabase, id: String, folderId: String?, now: Instant): KeePassDatabase {
+        val located = locate(database, id) ?: return database
+        if (located.inRecycleBin) return database
+        val target = folderGroup(database, folderId)
+        if (located.parent == target) return database
+        return KdbxTree.withRoot(database, KdbxTree.moveEntry(database.content.group, located, located.entry, target, now))
+    }
+
+    /** Move to the recycle bin; in a vault with its recycle bin off, delete for good instead. */
+    fun moveToTrash(database: KeePassDatabase, id: String, now: Instant): KeePassDatabase {
+        val found = locate(database, id) ?: return database
+        if (found.inRecycleBin) return database
+        val (db, bin) = ensureBin(database, now) ?: return deleteForever(database, id, now)
+        val located = locate(db, id) ?: return database
+        // Unfavoriting is an edit (no history, as for the favorite toggle), so it bumps the time.
+        val entry = if (KdbxMapper.DATA_FAVORITE in located.entry.customData) {
+            located.entry.copy(
+                customData = located.entry.customData - KdbxMapper.DATA_FAVORITE,
+                times = (located.entry.times ?: TimeData.create(now)).copy(lastModificationTime = now, lastAccessTime = now),
+            )
+        } else {
+            located.entry
+        }
+        return KdbxTree.withRoot(db, KdbxTree.moveEntry(db.content.group, located, entry, bin, now))
+    }
+
+    fun restoreFromTrash(database: KeePassDatabase, id: String, now: Instant): KeePassDatabase {
+        val located = locate(database, id) ?: return database
+        if (!located.inRecycleBin) return database
+        val root = database.content.group
+        val recycleBin = KdbxTree.recycleBinId(database)
+        val target = located.entry.previousParentGroup
+            ?.takeIf { KdbxTree.findGroup(root, it) != null && !KdbxTree.isInRecycleBin(root, it, recycleBin) }
+            ?: root.uuid
+        return KdbxTree.withRoot(database, KdbxTree.moveEntry(root, located, located.entry, target, now))
+    }
+
+    fun deleteForever(database: KeePassDatabase, id: String, now: Instant): KeePassDatabase {
+        val located = locate(database, id) ?: return database
+        val root = KdbxTree.removeEntry(database.content.group, located.entry.uuid)
+        return database.modifyContent {
+            copy(group = root, deletedObjects = deletedObjects + DeletedObject(located.entry.uuid, now))
+        }.removeUnusedBinaries().let { KdbxIcons.prune(it, KdbxIcons.iconsOf(located.entry)) }
+            .let(KdbxTree::withoutDanglingReferences)
+    }
+
+    fun emptyTrash(database: KeePassDatabase, now: Instant): KeePassDatabase {
+        val binId = KdbxTree.recycleBinId(database) ?: return database
+        val bin = KdbxTree.findGroup(database.content.group, binId) ?: return database
+        val removed = KdbxTree.allEntries(bin).map { DeletedObject(it.uuid, now) } +
+            KdbxTree.allGroups(bin).map { DeletedObject(it.uuid, now) }
+        if (removed.isEmpty()) return database
+        val root = KdbxTree.updateGroup(database.content.group, binId) {
+            it.copy(entries = emptyList(), groups = emptyList())
+        }
+        return database.modifyContent {
+            copy(group = root, deletedObjects = deletedObjects + removed)
+        }.removeUnusedBinaries().let { db -> KdbxIcons.prune(db, KdbxTree.allEntries(bin).flatMapTo(mutableSetOf(), KdbxIcons::iconsOf)) }
+            .let(KdbxTree::withoutDanglingReferences)
+    }
+
+    // ---- Attachments ----------------------------------------------------------------
+    // Stored as KDBX binaries (de-duplicated by content hash). Adding or removing one keeps the
+    // previous version in the entry's history, as KeePassXC does.
+
+    /** Attach [content] as [name] (made unique on the entry); returns the database and the name used. */
+    fun addAttachment(
+        database: KeePassDatabase,
+        id: String,
+        name: String,
+        content: ByteArray,
+        now: Instant,
+    ): Pair<KeePassDatabase, String> {
+        val located = locate(database, id) ?: return database to name
+        val existingNames = located.entry.binaries.map { it.name }.toSet()
+        val unique = uniqueName(name.ifBlank { "attachment" }, existingNames)
+        val data = BinaryData.Uncompressed(memoryProtection = false, rawContent = content)
+        val entry = KdbxMapper.snapshotForHistory(located.entry, now, KdbxHistory.limits(database)) {
+            it.copy(binaries = it.binaries + BinaryReference(data.hash, unique))
+        }
+        val updated = KdbxTree.withRoot(database, KdbxTree.replaceEntry(database.content.group, entry))
+            .modifyBinaries { binaries -> if (data.hash in binaries) binaries else binaries + (data.hash to data) }
+        return updated to unique
+    }
+
+    fun removeAttachment(database: KeePassDatabase, id: String, name: String, now: Instant): KeePassDatabase {
+        val located = locate(database, id) ?: return database
+        if (located.entry.binaries.none { it.name == name }) return database
+        val entry = KdbxMapper.snapshotForHistory(located.entry, now, KdbxHistory.limits(database)) {
+            it.copy(binaries = it.binaries.filterNot { ref -> ref.name == name })
+        }
+        // History still references the content, so it stays in the file until history expires.
+        return KdbxTree.withRoot(database, KdbxTree.replaceEntry(database.content.group, entry))
+            .removeUnusedBinaries()
+    }
+
+    fun attachmentContent(database: KeePassDatabase, id: String, name: String): ByteArray? {
+        val located = locate(database, id) ?: return null
+        val ref = located.entry.binaries.firstOrNull { it.name == name } ?: return null
+        return database.binaries[ref.hash]?.getContent()
+    }
+
+    /** Total bytes of distinct attachment content in the database. */
+    fun attachmentBytes(database: KeePassDatabase): Long {
+        val sizes = attachmentSize(database)
+        return database.binaries.keys.sumOf { sizes(BinaryReference(it, "")) }
+    }
+
+    private fun uniqueName(name: String, taken: Set<String>): String {
+        if (name !in taken) return name
+        val dot = name.lastIndexOf('.').takeIf { it > 0 } ?: name.length
+        val base = name.substring(0, dot)
+        val extension = name.substring(dot)
+        var n = 2
+        while ("$base ($n)$extension" in taken) n++
+        return "$base ($n)$extension"
+    }
+
+    // ---- Folders --------------------------------------------------------------------
+
+    fun upsertFolder(database: KeePassDatabase, folder: Folder, now: Instant): KeePassDatabase {
+        val root = database.content.group
+        val id = KdbxMapper.uuidOf(folder.id)
+        val existing = KdbxTree.findGroup(root, id)
+            ?.takeIf { it.uuid != root.uuid && !KdbxTree.isInRecycleBin(root, it.uuid, KdbxTree.recycleBinId(database)) }
+        val newRoot = if (existing != null) {
+            KdbxTree.updateGroup(root, id) { KdbxMapper.toGroup(it, folder, now) }
+        } else {
+            KdbxTree.addGroup(root, root.uuid, KdbxMapper.toGroup(null, folder.copy(id = id.toString()), now))
+        }
+        return KdbxTree.withRoot(database, newRoot)
+    }
+
+    /**
+     * Delete a folder; its items and any subgroups move up to its parent (the root for top-level
+     * folders), marked as moved now. Their previous parent is cleared, since it no longer exists.
+     */
+    fun deleteFolder(database: KeePassDatabase, id: String, now: Instant): KeePassDatabase {
+        val root = database.content.group
+        val groupId = KdbxMapper.uuidOf(id)
+        if (groupId == root.uuid || groupId == KdbxTree.recycleBinId(database)) return database
+        val group = KdbxTree.findGroup(root, groupId) ?: return database
+        val parent = KdbxTree.parentOf(root, groupId) ?: return database
+        val movedEntries = group.entries.map {
+            it.copy(
+                previousParentGroup = null,
+                times = (it.times ?: TimeData.create(now)).copy(locationChanged = now),
+            )
+        }
+        val movedGroups = group.groups.map {
+            it.copy(
+                previousParentGroup = null,
+                times = (it.times ?: TimeData.create(now)).copy(locationChanged = now),
+            )
+        }
+        val newRoot = KdbxTree.updateGroup(KdbxTree.removeGroup(root, groupId), parent.uuid) {
+            it.copy(entries = it.entries + movedEntries, groups = it.groups + movedGroups)
+        }
+        return database.modifyContent {
+            copy(group = newRoot, deletedObjects = deletedObjects + DeletedObject(groupId, now))
+        }.let(KdbxTree::withoutDanglingReferences)
+    }
+
+    // ---- Helpers --------------------------------------------------------------------
+
+    private fun locate(database: KeePassDatabase, id: String): Located? {
+        val uuid = runCatching { UUID.fromString(id) }.getOrNull() ?: return null
+        return KdbxTree.locate(database.content.group, uuid, KdbxTree.recycleBinId(database))
+    }
+
+    private fun ensureBin(database: KeePassDatabase, now: Instant) = KdbxTree.ensureRecycleBin(database, now)
+
+    /** The group for [folderId], or the root when it's unset, missing, or in the recycle bin. */
+    private fun folderGroup(database: KeePassDatabase, folderId: String?): UUID {
+        val root = database.content.group
+        val id = folderId?.let { runCatching { UUID.fromString(it) }.getOrNull() } ?: return root.uuid
+        val exists = KdbxTree.findGroup(root, id) != null &&
+            !KdbxTree.isInRecycleBin(root, id, KdbxTree.recycleBinId(database))
+        return if (exists) id else root.uuid
+    }
+}

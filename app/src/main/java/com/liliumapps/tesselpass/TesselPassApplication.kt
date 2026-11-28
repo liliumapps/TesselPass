@@ -1,0 +1,26 @@
+package com.liliumapps.tesselpass
+
+import android.app.Application
+import dagger.hilt.android.HiltAndroidApp
+import com.liliumapps.tesselpass.autofill.PublicSuffixes
+import com.liliumapps.tesselpass.data.backup.AutoBackup
+import com.liliumapps.tesselpass.util.AttachmentCache
+import javax.inject.Inject
+
+@HiltAndroidApp
+class TesselPassApplication : Application() {
+    @Inject lateinit var attachments: AttachmentCache
+
+    /** Created at start so it hears every save (Tessel Pass Pro's automatic backups). */
+    @Inject lateinit var backups: AutoBackup
+
+    override fun onCreate() {
+        super.onCreate()
+        // Before Android 13: the language chosen in Settings, for services and notifications too.
+        com.liliumapps.tesselpass.data.AppLanguages.applyToProcess(this)
+        // Decrypted copies left behind if the process died before the vault locked.
+        attachments.clear()
+        // Website matching reads the bundled Public Suffix List on first use.
+        PublicSuffixes.init(this)
+    }
+}

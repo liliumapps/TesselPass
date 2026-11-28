@@ -1,0 +1,1373 @@
+package com.liliumapps.tesselpass.security
+
+import android.net.Uri
+import app.keemobile.kotpass.database.KeePassDatabase
+import app.keemobile.kotpass.database.modifiers.modifyContent
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import com.liliumapps.tesselpass.data.kdbx.ChallengeResponder
+import com.liliumapps.tesselpass.data.kdbx.Kdbx
+import com.liliumapps.tesselpass.data.kdbx.KdbxChallenge
+import com.liliumapps.tesselpass.data.kdbx.KdbxKdf
+import com.liliumapps.tesselpass.data.kdbx.KdbxMerge
+import com.liliumapps.tesselpass.R
+import com.liliumapps.tesselpass.ui.LocalizedException
+import com.liliumapps.tesselpass.ui.UiText
+import com.liliumapps.tesselpass.ui.uiText
+import com.liliumapps.tesselpass.ui.userMessage
+import java.security.MessageDigest
+import java.time.Instant
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
+import javax.crypto.Cipher
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/**
+ * The open vault: a KeePass KDBX database, compatible with KeePassXC and other KDBX clients,
+ * kept in app storage or a user-chosen file (see [VaultStorage]).
+ *
+ * While unlocked this holds the decrypted database, whose credential is the 32-byte KeePass
+ * password key (see [Kdbx]); the master password itself is never kept. Every change re-encrypts
+ * the whole file with fresh seeds and a fresh KDF salt, as KeePassXC does, written in the
+ * background so the UI doesn't wait on the KDF. Saves are coalesced: only the latest state is
+ * written. When the file lives in a shared folder and was changed elsewhere since we last saw
+ * it, those changes are merged in first, the way KeePassXC handles a file modified on disk.
+ *
+ * A vault can also need a YubiKey (HMAC-SHA1 challenge-response, KeePassXC-compatible; see
+ * [KdbxChallenge]). Its response to the KDF seed is part of the composite key, so while such a
+ * vault is open the session holds the 32-byte challenge result beside the password key, and saves
+ * keep the KDF seed ([Kdbx.encode] with keepKdfSeed) so that result stays valid and the key isn't
+ * needed for every save. Whatever changes the key derivation — a new master password (which also
+ * gets a fresh KDF seed), adding or changing the YubiKey, the KDBX 3.1 → 4 upgrade — asks the key
+ * again for the new seed. If another app (KeePassXC re-randomises the seed on every save) changed
+ * a shared file meanwhile, it can't be merged without the key: the save is refused until the vault
+ * is unlocked again with it.
+ *
+ * Fingerprint unlock: a vault without a YubiKey keeps its key material wrapped by a biometric
+ * Keystore key in VaultKeyStore. A vault with a YubiKey never has the key's result stored: a full
+ * unlock starts a quick-unlock session ([QuickUnlockSession], memory only) in which fingerprint
+ * alone reopens it, until the app is closed, another vault is chosen, or the vault's key changes.
+ */
+@Singleton
+class VaultCrypto @Inject constructor(
+    private val keyStore: VaultKeyStore,
+    private val bioKeystore: BiometricKeystore,
+    private val storage: VaultStorage,
+) {
+    @Volatile
+    private var document: KeePassDatabase? = null
+    private val sessionLock = Any()
+
+    /**
+     * The open vault's YubiKey challenge result (SHA-256 of its response to the KDF seed), or null
+     * when it needs none. Guarded by [sessionLock], changed together with [document].
+     */
+    private var sessionChallenge: ByteArray? = null
+
+    /** The quick-unlock session of a vault with a YubiKey (memory only; see [QuickUnlockSession]). */
+    private val quick = QuickUnlockSession { id, material -> bioKeystore.sealQuick(id, material) }
+
+    /** A YubiKey slot and a way to ask it, for operations that (re-)key a vault with one. */
+    class HardwareKey(val slot: Int, val responder: ChallengeResponder) {
+        init {
+            require(slot == 1 || slot == 2) { "YubiKey slots are 1 and 2" }
+        }
+    }
+
+    private val _unlocked = MutableStateFlow(false)
+    val unlocked: StateFlow<Boolean> = _unlocked.asStateFlow()
+
+    val isUnlocked: Boolean get() = document != null
+
+    /**
+     * True while the open vault is a KDBX 3.1 file whose upgrade to KDBX 4 on the next save the
+     * person hasn't been told about yet this session. Opening never waits on it.
+     */
+    private val _formatNotice = MutableStateFlow(false)
+    val formatNotice: StateFlow<Boolean> = _formatNotice.asStateFlow()
+
+    fun dismissFormatNotice() {
+        _formatNotice.value = false
+    }
+
+    data class Status(
+        /** At least one vault is set up. */
+        val initialized: Boolean,
+        /** The selected vault's file is damaged or can't be reached. */
+        val recoveryRequired: Boolean,
+        /** Of those: the vault is a file in a folder, and Tessel Pass couldn't reach it (it can be found again). */
+        val linkLost: Boolean = false,
+    )
+
+    private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    /** Id of the vault whose file couldn't be opened, until it is reset or another is chosen. */
+    private val damagedVault = MutableStateFlow<String?>(null)
+
+    /** Id of the vault whose user-chosen file couldn't be reached, until it is found again, retried or another is chosen. */
+    private val unreachableVault = MutableStateFlow<String?>(null)
+
+    /** True once vault files restored from a backup have been listed. */
+    private val restoredChecked = MutableStateFlow(false).also { checked ->
+        ioScope.launch {
+            runCatching { storage.adoptRestoredVaults() }
+            checked.value = true
+        }
+    }
+
+    /** Every vault on this device, and the one this session uses. */
+    val vaults: StateFlow<List<VaultProfile>> =
+        keyStore.profiles.stateIn(ioScope, SharingStarted.Eagerly, emptyList())
+    val activeVault: StateFlow<VaultProfile?> =
+        keyStore.activeProfile.stateIn(ioScope, SharingStarted.Eagerly, null)
+
+    /** Null until the vault list has loaded. */
+    val status: StateFlow<Status?> =
+        combine(keyStore.profiles, keyStore.activeProfile, damagedVault, unreachableVault, restoredChecked) { profiles, active, damaged, unreachable, checked ->
+            if (!checked) return@combine null
+            val lost = active != null && active.id == unreachable
+            Status(initialized = profiles.isNotEmpty(), recoveryRequired = lost || (active != null && active.id == damaged), linkLost = lost)
+        }.stateIn(ioScope, SharingStarted.Eagerly, null)
+
+    private suspend fun activeId(): String = keyStore.readActiveProfile()?.id ?: error("No vault selected")
+
+    /** Rename the selected vault (its label in Tessel Pass; the file keeps its name). */
+    suspend fun renameVault(name: String) = storage.rename(name)
+
+    /** Set or clear the vault's KDBX `<Meta><Color>` (`#RRGGBB`) and cache it on the profile. */
+    suspend fun setVaultColor(color: String?) {
+        val clean = color?.trim()?.ifEmpty { null }
+        update { db ->
+            val now = java.time.Instant.now()
+            db.modifyContent { copy(meta = this.meta.copy(color = clean, settingsChanged = now)) }
+        }
+        storage.setColor(clean)
+    }
+
+    /** Use vault [id] for the next unlock and the session that follows. */
+    suspend fun selectVault(id: String) {
+        check(!isUnlocked) { "Lock the vault before switching" }
+        fileLock.withLock { drainPendingLocked() }
+        // Choosing another vault ends a quick-unlock session.
+        quick.select(id)
+        storage.select(id)
+    }
+
+    /** The app is being closed on purpose ("Close the app when locked"): end the quick-unlock session. */
+    fun endQuickUnlock() = quick.end(QuickUnlockSession.End.APP_CLOSED)
+
+    /** The database after changes made elsewhere were merged in during a save. */
+    private val _externalMerges = MutableSharedFlow<KeePassDatabase>(extraBufferCapacity = 1)
+    val externalMerges: SharedFlow<KeePassDatabase> = _externalMerges.asSharedFlow()
+
+    /** A vault file as written: still encrypted, byte for byte what is on disk. */
+    class SavedFile(val vaultId: String, val bytes: ByteArray)
+
+    /**
+     * Each successful save, for automatic backups. Never waited on: a slow collector only
+     * misses older saves.
+     */
+    private val _saves = MutableSharedFlow<SavedFile>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    val saves: SharedFlow<SavedFile> = _saves.asSharedFlow()
+
+    /** The selected vault's file as it is now, after queued saves, or null if there is none. */
+    suspend fun savedFile(): SavedFile? = fileLock.withLock {
+        drainPendingLocked()
+        val id = keyStore.readActiveProfile()?.id ?: return null
+        if (!storage.exists()) return null
+        SavedFile(id, storage.readCopy())
+    }
+
+    val location: Flow<VaultStorage.Location> = storage.location
+
+    sealed interface UnlockResult {
+        data object Success : UnlockResult
+        data object WrongPassword : UnlockResult
+        /** [text] is shown to the person. */
+        data class Error(val text: UiText) : UnlockResult
+    }
+
+    private val fileLock = Mutex()
+
+    /** A queued save of vault [vaultId]; [keepKdfSeed] while the vault is protected by a YubiKey. */
+    private class Pending(val database: KeePassDatabase, val keepKdfSeed: Boolean, val vaultId: String?)
+
+    /** The vault the open session belongs to. */
+    @Volatile private var sessionVaultId: String? = null
+
+    private val pendingSave = AtomicReference<Pending?>(null)
+    private val generation = AtomicInteger(0)
+
+    @Volatile
+    private var saveFailure: Exception? = null
+
+    /** Where a key file comes from: one the user already has, or a new one to write first. */
+    sealed interface KeyFileSource {
+        val uri: Uri
+        data class Existing(override val uri: Uri) : KeyFileSource
+        /** A document created with ACTION_CREATE_DOCUMENT; a new .keyx is written to it. */
+        data class New(override val uri: Uri) : KeyFileSource
+    }
+
+    /** Where the vault's key file is remembered to be, if it uses one. */
+    val keyFileLocation: Flow<VaultStorage.KeyFileLocation?> = storage.keyFileLocation
+
+    /**
+     * The key file's 32-byte key. A new key file is written, then read back and compared before
+     * it is used, so the vault is never re-keyed to a file that didn't save.
+     */
+    private suspend fun keyFileKey(source: KeyFileSource): ByteArray = when (source) {
+        is KeyFileSource.Existing -> Kdbx.keyFileKey(storage.readPicked(source.uri))
+        is KeyFileSource.New -> {
+            val content = Kdbx.newKeyFile()
+            try {
+                storage.writeNewKeyFile(source.uri, content)
+                val saved = storage.readPicked(source.uri)
+                if (!MessageDigest.isEqual(saved, content)) throw LocalizedException(uiText(R.string.vault_error_key_file_not_saved), "The key file didn't save correctly")
+                Kdbx.keyFileKey(content)
+            } finally {
+                content.fill(0)
+            }
+        }
+    }
+
+    // ---- Vault lifecycle ------------------------------------------------------------
+
+    /**
+     * First-run vault creation: an empty KDBX database with device-calibrated Argon2id, in app
+     * storage or, given [folder] (an ACTION_OPEN_DOCUMENT_TREE result), as a new file there.
+     */
+    suspend fun createVault(
+        name: String,
+        password: CharArray,
+        folder: Uri? = null,
+        keyFile: KeyFileSource? = null,
+        hardwareKey: HardwareKey? = null,
+    ) = withContext(Dispatchers.Default) {
+        val key = try {
+            Kdbx.passwordKey(password)
+        } finally {
+            password.fill('\u0000')
+        }
+        var fileKey: ByteArray? = null
+        var result: ByteArray? = null
+        try {
+            val kdf = KdbxKdf.calibrated()
+            // Asked first, so a key that can't answer leaves no file or key file behind.
+            result = hardwareKey?.let { challenge(it.responder, KdbxChallenge.kdfSeed(kdf)) }
+            fileKey = keyFile?.let { keyFileKey(it) }
+            val database = Kdbx.withDatabaseName(
+                Kdbx.newDatabase(Kdbx.credentials(key, fileKey, result), kdf),
+                name.trim().ifEmpty { "Tessel Pass" },
+            )
+            val bytes = Kdbx.encode(database, keepKdfSeed = result != null)
+            fileLock.withLock {
+                pendingSave.set(null)
+                storage.beginNewVault(name)
+                try {
+                    if (folder != null) storage.createInFolder(folder, "${safeFileName(name)}.kdbx")
+                    storage.write(bytes)
+                    storage.setYubiKey(hardwareKey?.slot)
+                } catch (e: Exception) {
+                    storage.forget()
+                    throw e
+                }
+            }
+            if (keyFile != null) storage.rememberKeyFile(keyFile.uri) else storage.forgetKeyFile()
+            install(database, result, vaultId = keyStore.readActiveProfile()?.id)
+        } finally {
+            key.fill(0)
+            fileKey?.fill(0)
+            result?.fill(0)
+        }
+    }
+
+    /** SHA-256 of [responder]'s response to [seed]; the response itself is zeroed. */
+    private suspend fun challenge(responder: ChallengeResponder, seed: ByteArray): ByteArray {
+        val response = responder.respond(seed)
+        return try {
+            KdbxChallenge.result(response)
+        } finally {
+            response.fill(0)
+        }
+    }
+
+    /**
+     * A KDBX 3.1 vault opened with a YubiKey becomes KDBX 4 in memory right away, while the key is
+     * at hand: Tessel Pass saves KDBX 4, whose key derivation needs a new seed and so a second
+     * response. The file itself changes at the first save, as for any KDBX 3.1 vault.
+     */
+    private suspend fun upgradeWithKey(
+        database: KeePassDatabase,
+        passwordKey: ByteArray?,
+        keyFileKey: ByteArray?,
+        responder: ChallengeResponder,
+    ): Pair<KeePassDatabase, ByteArray> {
+        val kdf = KdbxKdf.calibrated()
+        val result = challenge(responder, KdbxChallenge.kdfSeed(kdf))
+        val converted = Kdbx.withLatestFormat(database, Instant.now()) { kdf } as KeePassDatabase.Ver4x
+        return converted.copy(credentials = Kdbx.credentials(passwordKey, keyFileKey, result)) to result
+    }
+
+    private fun safeFileName(name: String): String =
+        name.trim().replace(Regex("[\\\\/:*?\"<>|]"), "_").ifEmpty { "Tessel Pass" }
+
+    /**
+     * Set up with an existing KeePass database picked with ACTION_OPEN_DOCUMENT: copy it into
+     * app storage, or with [keepInPlace] keep saving to that file (for a folder synced with
+     * KeePassXC). The file is unchanged until the first edit.
+     */
+    suspend fun openExisting(
+        uri: Uri,
+        password: CharArray,
+        keepInPlace: Boolean,
+        keyFile: Uri? = null,
+        hardwareKey: HardwareKey? = null,
+    ): UnlockResult =
+        withContext(Dispatchers.Default) {
+            val key = try {
+                Kdbx.passwordKeyOrNull(password, hasKeyFile = keyFile != null || hardwareKey != null)
+            } catch (_: Exception) {
+                return@withContext UnlockResult.Error(uiText(R.string.vault_error_invalid_password))
+            } finally {
+                password.fill('\u0000')
+            }
+            var fileKey: ByteArray? = null
+            var challengeResult: ByteArray? = null
+            try {
+                fileKey = try {
+                    keyFile?.let { Kdbx.keyFileKey(storage.readPicked(it)) }
+                } catch (e: Exception) {
+                    return@withContext UnlockResult.Error(uiText(R.string.vault_error_read_key_file))
+                }
+                val bytes = try {
+                    storage.readPicked(uri)
+                } catch (e: Exception) {
+                    return@withContext UnlockResult.Error(e.userMessage(uiText(R.string.vault_error_read_that_file)))
+                }
+                if (key == null && fileKey == null && hardwareKey == null) return@withContext UnlockResult.Error(uiText(R.string.vault_error_invalid_password))
+                if (hardwareKey != null) {
+                    val seed = try {
+                        KdbxChallenge.seedOf(bytes)
+                    } catch (_: KdbxChallenge.InvalidHeaderException) {
+                        return@withContext UnlockResult.Error(uiText(R.string.kdbx_error_not_keepass))
+                    }
+                    // KDBX 3.1 keeps the response out of the composite key, which then needs another part (as in KeePassXC).
+                    if (seed.legacy && key == null && fileKey == null) return@withContext UnlockResult.Error(uiText(R.string.kdbx_error_legacy_yubikey_only))
+                    challengeResult = try {
+                        challenge(hardwareKey.responder, seed.bytes)
+                    } catch (e: LocalizedException) {
+                        return@withContext UnlockResult.Error(e.text)
+                    }
+                }
+                when (val result = Kdbx.open(bytes, key, fileKey, challengeResult)) {
+                    is Kdbx.OpenResult.Success -> {
+                        val legacy = Kdbx.isLegacyFormat(result.database)
+                        var database = result.database
+                        var sessionResult = challengeResult
+                        if (hardwareKey != null && legacy) {
+                            val upgraded = try {
+                                upgradeWithKey(database, key, fileKey, hardwareKey.responder)
+                            } catch (e: LocalizedException) {
+                                return@withContext UnlockResult.Error(e.text)
+                            }
+                            database = upgraded.first
+                            sessionResult = upgraded.second
+                            challengeResult?.fill(0)
+                            challengeResult = sessionResult
+                        }
+                        try {
+                            fileLock.withLock {
+                                pendingSave.set(null)
+                                val fileName = storage.displayName(uri)?.substringBeforeLast('.')
+                                storage.beginNewVault(fileName?.ifBlank { null } ?: result.database.content.meta.name)
+                                if (keepInPlace) {
+                                    storage.useDocument(uri)
+                                    storage.markKnown(bytes)
+                                } else {
+                                    storage.moveToAppStorage(bytes)
+                                }
+                                storage.setYubiKey(hardwareKey?.slot)
+                            }
+                            if (keyFile != null) storage.rememberKeyFile(keyFile) else storage.forgetKeyFile()
+                        } catch (e: Exception) {
+                            storage.forget()
+                            return@withContext UnlockResult.Error(e.userMessage(uiText(R.string.vault_error_use_that_file)))
+                        }
+                        install(database, sessionResult, formatNotice = legacy, vaultId = keyStore.readActiveProfile()?.id)
+                        UnlockResult.Success
+                    }
+                    Kdbx.OpenResult.WrongPassword -> UnlockResult.WrongPassword
+                    is Kdbx.OpenResult.Damaged -> UnlockResult.Error(result.text)
+                    is Kdbx.OpenResult.Unsupported -> UnlockResult.Error(result.text)
+                }
+            } finally {
+                key?.fill(0)
+                fileKey?.fill(0)
+                challengeResult?.fill(0)
+            }
+        }
+
+    /**
+     * Move the vault file to a new file in [folder], or back to app storage when null. The file
+     * at the old user-chosen location, if any, is left where it is.
+     */
+    suspend fun moveVault(folder: Uri?) {
+        flush()
+        fileLock.withLock {
+            val bytes = storage.read()
+            val wasAppStorage = storage.currentLocation() == VaultStorage.Location.AppStorage
+            if (folder == null) {
+                storage.moveToAppStorage(bytes)
+            } else {
+                try {
+                    storage.createInFolder(folder)
+                    storage.write(bytes)
+                } catch (e: Exception) {
+                    if (wasAppStorage) storage.moveToAppStorage(bytes)
+                    throw e
+                }
+                if (wasAppStorage) storage.deleteAppStorageCopy()
+            }
+        }
+    }
+
+    /**
+     * Find the vault's file again after Tessel Pass lost its link ([VaultStorage.relink]). While
+     * locked, unlocking then checks it's this vault. While unlocked, the picked file must open with
+     * the vault's key first; what it holds is merged in and the vault is saved to it, so changes
+     * that couldn't be saved meanwhile land there and nothing in the file is overwritten unseen.
+     */
+    suspend fun relinkVault(uri: Uri) {
+        val open = synchronized(sessionLock) { document }
+        if (open == null) {
+            fileLock.withLock { storage.relink(uri) }
+        } else {
+            val picked = storage.readPicked(uri)
+            val opened = Kdbx.open(picked, open.credentials) as? Kdbx.OpenResult.Success
+                ?: throw LocalizedException(uiText(R.string.vault_relink_other_vault), "The picked file doesn't open with this vault's key")
+            fileLock.withLock {
+                storage.relink(uri)
+                synchronized(sessionLock) {
+                    val current = document ?: return@synchronized
+                    document = KdbxMerge.merge(current, opened.database).database
+                }
+            }
+            synchronized(sessionLock) { document?.also { scheduleSave(it, sessionChallenge != null) } }?.let { merged ->
+                _externalMerges.tryEmit(merged)
+            }
+            flush()
+        }
+        keyStore.readActiveProfile()?.id?.let { id -> if (unreachableVault.value == id) unreachableVault.value = null }
+    }
+
+    /** Try the unreachable file again (its storage app may only have been offline). */
+    fun retryVaultFile() {
+        unreachableVault.value = null
+    }
+
+    /** Whether the selected vault's file can still be reached without finding it again. */
+    suspend fun hasFileAccess(): Boolean = runCatching { storage.hasFileAccess() }.getOrDefault(true)
+
+    /**
+     * Unlock with the master password and, if the vault uses one, the remembered key file —
+     * or [keyFile] when the user picks a different one, which is then remembered, or none with
+     * [withoutKeyFile] (then forgotten) — and, for a vault that needs a YubiKey, [responder].
+     */
+    suspend fun unlockWithPassword(
+        password: CharArray,
+        keyFile: Uri? = null,
+        responder: ChallengeResponder? = null,
+        withoutKeyFile: Boolean = false,
+    ): UnlockResult =
+        withContext(Dispatchers.Default) {
+            var fileKey: ByteArray? = null
+            var key: ByteArray? = null
+            try {
+                fileKey = if (withoutKeyFile && keyFile == null) {
+                    null
+                } else {
+                    try {
+                        (keyFile?.let { storage.readPicked(it) } ?: storage.readKeyFile())?.let(Kdbx::keyFileKey)
+                    } catch (_: Exception) {
+                        return@withContext UnlockResult.Error(uiText(R.string.vault_error_key_file_choose_again))
+                    }
+                }
+                key = try {
+                    // A YubiKey, like a key file, can be the only key (KeePassXC allows that).
+                    Kdbx.passwordKeyOrNull(password, hasKeyFile = fileKey != null || responder != null)
+                } catch (_: Exception) {
+                    return@withContext UnlockResult.Error(uiText(R.string.vault_error_invalid_password))
+                }
+                open(key, fileKey, responder).also { result ->
+                    if (result == UnlockResult.Success) {
+                        if (keyFile != null) storage.rememberKeyFile(keyFile) else if (withoutKeyFile) storage.forgetKeyFile()
+                    }
+                }
+            } finally {
+                password.fill('\u0000')
+                key?.fill(0)
+                fileKey?.fill(0)
+            }
+        }
+
+    /**
+     * Unlock using a biometric-authenticated cipher (from BiometricPrompt.CryptoObject).
+     * The cipher was created via [BiometricKeystore.decryptCipher] with the stored IV.
+     *
+     * For a vault with a YubiKey the cipher opens the quick-unlock session's material instead
+     * (password key, key file key and the key's result, sealed in memory at the last full unlock);
+     * only if the file's KDF seed changed since (another app saved it) is [responder] asked.
+     */
+    suspend fun unlockWithBiometricCipher(cipher: Cipher, responder: ChallengeResponder? = null): UnlockResult {
+        val profile = keyStore.readActiveProfile()
+        if (profile?.usesYubiKey == true) return unlockQuick(cipher, profile.id, responder)
+        val wrap = runCatching { keyStore.readBiometricWrap() }.getOrNull()
+            ?: return UnlockResult.Error(uiText(R.string.vault_error_biometric_not_set_up))
+        var key: ByteArray? = null
+        return try {
+            cipher.updateAAD(aad(BIOMETRIC_WRAP_CONTEXT))
+            val unwrapped = cipher.doFinal(wrap.first)
+            key = unwrapped
+            // A YubiKey result in an older wrap is never used: this vault has no YubiKey.
+            val (passwordKey, fileKey, wrappedResult) = KeyMaterial.split(unwrapped)
+            val wrapped: WrappedChallenge? = null
+            // A stale wrap is a biometric failure, never a counted wrong-password attempt.
+            val opened = try {
+                withContext(Dispatchers.Default) { open(passwordKey, fileKey, responder, wrapped) }
+            } finally {
+                passwordKey?.fill(0)
+                fileKey?.fill(0)
+                wrappedResult?.fill(0)
+            }
+            when (val result = opened) {
+                UnlockResult.WrongPassword -> UnlockResult.Error(uiText(R.string.vault_error_biometric_failed))
+                else -> result
+            }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            UnlockResult.Error(uiText(R.string.vault_error_biometric_failed))
+        } finally {
+            key?.fill(0)
+            wrap.first.fill(0)
+            wrap.second.fill(0)
+        }
+    }
+
+    /** Fingerprint unlock of a vault with a YubiKey, within its quick-unlock session. */
+    private suspend fun unlockQuick(cipher: Cipher, vaultId: String, responder: ChallengeResponder?): UnlockResult {
+        val (sealed, seedDigest) = quick.sealed(vaultId) ?: return UnlockResult.Error(uiText(R.string.vault_error_biometric_not_set_up))
+        var material: ByteArray? = null
+        return try {
+            material = cipher.doFinal(sealed)
+            val (passwordKey, fileKey, result) = KeyMaterial.split(material)
+            val opened = try {
+                withContext(Dispatchers.Default) { open(passwordKey, fileKey, responder, result?.let { WrappedChallenge(it, seedDigest) }) }
+            } finally {
+                passwordKey?.fill(0)
+                fileKey?.fill(0)
+                result?.fill(0)
+            }
+            when (opened) {
+                // The material no longer opens the vault (its key changed elsewhere): the session is over.
+                UnlockResult.WrongPassword -> {
+                    quick.end(vaultId, QuickUnlockSession.End.KEY_CHANGED)
+                    UnlockResult.Error(uiText(R.string.vault_error_biometric_failed))
+                }
+                else -> opened
+            }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            UnlockResult.Error(uiText(R.string.vault_error_biometric_failed))
+        } finally {
+            material?.fill(0)
+            sealed.fill(0)
+            seedDigest?.fill(0)
+        }
+    }
+
+    /** A YubiKey result from the quick-unlock session, valid for the KDF seed whose digest is [seedDigest]. */
+    private class WrappedChallenge(val result: ByteArray, val seedDigest: ByteArray?) {
+        fun matches(seed: ByteArray): Boolean =
+            seedDigest != null && MessageDigest.isEqual(seedDigest, KdbxChallenge.seedDigest(seed))
+    }
+
+    /**
+     * The seed the selected vault's YubiKey is challenged with now, from its file's header, so a key
+     * presented before the password can be read ahead. Null if there's no readable vault file.
+     */
+    suspend fun challengeSeed(): ByteArray? = runCatching {
+        fileLock.withLock {
+            drainPendingLocked()
+            if (!storage.exists()) null else KdbxChallenge.seedOf(storage.read()).bytes
+        }
+    }.getOrNull()
+
+    /**
+     * Whether fingerprint unlock of the selected vault will also ask for its YubiKey: within a
+     * quick-unlock session, only when the file's seed changed since (another app saved it).
+     */
+    suspend fun fingerprintNeedsYubiKey(): Boolean {
+        val profile = keyStore.readActiveProfile() ?: return false
+        if (!profile.usesYubiKey) return false
+        val (sealed, digest) = quick.sealed(profile.id) ?: return true
+        sealed.fill(0)
+        val seed = challengeSeed() ?: return true
+        return digest == null || !MessageDigest.isEqual(digest, KdbxChallenge.seedDigest(seed))
+    }
+
+    private suspend fun open(
+        passwordKey: ByteArray?,
+        keyFileKey: ByteArray?,
+        responder: ChallengeResponder? = null,
+        wrapped: WrappedChallenge? = null,
+    ): UnlockResult {
+        val bytes = try {
+            fileLock.withLock {
+                // Finish any save from the previous session first, so we read the latest state.
+                drainPendingLocked()
+                if (!storage.exists()) return UnlockResult.Error(uiText(R.string.vault_error_not_initialized))
+                storage.read()
+            }
+        } catch (_: Exception) {
+            // A file in a folder that can't be read has usually lost its link (or its storage app is
+            // offline): it can be found again. One in app storage that can't be read is damaged.
+            val profile = keyStore.readActiveProfile()
+            if (storage.currentLocation() is VaultStorage.Location.Document) unreachableVault.value = profile?.id
+            else damagedVault.value = profile?.id
+            return UnlockResult.Error(uiText(R.string.vault_error_unreachable))
+        }
+        val profile = keyStore.readActiveProfile()
+        var challengeResult: ByteArray? = null
+        try {
+            if (profile?.usesYubiKey == true) {
+                val seed = try {
+                    KdbxChallenge.seedOf(bytes)
+                } catch (_: KdbxChallenge.InvalidHeaderException) {
+                    damagedVault.value = profile.id
+                    return UnlockResult.Error(uiText(R.string.vault_error_damaged))
+                }
+                if (seed.legacy && passwordKey == null && keyFileKey == null) return UnlockResult.Error(uiText(R.string.kdbx_error_legacy_yubikey_only))
+                challengeResult = wrapped?.takeIf { it.matches(seed.bytes) }?.result?.copyOf()
+                    ?: responder?.let { challenge(it, seed.bytes) }
+                    ?: return UnlockResult.Error(uiText(R.string.vault_error_yubikey_needed))
+            } else if (passwordKey == null && keyFileKey == null) {
+                return UnlockResult.Error(uiText(R.string.vault_error_invalid_password))
+            }
+            return when (val result = Kdbx.open(bytes, passwordKey, keyFileKey, challengeResult)) {
+                is Kdbx.OpenResult.Success -> {
+                    val legacy = Kdbx.isLegacyFormat(result.database)
+                    var database = result.database
+                    if (challengeResult != null && legacy) {
+                        val upgraded = upgradeWithKey(
+                            database,
+                            passwordKey,
+                            keyFileKey,
+                            responder ?: return UnlockResult.Error(uiText(R.string.vault_error_yubikey_needed)),
+                        )
+                        database = upgraded.first
+                        challengeResult.fill(0)
+                        challengeResult = upgraded.second
+                    }
+                    // A save from the last session that couldn't be written (the file was changed elsewhere
+                    // and couldn't be merged then, e.g. without the YubiKey) is merged in now, not lost.
+                    val leftover = pendingSave.get()?.takeIf { it.vaultId != null && it.vaultId == profile?.id }
+                    if (leftover != null && pendingSave.compareAndSet(leftover, null)) {
+                        database = runCatching { KdbxMerge.merge(database, leftover.database).database }.getOrDefault(database)
+                    }
+                    install(database, challengeResult, formatNotice = legacy, vaultId = profile?.id)
+                    if (leftover != null) scheduleSave(database, keepKdfSeed = challengeResult != null)
+                    storage.markOpened()
+                    if (profile?.usesYubiKey == true) settleQuickUnlock(profile.id)
+                    UnlockResult.Success
+                }
+                else -> openFailure(result)
+            }
+        } catch (e: LocalizedException) {
+            return UnlockResult.Error(e.text)
+        } finally {
+            challengeResult?.fill(0)
+        }
+    }
+
+    private suspend fun openFailure(result: Kdbx.OpenResult): UnlockResult =
+        when (result) {
+            is Kdbx.OpenResult.Success -> UnlockResult.Success
+            Kdbx.OpenResult.WrongPassword -> UnlockResult.WrongPassword
+            is Kdbx.OpenResult.Damaged -> {
+                damagedVault.value = keyStore.readActiveProfile()?.id
+                UnlockResult.Error(uiText(R.string.vault_error_damaged))
+            }
+            is Kdbx.OpenResult.Unsupported -> UnlockResult.Error(result.text)
+        }
+
+    /** Close the session. A save already queued still completes with its own snapshot. */
+    fun lock() {
+        synchronized(sessionLock) {
+            document = null
+            sessionChallenge?.fill(0)
+            sessionChallenge = null
+        }
+        _formatNotice.value = false
+        _unlocked.value = false
+    }
+
+    /**
+     * Remove the selected vault: delete it if it's in app storage, forget it if it's a
+     * user-chosen file (which is never deleted), and drop any queued save. Other vaults stay.
+     */
+    suspend fun wipe() {
+        generation.incrementAndGet()
+        pendingSave.set(null)
+        lock()
+        fileLock.withLock {
+            keyStore.readActiveProfile()?.id?.let { id ->
+                keyStore.clearBiometricWrap()
+                bioKeystore.deleteKey(id)
+                quick.end(id, QuickUnlockSession.End.VAULT_REMOVED)
+                runCatching { bioKeystore.deleteQuickKey(id) }
+                if (damagedVault.value == id) damagedVault.value = null
+                if (unreachableVault.value == id) unreachableVault.value = null
+            }
+            storage.forget()
+            saveFailure = null
+        }
+    }
+
+    // ---- Document access (used by the repository) -----------------------------------
+
+    fun currentDocument(): KeePassDatabase? = document
+
+    /**
+     * Apply [transform] to the open database and queue a save. All writers go through here,
+     * so a credential change can't be lost to a concurrent edit.
+     */
+    fun update(transform: (KeePassDatabase) -> KeePassDatabase): KeePassDatabase =
+        synchronized(sessionLock) {
+            val current = document ?: error("Vault is locked")
+            val next = transform(current)
+            if (next !== current) {
+                document = next
+                // Under sessionLock, so the flag belongs to this very database (see Pending).
+                scheduleSave(next, sessionChallenge != null)
+            }
+            next
+        }
+
+    /** Wait for queued saves; throws if the latest write failed. */
+    suspend fun flush() {
+        fileLock.withLock { drainPendingLocked() }
+        saveFailure?.let { throw LocalizedException(uiText(R.string.vault_error_save_failed), "Could not save the vault", it) }
+    }
+
+    /**
+     * The open database re-encrypted under [password] — and the vault's key file too, with
+     * [keepKeyFile] — for export.
+     */
+    suspend fun exportCopy(password: CharArray, keepKeyFile: Boolean = false): ByteArray = withContext(Dispatchers.Default) {
+        val key = try {
+            Kdbx.passwordKey(password)
+        } finally {
+            password.fill('\u0000')
+        }
+        try {
+            val database = document ?: error("Vault is locked")
+            // A portable copy: the password (and key file) only, never the YubiKey.
+            val fileKey = if (keepKeyFile) Kdbx.keyFileKeyOf(database.credentials, withChallenge = usesChallenge()) else null
+            try {
+                Kdbx.encode(Kdbx.withCredentials(database, Kdbx.credentials(key, fileKey), Instant.now()))
+            } finally {
+                fileKey?.fill(0)
+            }
+        } finally {
+            key.fill(0)
+        }
+    }
+
+    // ---- Change master password -----------------------------------------------------
+
+    sealed interface PasswordChange {
+        data object Done : PasswordChange
+        data object WrongCurrent : PasswordChange
+        /** [text] is shown to the person. */
+        data class Failed(val text: UiText) : PasswordChange
+    }
+
+    /** Which parts make up the open vault's composite key, or null while locked. */
+    fun keyParts(): VaultKeyParts? = synchronized(sessionLock) {
+        val database = document ?: return@synchronized null
+        val passwordKey = Kdbx.passwordKeyOf(database.credentials)
+        val fileKey = Kdbx.keyFileKeyOf(database.credentials, withChallenge = sessionChallenge != null)
+        VaultKeyParts(password = passwordKey != null, keyFile = fileKey != null, yubiKey = sessionChallenge != null).also {
+            passwordKey?.fill(0)
+            fileKey?.fill(0)
+        }
+    }
+
+    /**
+     * Whether [password] is the open vault's master password, to confirm the person before part of
+     * its key is removed. Nothing is changed or counted; [password] is cleared.
+     */
+    suspend fun verifyPassword(password: CharArray): Boolean = withContext(Dispatchers.Default) {
+        var given: ByteArray? = null
+        var held: ByteArray? = null
+        try {
+            if (password.isEmpty()) return@withContext false
+            given = runCatching { Kdbx.passwordKey(password) }.getOrNull() ?: return@withContext false
+            held = currentDocument()?.credentials?.let(Kdbx::passwordKeyOf) ?: return@withContext false
+            MessageDigest.isEqual(given, held)
+        } finally {
+            password.fill('\u0000')
+            given?.fill(0)
+            held?.fill(0)
+        }
+    }
+
+    /** Whether the file at [uri] is the open vault's key file (the same check for a vault without a password). */
+    suspend fun verifyKeyFile(uri: Uri): Boolean = withContext(Dispatchers.Default) {
+        var bytes: ByteArray? = null
+        var given: ByteArray? = null
+        var held: ByteArray? = null
+        try {
+            bytes = runCatching { storage.readPicked(uri) }.getOrNull() ?: return@withContext false
+            given = runCatching { Kdbx.keyFileKey(bytes) }.getOrNull() ?: return@withContext false
+            held = synchronized(sessionLock) {
+                document?.credentials?.let { Kdbx.keyFileKeyOf(it, withChallenge = sessionChallenge != null) }
+            } ?: return@withContext false
+            MessageDigest.isEqual(given, held)
+        } finally {
+            bytes?.fill(0)
+            given?.fill(0)
+            held?.fill(0)
+        }
+    }
+
+    /** Whether the open vault is protected by a YubiKey (its session holds a challenge result). */
+    fun usesChallenge(): Boolean = synchronized(sessionLock) { sessionChallenge != null }
+
+    /**
+     * Verify [current], then re-key the database under [next] and save it. A KDBX 4 vault whose
+     * key derivation is below the floor (e.g. one opened from KeePassXC) is raised to it at the
+     * same time. Biometric unlock is turned off, since its wrapped key belongs to the old
+     * password.
+     *
+     * A vault with a YubiKey also gets a fresh KDF seed (as KeePassXC re-keys), so [responder] is
+     * asked for the response to it — after the current password was checked.
+     */
+    suspend fun changeMasterPassword(current: CharArray, next: CharArray, responder: ChallengeResponder? = null): PasswordChange =
+        withContext(Dispatchers.Default) {
+            var currentKey: ByteArray? = null
+            var nextKey: ByteArray? = null
+            var newResult: ByteArray? = null
+            try {
+                val checkKey = if (current.isEmpty()) null else Kdbx.passwordKey(current)
+                currentKey = checkKey
+                val newKey = Kdbx.passwordKey(next)
+                nextKey = newKey
+                fun matches(database: KeePassDatabase): Boolean {
+                    val sessionKey = Kdbx.passwordKeyOf(database.credentials)
+                    return try {
+                        if (checkKey == null || sessionKey == null) checkKey == null && sessionKey == null else MessageDigest.isEqual(checkKey, sessionKey)
+                    } finally {
+                        sessionKey?.fill(0)
+                    }
+                }
+                val open = currentDocument() ?: return@withContext PasswordChange.Failed(uiText(R.string.vault_error_save_failed))
+                if (!matches(open)) return@withContext PasswordChange.WrongCurrent
+                // Calibrating takes about a second; do it before taking the session lock.
+                val upgraded = Kdbx.withKdfFloor(open)
+                var kdf = (upgraded as? KeePassDatabase.Ver4x)?.header?.kdfParameters
+                if (usesChallenge()) {
+                    val keyResponder = responder ?: return@withContext PasswordChange.Failed(uiText(R.string.vault_error_yubikey_needed))
+                    val fresh = KdbxKdf.withFreshSeed(requireNotNull(kdf) { "A vault with a YubiKey is KDBX 4" })
+                    kdf = fresh
+                    newResult = try {
+                        challenge(keyResponder, KdbxChallenge.kdfSeed(fresh))
+                    } catch (e: LocalizedException) {
+                        return@withContext PasswordChange.Failed(e.text)
+                    }
+                }
+                var changed = false
+                val newKdf = kdf
+                update { database ->
+                    if (!matches(database)) {
+                        database
+                    } else {
+                        changed = true
+                        val withKdf = if (newKdf != null && database is KeePassDatabase.Ver4x) {
+                            Kdbx.withKdf(database, newKdf, Instant.now())
+                        } else {
+                            database
+                        }
+                        val fileKey = Kdbx.keyFileKeyOf(database.credentials, withChallenge = sessionChallenge != null)
+                        try {
+                            Kdbx.withCredentials(withKdf, Kdbx.credentials(newKey, fileKey, newResult), Instant.now()).also {
+                                replaceSessionChallenge(newResult)
+                            }
+                        } finally {
+                            fileKey?.fill(0)
+                        }
+                    }
+                }
+                if (!changed) return@withContext PasswordChange.WrongCurrent
+                flush()
+                keyChanged()
+                PasswordChange.Done
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                PasswordChange.Failed(e.userMessage(uiText(R.string.vault_error_save_failed)))
+            } finally {
+                current.fill('\u0000')
+                next.fill('\u0000')
+                currentKey?.fill(0)
+                nextKey?.fill(0)
+                newResult?.fill(0)
+            }
+        }
+
+    /** Caller holds [sessionLock]. Keeps a copy of [result]. */
+    private fun replaceSessionChallenge(result: ByteArray?) {
+        sessionChallenge?.fill(0)
+        sessionChallenge = result?.copyOf()
+    }
+
+    // ---- Key file -------------------------------------------------------------------
+
+    /** Whether the open vault needs a key file. */
+    fun usesKeyFile(): Boolean = synchronized(sessionLock) {
+        val database = document ?: return@synchronized false
+        val key = Kdbx.keyFileKeyOf(database.credentials, withChallenge = sessionChallenge != null)
+        key?.fill(0)
+        key != null
+    }
+
+    /**
+     * Add, replace ([source]) or remove (null) the vault's key file and save. Biometric unlock
+     * is turned off, since its wrapped key no longer matches. A YubiKey's result stays: the key
+     * derivation's seed doesn't change, so the key isn't needed.
+     */
+    suspend fun setKeyFile(source: KeyFileSource?) = withContext(Dispatchers.Default) {
+        val fileKey = source?.let { keyFileKey(it) }
+        try {
+            update { database ->
+                val passwordKey = Kdbx.passwordKeyOf(database.credentials)
+                    ?: throw LocalizedException(uiText(R.string.vault_error_key_file_needs_password), "No password key to pair with a key file")
+                try {
+                    Kdbx.withCredentials(database, Kdbx.credentials(passwordKey, fileKey, sessionChallenge), Instant.now())
+                } finally {
+                    passwordKey.fill(0)
+                }
+            }
+            flush()
+            if (source != null) storage.rememberKeyFile(source.uri) else storage.forgetKeyFile()
+            keyChanged()
+        } finally {
+            fileKey?.fill(0)
+        }
+    }
+
+    // ---- YubiKey --------------------------------------------------------------------
+
+    /**
+     * Protect the open vault with [key]'s challenge-response (adding or changing the YubiKey), or
+     * remove the requirement (null), and save. Adding re-keys the vault under a fresh KDF seed and
+     * the key's response to it; a KDBX 3.1 vault becomes KDBX 4 now (it would at its next save
+     * anyway). Removing re-keys without it. Biometric unlock is turned off, as for a key file.
+     */
+    suspend fun setYubiKey(key: HardwareKey?) = withContext(Dispatchers.Default) {
+        val open = currentDocument() ?: error("Vault is locked")
+        var result: ByteArray? = null
+        try {
+            var kdf: app.keemobile.kotpass.database.header.KdfParameters? = null
+            if (key != null) {
+                val base = if (open is KeePassDatabase.Ver4x) open.header.kdfParameters else KdbxKdf.calibrated()
+                val fresh = KdbxKdf.withFreshSeed(base)
+                kdf = fresh
+                result = challenge(key.responder, KdbxChallenge.kdfSeed(fresh))
+            }
+            val newKdf = kdf
+            val newResult = result
+            // Kept to put back if the save fails, so the file, the session and the profile agree.
+            var previous: KeePassDatabase? = null
+            var previousChallenge: ByteArray? = null
+            update { database ->
+                previous = database
+                previousChallenge = sessionChallenge?.copyOf()
+                val passwordKey = Kdbx.passwordKeyOf(database.credentials)
+                val fileKey = Kdbx.keyFileKeyOf(database.credentials, withChallenge = sessionChallenge != null)
+                try {
+                    if (key == null && passwordKey == null && fileKey == null) {
+                        throw LocalizedException(uiText(R.string.vault_error_yubikey_only_key), "The YubiKey is the vault's only key")
+                    }
+                    val now = Instant.now()
+                    val rekeyed = if (newKdf != null) {
+                        val v4 = (Kdbx.withLatestFormat(database, now) { newKdf } as KeePassDatabase.Ver4x)
+                        Kdbx.withKdf(v4, newKdf, now)
+                    } else {
+                        database
+                    }
+                    Kdbx.withCredentials(rekeyed, Kdbx.credentials(passwordKey, fileKey, newResult), now).also {
+                        replaceSessionChallenge(newResult)
+                    }
+                } finally {
+                    passwordKey?.fill(0)
+                    fileKey?.fill(0)
+                }
+            }
+            try {
+                flush()
+            } catch (e: Exception) {
+                // Not saved: go back to the old key everywhere (the profile still describes it).
+                val old = previous
+                synchronized(sessionLock) {
+                    if (old != null && document != null) {
+                        document = old
+                        replaceSessionChallenge(previousChallenge)
+                        scheduleSave(old, sessionChallenge != null)
+                    }
+                }
+                previousChallenge?.fill(0)
+                throw e
+            }
+            previousChallenge?.fill(0)
+            if (key != null) _formatNotice.value = false
+            storage.setYubiKey(key?.slot)
+            keyChanged()
+        } finally {
+            result?.fill(0)
+        }
+    }
+
+    /**
+     * The open vault's key changed (master password, key file, YubiKey added, changed or removed,
+     * and with them the key derivation): the quick-unlock session ends, so the next unlock needs
+     * everything again. A vault that still has a YubiKey and quick unlock keeps it turned on (a
+     * new session starts at the next full unlock); otherwise fingerprint unlock is turned off,
+     * since its wrapped key no longer matches.
+     */
+    private suspend fun keyChanged() {
+        quick.end(QuickUnlockSession.End.KEY_CHANGED)
+        val profile = keyStore.readActiveProfile() ?: return
+        if (profile.usesYubiKey && runCatching { bioKeystore.hasQuickKey(profile.id) }.getOrDefault(false)) {
+            keyStore.clearBiometricWrap()
+            bioKeystore.deleteKey(profile.id)
+        } else {
+            disableBiometric()
+        }
+    }
+
+    /**
+     * While locked: which YubiKey slot the selected vault is opened with, or null for none. This
+     * only says how to open it (e.g. a database restored from a backup, or made in KeePassXC); it
+     * doesn't change the vault, so it never needs Pro.
+     */
+    suspend fun setUnlockYubiKey(slot: Int?) {
+        check(!isUnlocked) { "Only while locked" }
+        val profile = keyStore.readActiveProfile()
+        if (profile != null && profile.yubiKeySlot != slot) {
+            // Opened another way now: the session's material is for the old way.
+            quick.end(profile.id, QuickUnlockSession.End.KEY_CHANGED)
+            if (slot == null) runCatching { bioKeystore.deleteQuickKey(profile.id) }
+        }
+        storage.setYubiKey(slot)
+    }
+
+    /** Point at the key file in a new place (same file, moved or re-picked). */
+    suspend fun relocateKeyFile(uri: Uri) = storage.rememberKeyFile(uri)
+
+    // ---- Biometric enable/disable ---------------------------------------------------
+
+    /**
+     * After the user authenticates the encrypt cipher, wrap the session's key material for a vault
+     * without a YubiKey: the password key and the key file's key. Never a YubiKey result (a vault
+     * with a YubiKey uses [enableQuickUnlock]).
+     */
+    suspend fun enableBiometric(encryptCipher: Cipher): Boolean {
+        val seedDigest: ByteArray? = null
+        val key = synchronized(sessionLock) {
+            document?.let { database ->
+                if (sessionChallenge != null) return@let null
+                val passwordKey = Kdbx.passwordKeyOf(database.credentials)
+                val fileKey = Kdbx.keyFileKeyOf(database.credentials, withChallenge = false)
+                try {
+                    KeyMaterial.persistent(passwordKey, fileKey)
+                } finally {
+                    passwordKey?.fill(0)
+                    fileKey?.fill(0)
+                }
+            }
+        } ?: return false
+        return try {
+            encryptCipher.updateAAD(aad(BIOMETRIC_WRAP_CONTEXT))
+            val wrapped = encryptCipher.doFinal(key)
+            val iv = encryptCipher.iv
+            try {
+                keyStore.writeBiometricWrap(wrapped, iv, seedDigest)
+                true
+            } finally {
+                wrapped.fill(0)
+                iv.fill(0)
+            }
+        } finally {
+            key.fill(0)
+        }
+    }
+
+    /**
+     * Fingerprint unlock for the open vault with a YubiKey: a quick-unlock key in the Keystore (it
+     * stays, so later full unlocks start a session by themselves) and a session starting now.
+     */
+    suspend fun enableQuickUnlock(): Boolean {
+        val id = activeId()
+        if (!usesChallenge()) return false
+        return try {
+            bioKeystore.createQuickKey(id)
+            startQuickSession(id)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            runCatching { bioKeystore.deleteQuickKey(id) }
+            false
+        }
+    }
+
+    /**
+     * After a full unlock of a vault with a YubiKey: an older install's persistent wrap (which could
+     * hold the key's result) is removed, its fingerprint unlock carried over to quick unlock; then,
+     * with quick unlock on, the session starts (or is renewed with the current material).
+     */
+    private suspend fun settleQuickUnlock(id: String) {
+        try {
+            if (keyStore.hasBiometricWrap()) {
+                val wasOn = bioKeystore.hasKey(id)
+                keyStore.clearBiometricWrap()
+                bioKeystore.deleteKey(id)
+                if (wasOn && !bioKeystore.hasQuickKey(id)) runCatching { bioKeystore.createQuickKey(id) }
+            }
+            if (bioKeystore.hasQuickKey(id)) startQuickSession(id)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // Fingerprint unlock just isn't offered; the vault is open.
+        }
+    }
+
+    /** Seal the open vault's key material into the quick-unlock session of [id]. */
+    private fun startQuickSession(id: String): Boolean {
+        var seedDigest: ByteArray? = null
+        val material = synchronized(sessionLock) {
+            val database = document ?: return false
+            val challengeResult = sessionChallenge ?: return false
+            val passwordKey = Kdbx.passwordKeyOf(database.credentials)
+            val fileKey = Kdbx.keyFileKeyOf(database.credentials, withChallenge = true)
+            try {
+                (database as? KeePassDatabase.Ver4x)?.let { seedDigest = KdbxChallenge.seedDigest(KdbxChallenge.seedOf(it)) }
+                KeyMaterial.join(passwordKey, fileKey, challengeResult)
+            } finally {
+                passwordKey?.fill(0)
+                fileKey?.fill(0)
+            }
+        }
+        return try {
+            quick.start(id, material, seedDigest)
+        } finally {
+            material.fill(0)
+            seedDigest?.fill(0)
+        }
+    }
+
+    /** Turn fingerprint unlock off for the selected vault: its wrap, its Keystore keys and any quick-unlock session. */
+    suspend fun disableBiometric() {
+        val id = activeId()
+        quick.end(id, QuickUnlockSession.End.TURNED_OFF)
+        keyStore.clearBiometricWrap()
+        bioKeystore.deleteKey(id)
+        runCatching { bioKeystore.deleteQuickKey(id) }
+    }
+
+    private suspend fun hasBiometricWrap(): Boolean {
+        val id = keyStore.readActiveProfile()?.id ?: return false
+        return keyStore.hasBiometricWrap() && bioKeystore.hasKey(id)
+    }
+
+    /**
+     * Whether fingerprint unlock is turned on for the selected vault (Settings): its wrap, or for a
+     * vault with a YubiKey its quick-unlock key (or an older wrap, carried over at the next unlock).
+     */
+    suspend fun fingerprintEnabled(): Boolean {
+        val profile = keyStore.readActiveProfile() ?: return false
+        if (!profile.usesYubiKey) return hasBiometricWrap()
+        return runCatching { bioKeystore.hasQuickKey(profile.id) }.getOrDefault(false) || hasBiometricWrap()
+    }
+
+    /** Whether fingerprint can unlock the selected vault now (see [FingerprintPolicy.offered]). */
+    suspend fun fingerprintAvailable(): Boolean {
+        val profile = keyStore.readActiveProfile() ?: return false
+        val inSession = profile.usesYubiKey && quick.isActive(profile.id) && runCatching { bioKeystore.hasQuickKey(profile.id) }.getOrDefault(false)
+        return FingerprintPolicy.offered(profile.usesYubiKey, fingerprintEnabled(), inSession)
+    }
+
+    /** Fingerprint is on for the selected vault with a YubiKey, but its session ended: unlock fully first. */
+    suspend fun fingerprintSessionEnded(): Boolean {
+        val profile = keyStore.readActiveProfile() ?: return false
+        return FingerprintPolicy.sessionEnded(profile.usesYubiKey, fingerprintEnabled(), quick.isActive(profile.id))
+    }
+
+    /** A fresh keystore key for the selected vault, and the cipher BiometricPrompt must authorize. */
+    suspend fun biometricEncryptCipher(): Cipher {
+        val id = activeId()
+        bioKeystore.createKey(id)
+        return bioKeystore.encryptCipher(id)
+    }
+
+    /** The cipher BiometricPrompt must authorize to unlock the selected vault, if set up. */
+    suspend fun biometricDecryptCipher(): Cipher? {
+        val profile = keyStore.readActiveProfile() ?: return null
+        val id = profile.id
+        if (profile.usesYubiKey) {
+            if (!quick.isActive(id)) return null
+            return runCatching { bioKeystore.quickDecryptCipher(id) }.getOrElse {
+                // E.g. new biometrics enrolled: the key is gone for good, and the session with it.
+                quick.end(id, QuickUnlockSession.End.TURNED_OFF)
+                runCatching { bioKeystore.deleteQuickKey(id) }
+                null
+            }
+        }
+        val iv = runCatching { keyStore.readBiometricWrap()?.second }.getOrNull() ?: return null
+        return runCatching { bioKeystore.decryptCipher(id, iv) }.getOrNull()
+    }
+
+    // ---- Persistence ----------------------------------------------------------------
+
+    /** Open [database]; [challengeResult] (copied) if a YubiKey protects it. */
+    private fun install(
+        database: KeePassDatabase,
+        challengeResult: ByteArray? = null,
+        formatNotice: Boolean = Kdbx.isLegacyFormat(database),
+        vaultId: String?,
+    ) {
+        synchronized(sessionLock) {
+            document = database
+            replaceSessionChallenge(challengeResult)
+            sessionVaultId = vaultId
+        }
+        _formatNotice.value = formatNotice
+        _unlocked.value = true
+        val dbColor = database.content.meta.color?.trim()?.ifEmpty { null }
+        ioScope.launch { storage.setColor(dbColor) }
+    }
+
+    /**
+     * Queue [database] for writing. [keepKdfSeed] must describe that database (true when its
+     * credentials hold a YubiKey result), so callers decide it together with the database.
+     */
+    private fun scheduleSave(database: KeePassDatabase, keepKdfSeed: Boolean) {
+        pendingSave.set(Pending(database, keepKdfSeed = keepKdfSeed, vaultId = sessionVaultId))
+        val queuedIn = generation.get()
+        ioScope.launch {
+            fileLock.withLock {
+                if (generation.get() == queuedIn) drainPendingLocked()
+            }
+        }
+    }
+
+    /** Write the newest queued state, if any. Caller holds [fileLock]. */
+    private suspend fun drainPendingLocked() {
+        val next = pendingSave.getAndSet(null) ?: return
+        // Never write one vault's state into another: a save left over from the vault used before
+        // a switch waits until that vault is selected again (and is merged in when it is unlocked).
+        val activeId = runCatching { keyStore.readActiveProfile()?.id }.getOrNull()
+        if (next.vaultId != null && next.vaultId != activeId) {
+            pendingSave.compareAndSet(null, next)
+            return
+        }
+        try {
+            val written = writeFile(next.database, next.keepKdfSeed)
+            saveFailure = null
+            runCatching { keyStore.readActiveProfile()?.id }.getOrNull()?.let { _saves.tryEmit(SavedFile(it, written)) }
+        } catch (e: Exception) {
+            // Keep it queued (unless something newer arrived) so the next save retries it.
+            pendingSave.compareAndSet(null, next)
+            saveFailure = e
+        }
+    }
+
+    /**
+     * Merge in changes made to a shared vault file since we last saw it, then write. Refuses
+     * (keeping the queued state) if the outside version can't be opened with our key, rather
+     * than overwrite it.
+     */
+    private suspend fun writeFile(database: KeePassDatabase, keepKdfSeed: Boolean): ByteArray {
+        var toWrite = database
+        var keepSeed = keepKdfSeed
+        val outside = storage.readIfChangedElsewhere()
+        if (outside != null) {
+            // With a YubiKey this works while the other copy kept the KDF seed (another Tessel Pass);
+            // KeePassXC changes it on every save, and then the key is needed to read the other copy.
+            val opened = Kdbx.open(outside, database.credentials) as? Kdbx.OpenResult.Success
+                ?: throw LocalizedException(
+                    uiText(if (keepKdfSeed) R.string.vault_error_merge_needs_yubikey else R.string.vault_error_merge_failed),
+                    "The vault file was changed elsewhere and can't be merged",
+                )
+            toWrite = synchronized(sessionLock) {
+                val current = document
+                val merged = KdbxMerge.merge(current ?: database, opened.database).database
+                if (current != null) {
+                    document = merged
+                    // The merge took the session's newest database: its flag, not the queued one's.
+                    keepSeed = sessionChallenge != null
+                }
+                merged
+            }
+            _externalMerges.tryEmit(toWrite)
+        }
+        if (Kdbx.isLegacyFormat(toWrite)) {
+            // A vault with a YubiKey was made KDBX 4 when it was opened (see upgradeWithKey).
+            check(!keepSeed) { "A KDBX 3.1 vault with a YubiKey can't be upgraded without it" }
+            toWrite = upgradeLegacyFormat(toWrite)
+        }
+        val bytes = Kdbx.encode(toWrite, keepKdfSeed = keepSeed)
+        storage.write(bytes)
+        return bytes
+    }
+
+    /**
+     * A KDBX 3.1 vault becomes KDBX 4.1 on its first save (the person was told when it opened).
+     * The open document is converted too, with the same newly calibrated Argon2id, so later
+     * saves don't convert (or calibrate) again.
+     */
+    private fun upgradeLegacyFormat(database: KeePassDatabase): KeePassDatabase {
+        val kdf = KdbxKdf.calibrated()
+        val now = Instant.now()
+        return synchronized(sessionLock) {
+            document?.takeIf(Kdbx::isLegacyFormat)?.let { document = Kdbx.withLatestFormat(it, now) { kdf } }
+            Kdbx.withLatestFormat(database, now) { kdf }
+        }.also { _formatNotice.value = false }
+    }
+
+    private fun aad(context: String): ByteArray = "tesselpass:kdbx:$context".toByteArray(Charsets.UTF_8)
+
+    private companion object {
+        const val BIOMETRIC_WRAP_CONTEXT = "biometric-password-key"
+    }
+}

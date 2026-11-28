@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The debug-key builds, installed next to the Play version. -->
+    <string name="app_name" translatable="false">Tessel Pass Debug</string>
+    <string name="autofill_service_label" translatable="false">Tessel Pass Debug</string>
+    <string name="credential_provider_label" translatable="false">Tessel Pass Debug</string>
+</resources>

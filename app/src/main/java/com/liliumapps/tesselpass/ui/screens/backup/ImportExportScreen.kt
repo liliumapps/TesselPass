@@ -1,0 +1,256 @@
+package com.liliumapps.tesselpass.ui.screens.backup
+
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.FileDownload
+import androidx.compose.material.icons.filled.FileUpload
+import androidx.compose.material.icons.filled.QrCodeScanner
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import com.liliumapps.tesselpass.ui.design.QpModalSheet
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.AlertDialog
+import com.liliumapps.tesselpass.ui.design.QpSwitchRow
+import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.liliumapps.tesselpass.security.PasswordPolicy
+import com.liliumapps.tesselpass.security.PasswordStrength
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import com.liliumapps.tesselpass.R
+import com.liliumapps.tesselpass.ui.rememberUiToast
+import com.liliumapps.tesselpass.ui.design.InfoNote
+import com.liliumapps.tesselpass.ui.design.KeyFileRow
+import com.liliumapps.tesselpass.ui.design.LeadingIcon
+import com.liliumapps.tesselpass.ui.design.PageColumn
+import com.liliumapps.tesselpass.ui.design.PrimaryButton
+import com.liliumapps.tesselpass.ui.design.QpGroup
+import com.liliumapps.tesselpass.ui.design.QpRow
+import com.liliumapps.tesselpass.ui.design.QpTextField
+import com.liliumapps.tesselpass.ui.design.QpTopBar
+import com.liliumapps.tesselpass.ui.design.StrengthLine
+import com.liliumapps.tesselpass.ui.design.fileLabel
+import com.liliumapps.tesselpass.ui.design.YubiKeyListener
+import com.liliumapps.tesselpass.ui.design.YubiKeyPrompt
+import com.liliumapps.tesselpass.ui.design.YubiKeySlotChoice
+import com.liliumapps.tesselpass.security.yubikey.YubiKeySession
+import androidx.compose.material.icons.filled.Usb
+import com.liliumapps.tesselpass.ui.theme.ext
+
+/** Export the vault as a .kdbx, or merge one in. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ImportExportScreen(onBack: () -> Unit, viewModel: ImportExportViewModel = hiltViewModel()) {
+    val otpImport: AuthenticatorImportViewModel = hiltViewModel()
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val exportEnabled by viewModel.exportEnabled.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val toast = rememberUiToast()
+    var exporting by remember { mutableStateOf(false) }
+    var importing by remember { mutableStateOf<Uri?>(null) }
+    LaunchedEffect(state.message, state.error) {
+        (state.message ?: state.error)?.let { toast(it); viewModel.clearMessage() }
+    }
+    val pickImport = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { if (it != null) importing = it }
+    val keyWanted by viewModel.keyWanted.collectAsStateWithLifecycle()
+    val keyState by viewModel.yubiKey.state.collectAsStateWithLifecycle()
+    YubiKeyListener(viewModel.yubiKey, enabled = keyWanted)
+
+    Scaffold(containerColor = androidx.compose.ui.graphics.Color.Transparent, topBar = { QpTopBar(title = stringResource(R.string.settings_import_export), onBack = onBack) }) { padding ->
+        PageColumn(Modifier.padding(padding).verticalScroll(rememberScrollState())) {
+            if (keyWanted) {
+                val waiting = keyState is YubiKeySession.State.Waiting || keyState is YubiKeySession.State.Touch
+                YubiKeyPrompt(keyState, active = waiting, onCancel = viewModel::cancelImport)
+            }
+            InfoNote(stringResource(R.string.backup_note))
+            QpGroup(title = stringResource(R.string.action_export)) {
+                item {
+                    QpRow(
+                        title = stringResource(R.string.backup_export_kdbx),
+                        subtitle = stringResource(R.string.backup_export_kdbx_subtitle),
+                        leading = { LeadingIcon(Icons.Filled.FileDownload, tint = MaterialTheme.colorScheme.primary, background = MaterialTheme.ext.accentSoft) },
+                        enabled = !state.busy,
+                        showChevron = true,
+                        onClick = { exporting = true },
+                    )
+                }
+                item {
+                    QpSwitchRow(
+                        title = stringResource(R.string.backup_allow_transfer),
+                        subtitle = stringResource(R.string.backup_allow_transfer_subtitle),
+                        checked = exportEnabled,
+                        onCheckedChange = viewModel::setExportEnabled,
+                    )
+                }
+            }
+            QpGroup(title = stringResource(R.string.action_import), footer = stringResource(R.string.backup_import_footer_keys)) {
+                item {
+                    QpRow(
+                        title = stringResource(R.string.backup_from_app),
+                        subtitle = stringResource(R.string.backup_from_app_subtitle),
+                        leading = { LeadingIcon(Icons.Filled.SwapHoriz, tint = MaterialTheme.colorScheme.primary, background = MaterialTheme.ext.accentSoft) },
+                        enabled = !state.busy,
+                        showChevron = true,
+                        onClick = { viewModel.importFromApp(context) },
+                    )
+                }
+                item {
+                    QpRow(
+                        title = stringResource(R.string.otp_import_row),
+                        subtitle = stringResource(R.string.otp_import_row_subtitle),
+                        leading = { LeadingIcon(Icons.Filled.QrCodeScanner) },
+                        enabled = !state.busy,
+                        showChevron = true,
+                        onClick = otpImport::chooseSource,
+                    )
+                }
+                item {
+                    QpRow(
+                        title = stringResource(R.string.backup_merge_kdbx),
+                        subtitle = stringResource(R.string.backup_merge_kdbx_subtitle),
+                        leading = { LeadingIcon(Icons.Filled.FileUpload) },
+                        enabled = !state.busy,
+                        showChevron = true,
+                        onClick = { pickImport.launch(arrayOf("*/*")) },
+                    )
+                }
+            }
+        }
+    }
+
+    if (exporting) ExportSheet(viewModel, onDone = { exporting = false })
+    importing?.let { uri -> ImportSheet(uri, viewModel, onDone = { importing = null }) }
+    AuthenticatorImport(otpImport)
+    state.transfer?.let { preview ->
+        AlertDialog(
+            onDismissRequest = viewModel::cancelTransfer,
+            title = { Text(stringResource(R.string.backup_transfer_title, preview.source)) },
+            text = {
+                val items = preview.items.size
+                val folders = preview.folders.size
+                Text(
+                    listOfNotNull(
+                        when {
+                            items == 0 -> stringResource(R.string.backup_transfer_nothing_new)
+                            folders == 0 -> pluralStringResource(R.plurals.backup_transfer_added, items, items)
+                            else -> stringResource(
+                                R.string.backup_transfer_added_in_folders,
+                                pluralStringResource(R.plurals.backup_transfer_item_count, items, items),
+                                pluralStringResource(R.plurals.backup_transfer_folder_count, folders, folders),
+                            )
+                        },
+                        if (preview.alreadyHere > 0) pluralStringResource(R.plurals.backup_transfer_already_here, preview.alreadyHere, preview.alreadyHere) else null,
+                        if (preview.skipped > 0) pluralStringResource(R.plurals.backup_transfer_skipped, preview.skipped, preview.skipped) else null,
+                    ).joinToString(" "),
+                )
+            },
+            confirmButton = { TextButton(onClick = viewModel::confirmTransfer, enabled = preview.items.isNotEmpty()) { Text(stringResource(R.string.action_import)) } },
+            dismissButton = { TextButton(onClick = viewModel::cancelTransfer) { Text(stringResource(R.string.action_cancel)) } },
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ExportSheet(viewModel: ImportExportViewModel, onDone: () -> Unit) {
+    var password by remember { mutableStateOf("") }
+    var keepKeyFile by remember { mutableStateOf(true) }
+    val create = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
+        if (uri != null) viewModel.export(uri, password, keepKeyFile && viewModel.vaultUsesKeyFile)
+        onDone()
+    }
+    QpModalSheet(onDismiss = onDone) {
+        Column(Modifier.padding(horizontal = 16.dp).navigationBarsPadding().padding(bottom = 16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(stringResource(R.string.backup_export_password), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(horizontal = 6.dp))
+            Text(
+                stringResource(R.string.backup_export_password_text),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.ext.textMed,
+                modifier = Modifier.padding(horizontal = 6.dp),
+            )
+            QpTextField(value = password, onValueChange = { password = it }, label = stringResource(R.string.backup_password), secret = true, imeAction = ImeAction.Done)
+            if (password.isNotEmpty()) StrengthLine(PasswordStrength.evaluate(password), Modifier.padding(horizontal = 4.dp))
+            if (viewModel.vaultUsesKeyFile) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(checked = keepKeyFile, onCheckedChange = { keepKeyFile = it })
+                    Text(stringResource(R.string.backup_require_key_file), style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+            PrimaryButton(
+                text = stringResource(R.string.backup_choose_where),
+                enabled = PasswordPolicy.isAcceptable(password),
+                onClick = { create.launch("Tessel Pass-${System.currentTimeMillis() / 1000}.kdbx") },
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ImportSheet(uri: Uri, viewModel: ImportExportViewModel, onDone: () -> Unit) {
+    val context = LocalContext.current
+    var password by remember { mutableStateOf("") }
+    var keyFile by remember { mutableStateOf<Uri?>(null) }
+    var yubiKeySlot by remember { mutableStateOf<Int?>(null) }
+    var choosingSlot by remember { mutableStateOf(false) }
+    QpModalSheet(onDismiss = onDone) {
+        Column(Modifier.padding(horizontal = 16.dp).navigationBarsPadding().padding(bottom = 16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(stringResource(R.string.backup_merge_title, fileLabel(context, uri)), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(horizontal = 6.dp))
+            QpTextField(value = password, onValueChange = { password = it }, label = stringResource(R.string.backup_its_password), secret = true, imeAction = ImeAction.Done)
+            QpGroup {
+                item {
+                    KeyFileRow(
+                        selectedName = keyFile?.let { fileLabel(context, it) },
+                        allowCreate = false,
+                        onPickExisting = { keyFile = it },
+                        onClear = { keyFile = null },
+                        emptyLabel = stringResource(R.string.backup_key_file_optional),
+                    )
+                }
+                // Reading a database that needs a YubiKey is free, like opening one.
+                item {
+                    QpRow(
+                        title = stringResource(R.string.backup_import_yubikey),
+                        subtitle = yubiKeySlot?.let { stringResource(R.string.yubikey_slot, it) } ?: stringResource(R.string.yubikey_not_used),
+                        leading = { LeadingIcon(Icons.Filled.Usb) },
+                        trailing = { TextButton(onClick = { choosingSlot = !choosingSlot }) { Text(stringResource(if (yubiKeySlot == null) R.string.unlock_yubikey_use else R.string.action_change)) } },
+                    )
+                }
+            }
+            if (choosingSlot) {
+                YubiKeySlotChoice(slot = yubiKeySlot ?: 2, onSlot = { yubiKeySlot = it })
+                TextButton(onClick = { yubiKeySlot = null; choosingSlot = false }) { Text(stringResource(R.string.unlock_yubikey_dont_use)) }
+            }
+            PrimaryButton(
+                text = stringResource(R.string.backup_merge_button),
+                enabled = password.isNotEmpty() || keyFile != null || yubiKeySlot != null,
+                onClick = { viewModel.import(uri, password, keyFile, yubiKeySlot); onDone() },
+            )
+        }
+    }
+}

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg_ink">#FF1A1326</color>
+    <color name="bg_card">#FF251C36</color>
+    <color name="bg_pill">#33F2C94C</color>
+    <color name="accent_violet">#FFA27BFF</color>
+    <color name="accent_gold">#FFF2C94C</color>
+    <color name="text_high">#FFF5F3FA</color>
+    <color name="text_med">#FFC2B9D6</color>
+    <color name="text_low">#FF8C82A3</color>
+</resources>

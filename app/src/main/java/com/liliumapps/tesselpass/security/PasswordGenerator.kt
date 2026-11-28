@@ -1,0 +1,108 @@
+package com.liliumapps.tesselpass.security
+
+import java.security.SecureRandom
+import kotlin.math.ln
+
+/**
+ * Cryptographically-strong password & passphrase generator.
+ */
+object PasswordGenerator {
+
+    private val random = SecureRandom()
+
+    private const val LOWER = "abcdefghijklmnopqrstuvwxyz"
+    private const val UPPER = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+    private const val DIGITS = "0123456789"
+    private const val SYMBOLS = "!@#$%^&*()-_=+[]{};:,.?/"
+    // Characters that look alike; excluded when "avoid ambiguous" is on.
+    private const val AMBIGUOUS = "Il1O0o|`'\";:.,{}[]()/\\"
+
+    data class Options(
+        val length: Int = 20,
+        val useLower: Boolean = true,
+        val useUpper: Boolean = true,
+        val useDigits: Boolean = true,
+        val useSymbols: Boolean = true,
+        val avoidAmbiguous: Boolean = false,
+    )
+
+    fun generate(options: Options): String {
+        val pools = buildList {
+            if (options.useLower) add(filter(LOWER, options.avoidAmbiguous))
+            if (options.useUpper) add(filter(UPPER, options.avoidAmbiguous))
+            if (options.useDigits) add(filter(DIGITS, options.avoidAmbiguous))
+            if (options.useSymbols) add(filter(SYMBOLS, options.avoidAmbiguous))
+        }.filter { it.isNotEmpty() }
+
+        if (pools.isEmpty()) return ""
+        val length = options.length.coerceAtLeast(pools.size)
+
+        val chars = CharArray(length)
+        // Guarantee at least one char from each selected pool.
+        for (i in pools.indices) chars[i] = pools[i][random.nextInt(pools[i].length)]
+        val all = pools.joinToString("")
+        for (i in pools.size until length) chars[i] = all[random.nextInt(all.length)]
+
+        // Fisher–Yates shuffle so the guaranteed chars aren't stuck at the front.
+        for (i in chars.indices.reversed()) {
+            val j = random.nextInt(i + 1)
+            val tmp = chars[i]; chars[i] = chars[j]; chars[j] = tmp
+        }
+        return String(chars)
+    }
+
+    private fun filter(pool: String, avoidAmbiguous: Boolean): String =
+        if (avoidAmbiguous) pool.filter { it !in AMBIGUOUS } else pool
+
+    // ---- Passphrase (diceware-style) ------------------------------------------------
+    // Four words and a number (~60 bits) comfortably clear the 45-bit master-password minimum
+    // while staying easy to remember; six words (~77 bits) suit secrets that are stored, not typed.
+
+    data class PassphraseOptions(
+        val wordCount: Int = 6,
+        val separator: String = "-",
+        val capitalize: Boolean = true,
+        val includeNumber: Boolean = true,
+    )
+
+    fun generatePassphrase(options: PassphraseOptions): String {
+        val words = (0 until options.wordCount.coerceIn(2, 12)).map {
+            val w = WORDLIST[random.nextInt(WORDLIST.size)]
+            if (options.capitalize) w.replaceFirstChar { c -> c.uppercase() } else w
+        }.toMutableList()
+        if (options.includeNumber && words.isNotEmpty()) {
+            val idx = random.nextInt(words.size)
+            words[idx] = words[idx] + (10 + random.nextInt(90))
+        }
+        return words.joinToString(options.separator)
+    }
+
+    fun passphraseEntropyBits(options: PassphraseOptions): Double {
+        val wordCount = options.wordCount.coerceIn(2, 12)
+        val wordEntropy = wordCount * (ln(WORDLIST.size.toDouble()) / ln(2.0))
+        val numberEntropy = if (options.includeNumber) {
+            ln((wordCount * 90).toDouble()) / ln(2.0)
+        } else {
+            0.0
+        }
+        return wordEntropy + numberEntropy
+    }
+
+    /**
+     * The EFF large wordlist (7,776 words, ~12.9 bits each), designed for dice-style passphrases:
+     * words are distinct, memorable and free of shared prefixes. Six words carry ~77 bits.
+     * Wordlist by the Electronic Frontier Foundation, CC BY 3.0.
+     */
+    internal val wordlist: List<String> get() = WORDLIST
+
+    // Absolute, so it still resolves after R8 renames this class.
+    private const val WORDLIST_RESOURCE = "/com/liliumapps/tesselpass/security/eff_large_wordlist.txt"
+
+    private val WORDLIST: List<String> by lazy {
+        val stream = requireNotNull(PasswordGenerator::class.java.getResourceAsStream(WORDLIST_RESOURCE)) {
+            "missing passphrase wordlist"
+        }
+        stream.bufferedReader().useLines { lines -> lines.map(String::trim).filter(String::isNotEmpty).toList() }
+            .also { check(it.size == 7_776) { "unexpected wordlist size" } }
+    }
+}

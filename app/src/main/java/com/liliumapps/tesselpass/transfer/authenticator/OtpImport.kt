@@ -1,0 +1,169 @@
+package com.liliumapps.tesselpass.transfer.authenticator
+
+import com.liliumapps.tesselpass.domain.ItemType
+import com.liliumapps.tesselpass.domain.VaultItem
+import com.liliumapps.tesselpass.security.Base32
+import com.liliumapps.tesselpass.security.Totp
+import org.json.JSONObject
+import java.nio.ByteBuffer
+import java.nio.CharBuffer
+import javax.crypto.AEADBadTagException
+import javax.crypto.Cipher
+import javax.crypto.spec.GCMParameterSpec
+import javax.crypto.spec.SecretKeySpec
+
+/** One token read from another authenticator app's export. */
+data class ImportedToken(
+    val issuer: String,
+    val account: String,
+    val secretBase32: String,
+    val kind: Kind,
+    val algorithm: String = "SHA1",
+    val digits: Int = 6,
+    val period: Int = 30,
+    val note: String = "",
+) {
+    enum class Kind { TOTP, STEAM, HOTP, UNSUPPORTED }
+
+    override fun toString(): String = "ImportedToken($kind)"
+}
+
+/** What an export held: the tokens, and how many entries couldn't be read at all. */
+data class OtpImportFile(val tokens: List<ImportedToken>, val unreadable: Int = 0)
+
+/** An export as read from disk: ready, or waiting for its password. */
+sealed interface OtpBackup {
+    data class Plain(val file: OtpImportFile) : OtpBackup
+
+    /** [decrypt] throws [OtpWrongPasswordException] for a wrong password. */
+    class Encrypted(private val open: (CharArray) -> OtpImportFile) : OtpBackup {
+        fun decrypt(password: CharArray): OtpImportFile = open(password)
+    }
+}
+
+class OtpWrongPasswordException : Exception("Wrong password")
+
+/** The file isn't an export this importer understands, or is damaged. */
+class OtpFormatException(message: String, cause: Throwable? = null) : Exception(message, cause)
+
+/** What an import will do, shown before anything is written. */
+data class OtpImportPlan(
+    val items: List<VaultItem>,
+    /** Every entry in the export, readable or not. */
+    val found: Int,
+    /** Secrets the vault (or an earlier token in the same export) already has. */
+    val duplicates: Int,
+    /** Counter-based (HOTP) tokens, which Tessel Pass can't generate. */
+    val counterBased: Int,
+    /** Other kinds (mOTP, Yandex…), or algorithms and lengths Tessel Pass can't generate. */
+    val unsupported: Int,
+    val unreadable: Int,
+) {
+    val skipped: Int get() = duplicates + counterBased + unsupported + unreadable
+}
+
+/** Turns exported tokens into Login items, leaving out ones the vault already has. */
+object OtpImport {
+
+    private val algorithms = setOf("SHA1", "SHA256", "SHA512")
+
+    /**
+     * The import of [file] into a vault holding [existing]: a token is skipped when its secret
+     * is already on an item that isn't in the trash. [fallbackTitle] names tokens with neither
+     * issuer nor account.
+     */
+    fun plan(file: OtpImportFile, existing: List<VaultItem>, fallbackTitle: String, now: Long): OtpImportPlan {
+        val seen = existing.asSequence()
+            .filter { !it.deleted }
+            .mapNotNull { it.totpSecret?.let(::secretKey) }
+            .toMutableSet()
+        var duplicates = 0
+        var counterBased = 0
+        var unsupported = 0
+        var unreadable = file.unreadable
+        val items = mutableListOf<VaultItem>()
+        for (token in file.tokens) {
+            when {
+                token.kind == ImportedToken.Kind.HOTP -> counterBased++
+                !isSupported(token) -> unsupported++
+                else -> {
+                    val key = secretKey(token.secretBase32)
+                    when {
+                        key == null -> unreadable++
+                        !seen.add(key) -> duplicates++
+                        else -> items += toItem(token, fallbackTitle, now)
+                    }
+                }
+            }
+        }
+        return OtpImportPlan(items, file.tokens.size + file.unreadable, duplicates, counterBased, unsupported, unreadable)
+    }
+
+    /** The same secret however it's written (case, spaces, padding); null if it isn't Base32. */
+    fun secretKey(base32: String): String? =
+        Base32.decode(base32).takeIf { it.isNotEmpty() }?.let(Base32::encode)
+
+    private fun isSupported(token: ImportedToken): Boolean = when (token.kind) {
+        ImportedToken.Kind.TOTP -> token.algorithm in algorithms && token.digits in 4..9 && token.period in 1..86_400
+        ImportedToken.Kind.STEAM -> token.period in 1..86_400
+        else -> false
+    }
+
+    fun toItem(token: ImportedToken, fallbackTitle: String, now: Long): VaultItem {
+        val steam = token.kind == ImportedToken.Kind.STEAM
+        return VaultItem(
+            type = ItemType.LOGIN,
+            title = token.issuer.trim().ifBlank { token.account.trim() }.ifBlank { fallbackTitle },
+            fields = token.account.trim().takeIf { it.isNotEmpty() }?.let { mapOf("username" to it) }.orEmpty(),
+            totpSecret = secretKey(token.secretBase32),
+            totpDigits = if (steam) Totp.STEAM_DIGITS else token.digits,
+            totpPeriod = token.period,
+            totpAlgorithm = if (steam) "SHA1" else token.algorithm,
+            totpSteam = steam,
+            notes = token.note.trim(),
+            createdAt = now,
+            updatedAt = now,
+            passwordUpdatedAt = now,
+        )
+    }
+}
+
+/** A JSON string value; "" when it's missing or null (where `optString` says "null"). */
+internal fun JSONObject.text(key: String): String = if (isNull(key)) "" else optString(key)
+
+/** AES-256-GCM and password helpers shared by the encrypted formats. */
+internal object OtpCrypto {
+
+    /** Decrypt [ciphertextAndTag]; a wrong key shows up as [OtpWrongPasswordException]. */
+    fun gcmDecrypt(key: ByteArray, nonce: ByteArray, ciphertextAndTag: ByteArray): ByteArray {
+        if (key.size != 32 || nonce.isEmpty() || ciphertextAndTag.size < 16) throw OtpFormatException("Bad encryption parameters")
+        return try {
+            Cipher.getInstance("AES/GCM/NoPadding").run {
+                init(Cipher.DECRYPT_MODE, SecretKeySpec(key, "AES"), GCMParameterSpec(128, nonce))
+                doFinal(ciphertextAndTag)
+            }
+        } catch (e: AEADBadTagException) {
+            throw OtpWrongPasswordException()
+        }
+    }
+
+    /** UTF-8 bytes of [password] without making a String; the caller clears them. */
+    fun utf8(password: CharArray): ByteArray {
+        val buffer: ByteBuffer = Charsets.UTF_8.newEncoder().encode(CharBuffer.wrap(password))
+        val bytes = ByteArray(buffer.remaining())
+        buffer.get(bytes)
+        if (buffer.hasArray()) buffer.array().fill(0)
+        return bytes
+    }
+
+    fun hex(value: String): ByteArray {
+        val clean = value.trim()
+        if (clean.length % 2 != 0) throw OtpFormatException("Bad hex")
+        return ByteArray(clean.length / 2) {
+            val hi = Character.digit(clean[it * 2], 16)
+            val lo = Character.digit(clean[it * 2 + 1], 16)
+            if (hi < 0 || lo < 0) throw OtpFormatException("Bad hex")
+            ((hi shl 4) or lo).toByte()
+        }
+    }
+}

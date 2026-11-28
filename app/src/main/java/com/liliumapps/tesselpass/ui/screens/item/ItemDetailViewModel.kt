@@ -1,0 +1,262 @@
+package com.liliumapps.tesselpass.ui.screens.item
+
+import com.liliumapps.tesselpass.domain.FieldKind
+import com.liliumapps.tesselpass.R
+import com.liliumapps.tesselpass.ui.LocalizedException
+import com.liliumapps.tesselpass.ui.UiText
+import com.liliumapps.tesselpass.ui.uiText
+import com.liliumapps.tesselpass.ui.userMessage
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.provider.OpenableColumns
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import com.liliumapps.tesselpass.data.repository.SettingsRepository
+import com.liliumapps.tesselpass.data.repository.OverLimitException
+import com.liliumapps.tesselpass.data.repository.VaultRepository
+import com.liliumapps.tesselpass.data.repository.text
+import com.liliumapps.tesselpass.credentials.Passkeys
+import com.liliumapps.tesselpass.domain.VaultItem
+import com.liliumapps.tesselpass.util.AttachmentCache
+import com.liliumapps.tesselpass.util.SecureClipboard
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
+import javax.inject.Inject
+
+private const val MAX_READ_BYTES = 20 * 1024 * 1024 + 1
+
+/** Read at most [limit] bytes (minSdk 26 lacks InputStream.readNBytes). */
+private fun InputStream.readNBytesCompat(limit: Int): ByteArray {
+    val output = ByteArrayOutputStream()
+    val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+    var total = 0
+    while (total < limit) {
+        val read = read(buffer, 0, minOf(buffer.size, limit - total))
+        if (read < 0) break
+        output.write(buffer, 0, read)
+        total += read
+    }
+    return output.toByteArray()
+}
+
+data class ItemDetailUiState(
+    val item: VaultItem? = null,
+    val history: List<Pair<String, Long>> = emptyList(),
+    val loading: Boolean = true,
+    val deleted: Boolean = false,
+    val busy: Boolean = false,
+    /** One-shot message for a toast. */
+    val message: UiText? = null,
+    /** A free limit adding an attachment ran into, shown with the Pro dialog. */
+    val limitReached: UiText? = null,
+)
+
+@HiltViewModel
+class ItemDetailViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
+    private val repository: VaultRepository,
+    private val settingsRepository: SettingsRepository,
+    private val clipboard: SecureClipboard,
+    private val attachmentCache: AttachmentCache,
+) : ViewModel() {
+
+    private val _state = MutableStateFlow(ItemDetailUiState())
+    val state: StateFlow<ItemDetailUiState> = _state.asStateFlow()
+
+    private var clipboardClearSeconds = 30
+    private var itemId: String? = null
+
+    init {
+        // Keep the item live as the repository changes (e.g. after edit).
+        viewModelScope.launch {
+            combine(repository.items, settingsRepository.settings) { items, settings ->
+                clipboardClearSeconds = settings.clipboardClearSeconds
+                items.firstOrNull { it.id == itemId }
+            }.collect { item ->
+                if (itemId != null) {
+                    _state.value = _state.value.copy(item = item, loading = false)
+                }
+            }
+        }
+    }
+
+    fun load(id: String) {
+        itemId = id
+        val item = repository.getById(id)
+        _state.value = _state.value.copy(item = item, loading = false)
+        viewModelScope.launch {
+            _state.value = _state.value.copy(history = repository.passwordHistory(id))
+        }
+    }
+
+    fun copy(text: String, sensitive: Boolean = true) {
+        clipboard.copy(text, sensitive = sensitive, clearAfterSeconds = if (sensitive) clipboardClearSeconds else 0)
+    }
+
+    fun toggleFavorite(now: Long) {
+        val id = itemId ?: return
+        viewModelScope.launch { repository.toggleFavorite(id, now) }
+    }
+
+    fun folderName(id: String?): String? = id?.let { folderId -> repository.folders.value.firstOrNull { it.id == folderId }?.name }
+
+    /** The name of the template the item was made from, while the template exists. */
+    /** The kinds of template [id]'s fields, by name, for items made from it. */
+    fun templateKinds(id: String?): Map<String, FieldKind> =
+        id?.let { templateId -> repository.templates.value.firstOrNull { it.id == templateId } }?.fields?.associate { it.label to it.kind }.orEmpty()
+
+    fun templateName(id: String?): String? = id?.let { templateId -> repository.templates.value.firstOrNull { it.id == templateId }?.name }
+
+    fun clearMessage() {
+        _state.value = _state.value.copy(message = null)
+    }
+
+    // ---- Attachments ----------------------------------------------------------------
+
+    /** Whether the item can take another attachment; if not, says why before a file is picked. */
+    fun canAttach(): Boolean {
+        val item = itemId?.let(repository::getById) ?: return false
+        val block = repository.limits().checkAttachment(item, size = 1) ?: return true
+        _state.value = _state.value.copy(limitReached = block.text())
+        return false
+    }
+
+    fun dismissLimit() {
+        _state.value = _state.value.copy(limitReached = null)
+    }
+
+    /** Attach a file picked with ACTION_OPEN_DOCUMENT. */
+    fun addAttachment(uri: Uri) {
+        val id = itemId ?: return
+        viewModelScope.launch {
+            _state.value = _state.value.copy(busy = true)
+            var limitReached: UiText? = null
+            val message = try {
+                val name = withContext(Dispatchers.IO) { displayName(uri) } ?: "attachment"
+                val content = withContext(Dispatchers.IO) {
+                    context.contentResolver.openInputStream(uri)?.use { input ->
+                        // One byte over the cap is enough for the repository to refuse it.
+                        input.readNBytesCompat(MAX_READ_BYTES)
+                    } ?: throw LocalizedException(uiText(R.string.item_detail_read_failed), "Couldn't read that file")
+                }
+                when (val result = repository.addAttachment(id, name, content)) {
+                    is VaultRepository.AttachResult.Added -> uiText(R.string.item_detail_attached, result.name)
+                    is VaultRepository.AttachResult.TooLarge -> result.text
+                    is VaultRepository.AttachResult.OverLimit -> null.also { limitReached = result.text }
+                }
+            } catch (e: Exception) {
+                e.userMessage(uiText(R.string.item_detail_attach_failed))
+            }
+            _state.value = _state.value.copy(busy = false, message = message, limitReached = limitReached)
+        }
+    }
+
+    /** Open an attachment in another app via a temporary decrypted copy (cleared on lock). */
+    fun openAttachment(name: String, launch: (Intent) -> Unit) {
+        val id = itemId ?: return
+        viewModelScope.launch {
+            val content = repository.attachmentContent(id, name)
+            if (content == null) {
+                _state.value = _state.value.copy(message = uiText(R.string.item_detail_attachment_missing))
+                return@launch
+            }
+            val uri = attachmentCache.share(name, content)
+            val view = Intent(Intent.ACTION_VIEW)
+                .setDataAndType(uri, AttachmentCache.mimeType(name))
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            launch(Intent.createChooser(view, context.getString(R.string.item_detail_open_with, name)))
+        }
+    }
+
+    /** Save an attachment to a document created with ACTION_CREATE_DOCUMENT. */
+    fun saveAttachment(name: String, target: Uri) {
+        val id = itemId ?: return
+        viewModelScope.launch {
+            val message = try {
+                val content = repository.attachmentContent(id, name) ?: throw LocalizedException(uiText(R.string.item_detail_attachment_missing), "Attachment not found")
+                withContext(Dispatchers.IO) {
+                    context.contentResolver.openOutputStream(target, "wt")?.use { it.write(content) }
+                        ?: throw LocalizedException(uiText(R.string.item_detail_write_failed), "Couldn't write the file")
+                }
+                uiText(R.string.item_detail_saved, name)
+            } catch (e: Exception) {
+                e.userMessage(uiText(R.string.item_detail_save_failed))
+            }
+            _state.value = _state.value.copy(message = message)
+        }
+    }
+
+    fun removeAttachment(name: String) {
+        val id = itemId ?: return
+        viewModelScope.launch {
+            repository.removeAttachment(id, name)
+            _state.value = _state.value.copy(message = uiText(R.string.item_detail_removed, name))
+        }
+    }
+
+    private fun displayName(uri: Uri): String? =
+        context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+            if (it.moveToFirst()) it.getString(0) else null
+        }
+
+    /** Remove the item's passkey; the item itself (and its password) stays. */
+    fun deletePasskey() {
+        val item = _state.value.item ?: return
+        viewModelScope.launch {
+            repository.upsert(Passkeys.without(item, System.currentTimeMillis()))
+            _state.value = _state.value.copy(message = uiText(R.string.passkeys_deleted))
+        }
+    }
+
+    /**
+     * Put an earlier password back. It's an ordinary edit, so the current password goes into
+     * the history and the restore can itself be undone.
+     */
+    fun restorePassword(secret: String) {
+        val item = _state.value.item ?: return
+        val key = listOf("password", "key", "cvv").firstOrNull { k -> item.type.schema.any { it.key == k } } ?: return
+        if (item.fields[key] == secret) return
+        val now = System.currentTimeMillis()
+        viewModelScope.launch {
+            try {
+                repository.upsert(item.copy(fields = item.fields + (key to secret), updatedAt = now, passwordUpdatedAt = now))
+                _state.value = _state.value.copy(history = repository.passwordHistory(item.id), message = uiText(R.string.item_detail_password_restored))
+            } catch (e: OverLimitException) {
+                _state.value = _state.value.copy(limitReached = e.text)
+            }
+        }
+    }
+
+    /** Forget an old password ([secret]), or the whole history when it's null. */
+    fun deleteFromHistory(secret: String?) {
+        val id = itemId ?: return
+        viewModelScope.launch {
+            repository.deleteFromHistory(id, secret)
+            _state.value = _state.value.copy(
+                history = repository.passwordHistory(id),
+                message = uiText(if (secret == null) R.string.item_detail_history_cleared else R.string.item_detail_history_deleted),
+            )
+        }
+    }
+
+    /** False when the vault has no trash (its recycle bin is off): deleting is then for good. */
+    val hasTrash: StateFlow<Boolean> = repository.hasTrash
+
+    fun moveToTrash(now: Long) {
+        val id = itemId ?: return
+        viewModelScope.launch {
+            repository.moveToTrash(id, now)
+            _state.value = _state.value.copy(deleted = true)
+        }
+    }
+}

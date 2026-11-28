@@ -1,0 +1,16 @@
+Additional Permission under GNU GPL version 3 section 7
+
+Copyright (C) 2026 Lilium Apps
+
+As a special exception, the copyright holders of Tessel Pass give you
+permission to link this program with the Google ML Kit on-device text
+recognition libraries (com.google.mlkit:text-recognition and its
+associated Google Play / ML Kit runtime libraries) and Android platform
+libraries, and to distribute the resulting combined executable (such as
+an Android APK or App Bundle), provided that you obey the GNU General
+Public License version 3 (or any later version) in all respects for all
+of the code used other than those libraries.
+
+If you modify this program, you may extend this exception to your
+version of the program, but you are not obligated to do so. If you do
+not wish to do so, delete this exception statement from your version.

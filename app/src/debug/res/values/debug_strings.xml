@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug-build test tools; English only. -->
+<resources>
+    <string name="debug_yubikey_emulator" translatable="false">YubiKey emulator (debug)</string>
+</resources>

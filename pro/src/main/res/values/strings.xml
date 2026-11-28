@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Tessel Pass Pro</string>
+    <string name="pro_status_active">Pro unlocked · 100% offline</string>
+    <string name="pro_status_app_missing">Tessel Pass is not installed</string>
+    <string name="pro_summary">This key unlocks side folder tabs, color-coded vaults, Scan to fill, custom forms and icons, automatic backups, extra themes, and higher limits in Tessel Pass.</string>
+    <string name="pro_why_separate_title">Why is Pro a separate app?</string>
+    <string name="pro_why_separate_body">Tessel Pass has no internet permission by design, so it cannot use in-app purchases. A separate paid unlocker app lets both Tessel Pass and Tessel Pass Pro stay completely offline — zero internet permission, no account, and no tracking.</string>
+    <string name="pro_keep_installed_title">Keep this app installed</string>
+    <string name="pro_keep_installed_body">Tessel Pass checks for this key on your device whenever you open it. You don\'t need to open this app again — just leave it installed.\n\nWant to share Tessel Pass Pro with family? Email liliumappshq@gmail.com and we\'re happy to send a Google Play promo code.</string>
+    <string name="pro_action_open_app">Open Tessel Pass</string>
+    <string name="pro_action_get_app">Get Tessel Pass on Google Play</string>
+    <string name="pro_version">Version %1$s · Zero permissions · Lilium Apps</string>
+</resources>

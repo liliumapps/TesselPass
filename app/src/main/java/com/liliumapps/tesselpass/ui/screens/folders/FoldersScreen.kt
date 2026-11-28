@@ -1,0 +1,151 @@
+package com.liliumapps.tesselpass.ui.screens.folders
+
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.outlined.FolderOpen
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.dp
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import com.liliumapps.tesselpass.R
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.liliumapps.tesselpass.domain.Folder
+import com.liliumapps.tesselpass.ui.design.EmptyState
+import com.liliumapps.tesselpass.ui.design.LeadingIcon
+import com.liliumapps.tesselpass.ui.design.LimitReachedDialog
+import com.liliumapps.tesselpass.ui.design.ReadOnlyMark
+import com.liliumapps.tesselpass.ui.design.PageColumn
+import com.liliumapps.tesselpass.ui.design.QpGroup
+import com.liliumapps.tesselpass.ui.design.QpRow
+import com.liliumapps.tesselpass.ui.design.QpTextField
+import com.liliumapps.tesselpass.ui.design.QpTopBar
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import com.liliumapps.tesselpass.ui.theme.FolderDotColors
+import com.liliumapps.tesselpass.ui.theme.folderDotColor
+import com.liliumapps.tesselpass.ui.theme.ext
+
+/**
+ * Folders are KeePass groups; deleting one moves its items up a level. Folders past the free
+ * limits are marked read-only: they can be deleted, but not renamed.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun FoldersScreen(onBack: () -> Unit, viewModel: FoldersViewModel = hiltViewModel()) {
+    val folders by viewModel.folders.collectAsStateWithLifecycle()
+    val counts by viewModel.folderCounts.collectAsStateWithLifecycle()
+    val readOnly by viewModel.readOnlyIds.collectAsStateWithLifecycle()
+    val limitReached by viewModel.limitReached.collectAsStateWithLifecycle()
+    var editing by remember { mutableStateOf<Folder?>(null) }
+    var creating by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf<Folder?>(null) }
+
+    Scaffold(
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
+        topBar = {
+            QpTopBar(title = stringResource(R.string.folders_title), onBack = onBack) {
+                IconButton(onClick = { if (viewModel.canCreate()) creating = true }) { Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.folders_new)) }
+            }
+        },
+    ) { padding ->
+        PageColumn(Modifier.padding(padding).verticalScroll(rememberScrollState())) {
+            if (folders.isEmpty()) {
+                EmptyState(Icons.Outlined.FolderOpen, stringResource(R.string.folders_empty_title), stringResource(R.string.folders_empty_text))
+            } else {
+                QpGroup(footer = if (readOnly.isEmpty()) null else pluralStringResource(R.plurals.limits_folder_read_only, folders.size - readOnly.size, folders.size - readOnly.size)) {
+                    folders.forEach { folder ->
+                        item {
+                            QpRow(
+                                title = folder.name,
+                                subtitle = counts[folder.id]?.let { pluralStringResource(R.plurals.folders_item_count, it, it) } ?: stringResource(R.string.folders_empty),
+                                leading = {
+                                    val dot = if (folder.colorIndex == 0) MaterialTheme.colorScheme.primary else folderDotColor(folder.colorIndex)
+                                    LeadingIcon(Icons.Filled.Folder, tint = dot, background = dot.copy(alpha = 0.16f))
+                                },
+                                trailing = {
+                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        if (folder.id in readOnly) ReadOnlyMark()
+                                        IconButton(onClick = { deleting = folder }) { Icon(Icons.Filled.DeleteOutline, contentDescription = stringResource(R.string.folders_delete_named, folder.name), tint = MaterialTheme.ext.textMed) }
+                                    }
+                                },
+                                onClick = { if (viewModel.canEdit(folder)) editing = folder },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (creating || editing != null) {
+        var name by remember(editing) { mutableStateOf(editing?.name.orEmpty()) }
+        var colorIndex by remember(editing) { mutableStateOf(editing?.colorIndex ?: 0) }
+        @OptIn(ExperimentalLayoutApi::class)
+        AlertDialog(
+            onDismissRequest = { creating = false; editing = null },
+            title = { Text(stringResource(if (editing == null) R.string.folders_new else R.string.folders_rename)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    QpTextField(value = name, onValueChange = { name = it }, label = stringResource(R.string.folders_name))
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        FolderDotColors.forEachIndexed { idx, swatch ->
+                            val selected = idx == colorIndex
+                            Box(
+                                Modifier
+                                    .size(28.dp)
+                                    .clip(CircleShape)
+                                    .background(swatch)
+                                    .then(if (selected) Modifier.border(2.5.dp, MaterialTheme.colorScheme.onSurface, CircleShape) else Modifier)
+                                    .clickable { colorIndex = idx },
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { viewModel.saveFolder(editing, name.trim(), colorIndex); creating = false; editing = null }, enabled = name.isNotBlank()) { Text(stringResource(R.string.action_save)) }
+            },
+            dismissButton = { TextButton(onClick = { creating = false; editing = null }) { Text(stringResource(R.string.action_cancel)) } },
+        )
+    }
+    limitReached?.let { LimitReachedDialog(it, onDismiss = viewModel::dismissLimit) }
+    deleting?.let { folder ->
+        AlertDialog(
+            onDismissRequest = { deleting = null },
+            title = { Text(stringResource(R.string.folders_delete_title, folder.name)) },
+            text = { Text(stringResource(R.string.folders_delete_text)) },
+            confirmButton = { TextButton(onClick = { viewModel.deleteFolder(folder.id); deleting = null }) { Text(stringResource(R.string.action_delete), color = MaterialTheme.ext.danger) } },
+            dismissButton = { TextButton(onClick = { deleting = null }) { Text(stringResource(R.string.action_cancel)) } },
+        )
+    }
+}

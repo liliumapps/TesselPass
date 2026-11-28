@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The YubiKey OTP applet's AID, which challenge-response readers select first. -->
+<host-apdu-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/debug_yubikey_emulator"
+    android:requireDeviceUnlock="true">
+    <aid-group android:category="other" android:description="@string/debug_yubikey_emulator">
+        <aid-filter android:name="A0000005272001" />
+    </aid-group>
+</host-apdu-service>

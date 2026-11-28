@@ -1,0 +1,33 @@
+# Add project specific ProGuard rules here.
+# You can control the set of applied configuration files using the
+# proguardFiles setting in build.gradle.
+#
+# For more details, see
+#   http://developer.android.com/guide/developing/tools/proguard.html
+
+# If your project uses WebView with JS, uncomment the following
+# and specify the fully qualified class name to the JavaScript interface
+# class:
+#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
+#   public *;
+#}
+
+# Uncomment this to preserve the line number information for
+# debugging stack traces.
+#-keepattributes SourceFile,LineNumberTable
+
+# If you keep the line number information, uncomment this to
+# hide the original source file name.
+#-renamesourcefileattribute SourceFile
+# kotpass: Tessel Pass builds Credentials from stored key hashes through the private
+# constructor (see Kdbx.credentials), so keep it under its original signature.
+-keepclassmembers class app.keemobile.kotpass.database.Credentials {
+    private <init>(app.keemobile.kotpass.cryptography.EncryptedValue, app.keemobile.kotpass.cryptography.EncryptedValue);
+}
+
+# kotpass: a vault protected by a YubiKey keeps its KDF seed between saves, so Tessel Pass calls
+# kotpass's private encodeAsBinary (encode without regenerating seeds) by reflection; see
+# KotpassInternals.encodeAsIs. Keep it under its original name and signature.
+-keepclassmembers class app.keemobile.kotpass.database.EncoderKt {
+    private static app.keemobile.kotpass.database.KeePassDatabase encodeAsBinary(app.keemobile.kotpass.database.KeePassDatabase, java.io.OutputStream, app.keemobile.kotpass.xml.XmlContentParser, java.util.List, app.keemobile.kotpass.cryptography.format.KdfProvider);
+}

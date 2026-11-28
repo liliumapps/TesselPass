@@ -1,0 +1,36 @@
+Tessel Pass is a private, open-source password and secret manager for Android. No account, no cloud lock-in, no ads, and no tracking — your vault stays on your device.
+
+<b>Private by design & open source (GPL-3.0)</b>
+Tessel Pass has no internet permission by design, and its source code is open on GitHub under GPL-3.0. Because nothing is ever uploaded to our servers, we recommend backing up your encrypted .kdbx vault regularly (manually, via automatic rotating backups in Pro, or by keeping the file in a folder you sync yourself).
+
+<b>Standard KeePass (KDBX 4.1) vaults you own</b>
+• Encrypted with AES-256 and Argon2id, compatible with KeePassXC and other KeePass apps
+• Store vaults in private app storage or any folder you choose (works with Syncthing, Nextcloud, or Drive)
+• Hold up to 3 vaults free (unlimited with Pro), each with its own key and settings
+• Full .kdbx import, export, and KeePassXC-style merge
+
+<b>Hardware security stays 100% free</b>
+• YubiKey HMAC-SHA1 challenge-response over USB-C / OTG and NFC
+• KeePass key files and hardware-backed biometric unlock
+• Escalating brute-force cooldowns and optional self-destruct after failed attempts
+• Screen capture blocking, auto-lock, and automatic clipboard clearing
+
+<b>Built for more than logins</b>
+• 10 tailored item types: Logins, Payment Cards, Identities, Bank Accounts, Wi-Fi, Crypto Wallets, Servers / SSH, Databases, API Keys, and Secure Notes
+• Built-in 2FA Authenticator (TOTP & Steam Guard) with live countdown rings, aggregated Codes tab, and auto-copy TOTP on autofill
+• Import 2FA tokens from Google Authenticator, Aegis, and 2FAS
+• Android Autofill for apps and browsers while unlocked
+• Security Health Dashboard (A–E score) to find and fix weak, reused, short, or aging passwords
+• Offline password and passphrase generator with zxcvbn strength checks
+
+<b>Tessel Pass Pro — offline unlocker, one-time purchase</b>
+Tessel Pass Pro is a separate tiny offline unlocker app with no permissions. Core security always stays free; Pro adds convenience extras:
+• Notebook-style side folder tabs and color-coded vaults (KDBX Meta Color)
+• On-device Scan to fill (camera OCR for cards, IDs, and router stickers)
+• Custom item forms / templates and custom icons
+• Automatic rotating backups to a folder you choose
+• Extra accent themes and higher limits (unlimited vaults, folders, tags, and larger attachments)
+
+Questions or ideas? Email liliumappshq@gmail.com.
+
+Crafted by Team Lilium ❤️

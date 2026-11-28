@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug builds only: a YubiKey emulator for testing NFC challenge-response on a second phone. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-feature android:name="android.hardware.nfc.hce" android:required="false" />
+
+    <queries>
+        <package android:name="com.liliumapps.tesselpass.pro.debug" />
+    </queries>
+
+    <application>
+        <!-- Its own launcher entry, so it can run on a phone that has no vault. -->
+        <activity
+            android:name="com.liliumapps.tesselpass.debugtools.FakeYubiKeyActivity"
+            android:exported="true"
+            android:label="@string/debug_yubikey_emulator"
+            android:icon="@mipmap/ic_launcher"
+            android:taskAffinity="com.liliumapps.tesselpass.debugtools">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Answers a reader as a YubiKey's OTP applet does (only while the emulator is switched on). -->
+        <service
+            android:name="com.liliumapps.tesselpass.debugtools.FakeYubiKeyService"
+            android:exported="true"
+            android:permission="android.permission.BIND_NFC_SERVICE">
+            <intent-filter>
+                <action android:name="android.nfc.cardemulation.action.HOST_APDU_SERVICE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.nfc.cardemulation.host_apdu_service"
+                android:resource="@xml/fake_yubikey_apdu_service" />
+        </service>
+    </application>
+</manifest>

@@ -1,0 +1,1 @@
+Offline unlocker for Tessel Pass Pro. One-time purchase, zero permissions.

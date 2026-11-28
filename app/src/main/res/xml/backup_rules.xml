@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <!-- Android 11 and earlier: upload only the KDBX vault files (encrypted under the master
+         password), and only when the user's backup transport provides client-side encryption.
+         Biometric and lockout state is device-specific and stays behind. -->
+    <include
+        domain="file"
+        path="vaults/"
+        requireFlags="clientSideEncryption" />
+</full-backup-content>

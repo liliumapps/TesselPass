@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Tessel Pass has no network permission; encrypted cloud backup is delegated to Android. -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <!-- Scanning a card or document. Frames are read on device and never stored. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <!-- YubiKey challenge-response: a key held to the phone (NFC) or plugged in (USB host). -->
+    <uses-permission android:name="android.permission.NFC" />
+    <uses-feature android:name="android.hardware.nfc" android:required="false" />
+    <uses-feature android:name="android.hardware.usb.host" android:required="false" />
+
+    <!-- ML Kit's libraries ask for network access (for usage logging); Tessel Pass never has it. -->
+    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
+
+    <queries>
+        <!-- Offline Pro unlocker app (no internet permission in either app). -->
+        <package android:name="com.liliumapps.tesselpass.pro" />
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="https" />
+        </intent>
+    </queries>
+
+    <application
+        android:name=".TesselPassApplication"
+        android:allowBackup="true"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
+        android:hasFragileUserData="false"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.TesselPass"
+        android:usesCleartextTraffic="false"
+        tools:targetApi="31">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:windowSoftInputMode="adjustResize"
+            android:theme="@style/Theme.TesselPass">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Started by Android when a YubiKey is plugged in and Tessel Pass is chosen for it, which
+             grants USB access to the key. Shows nothing and finishes at once. -->
+        <activity
+            android:name=".security.yubikey.UsbAttachActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED"
+                android:resource="@xml/yubikey_device_filter" />
+        </activity>
+
+        <!-- Read-only, per-file grants for opening attachments in another app. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.attachments"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/attachment_paths" />
+        </provider>
+
+        <!-- Autofill: unlock, pick and save screens opened by the framework (not by other apps). -->
+        <activity
+            android:name=".autofill.AutofillActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@style/Theme.TesselPass.Sheet"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- Opened from Android's autofill settings ("Tessel Pass" > settings), so it's exported;
+             it shows only non-secret preferences and needs no unlock. -->
+        <activity
+            android:name=".autofill.AutofillSettingsActivity"
+            android:exported="true"
+            android:label="@string/autofill_settings_label"
+            android:taskAffinity=""
+            android:theme="@style/Theme.TesselPass" />
+
+        <!-- Credential transfer: another password manager imports from Tessel Pass. Started by
+             Android's credential selector, which must hold write access to the target URI. -->
+        <activity
+            android:name=".transfer.CredentialExportActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:label="@string/transfer_export_label"
+            android:requireContentUriPermissionFromCaller="write"
+            android:taskAffinity=""
+            android:theme="@style/Theme.TesselPass.Sheet">
+            <intent-filter>
+                <action android:name="androidx.identitycredentials.action.IMPORT_CREDENTIALS" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+            </intent-filter>
+        </activity>
+
+        <!-- Autofill Framework integration -->
+        <service
+            android:name=".autofill.TesselPassAutofillService"
+            android:exported="true"
+            android:label="@string/autofill_service_label"
+            android:permission="android.permission.BIND_AUTOFILL_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.autofill.AutofillService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.autofill"
+                android:resource="@xml/autofill_service" />
+        </service>
+
+        <!-- Credential Manager (Android 14+): passwords in the system sign-in and save sheets.
+             Opened only by the system (BIND_CREDENTIAL_PROVIDER_SERVICE). -->
+        <service
+            android:name=".credentials.TesselPassCredentialService"
+            android:enabled="@bool/credential_provider_supported"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:label="@string/credential_provider_label"
+            android:permission="android.permission.BIND_CREDENTIAL_PROVIDER_SERVICE"
+            tools:targetApi="34">
+            <intent-filter>
+                <action android:name="android.service.credentials.CredentialProviderService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.credentials.provider"
+                android:resource="@xml/credential_provider" />
+        </service>
+
+        <!-- Credential Manager: unlock, pick and save screens opened by the system sheet. -->
+        <activity
+            android:name=".credentials.CredentialActivity"
+            android:enabled="@bool/credential_provider_supported"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@style/Theme.TesselPass"
+            android:windowSoftInputMode="adjustResize"
+            tools:targetApi="34" />
+    </application>
+
+</manifest>

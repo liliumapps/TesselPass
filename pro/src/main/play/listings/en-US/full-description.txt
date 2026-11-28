@@ -1,0 +1,24 @@
+Tessel Pass Pro is the offline unlocker key for Tessel Pass. Install it alongside the free Tessel Pass app to unlock all Pro features with a one-time purchase — no subscription, no account, and no internet permission.
+
+<b>How it works</b>
+This tiny companion app requests zero Android permissions and never connects to the internet. Simply keep it installed alongside Tessel Pass; Tessel Pass verifies the unlocker offline and enables Pro automatically.
+
+<b>What Tessel Pass Pro unlocks</b>
+• Notebook-style side folder tabs and color-coded vaults (standard KDBX Meta Color)
+• On-device Scan to fill (camera OCR for cards, IDs, and router stickers)
+• Custom item forms / templates and custom item icons
+• Automatic rotating .kdbx backups to a folder you choose
+• Extra accent themes
+• Higher limits: unlimited vaults, folders, and tags, plus larger attachments (20 MB per file / 64 MB per item)
+
+<b>Core security stays free</b>
+YubiKey (USB & NFC), hardware-backed biometrics, 2FA authenticator with auto-copy TOTP, Android Autofill, Security Health audit, and standard KeePass KDBX 4.1 compatibility are always free in Tessel Pass.
+
+Requires the main <b>Tessel Pass</b> app to be installed.
+
+<b>Sharing with family</b>
+Want to share Tessel Pass Pro with family members? Email us at liliumappshq@gmail.com and we're happy to send a Google Play promo code.
+
+Questions or ideas? Email liliumappshq@gmail.com.
+
+Crafted by Team Lilium ❤️

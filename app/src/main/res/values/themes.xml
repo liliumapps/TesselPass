@@ -1,0 +1,17 @@
+<resources>
+    <!-- App theme: dark brand background, no action bar (Compose draws everything). -->
+    <style name="Theme.TesselPass" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="android:windowBackground">@color/brand_ink</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+
+    <!-- Autofill: a see-through window, so Tessel Pass's sheet opens over the app being filled. -->
+    <style name="Theme.TesselPass.Sheet" parent="Theme.TesselPass">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:windowAnimationStyle">@android:style/Animation.Translucent</item>
+    </style>
+</resources>

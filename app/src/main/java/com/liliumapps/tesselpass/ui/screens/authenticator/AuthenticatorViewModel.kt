@@ -1,0 +1,36 @@
+package com.liliumapps.tesselpass.ui.screens.authenticator
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import com.liliumapps.tesselpass.data.repository.SettingsRepository
+import com.liliumapps.tesselpass.data.repository.VaultRepository
+import com.liliumapps.tesselpass.domain.VaultItem
+import com.liliumapps.tesselpass.util.SecureClipboard
+import javax.inject.Inject
+
+@HiltViewModel
+class AuthenticatorViewModel @Inject constructor(
+    repository: VaultRepository,
+    settingsRepository: SettingsRepository,
+    private val clipboard: SecureClipboard,
+) : ViewModel() {
+
+    val totpItems: StateFlow<List<VaultItem>> =
+        repository.items
+            .map { items -> items.filter { !it.deleted && it.hasTotp }.sortedBy { it.title.lowercase() } }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val clipboardSeconds: StateFlow<Int> =
+        settingsRepository.settings
+            .map { it.clipboardClearSeconds }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 30)
+
+    fun copy(text: String) {
+        clipboard.copy(text, sensitive = true, clearAfterSeconds = clipboardSeconds.value)
+    }
+}
