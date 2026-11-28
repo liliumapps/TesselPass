@@ -169,10 +169,20 @@ Bug reports, translations, security reviews, and pull requests are welcome!
 
 ---
 
+## 🌱 More from Lilium Apps
+
+- **[Lumen](https://lumen.liliumapps.com)** ([Google Play](https://play.google.com/store/apps/details?id=com.liliumapps.lumenfiles)) — A privacy-first file manager for Android with a polished interface, fast search, and storage insights.
+- **[VLC Stream and Remote](https://vlc.liliumapps.com)** ([Google Play](https://play.google.com/store/apps/details?id=tuple.me.vlcremote)) — Control VLC on your computer from your phone over its HTTP interface.
+- **[Commando](https://commando.liliumapps.com)** ([GitHub](https://github.com/liliumapps/commando)) — A free, open-source context-aware command launcher for your terminal.
+
+See all apps at [liliumapps.com](https://liliumapps.com) or on [Google Play](https://play.google.com/store/apps/dev?id=6497481824038903914).
+
+---
+
 ## 📄 License
 
 Tessel Pass is free and open-source software licensed under the **GNU General Public License v3.0** — see [LICENSE](LICENSE) for details.
 
 A GPL-3.0 Section 7 additional permission for linking with Google ML Kit's on-device text recognition library is documented in [LICENSE-EXCEPTION](LICENSE-EXCEPTION).
 
-Made with care by [Lilium Apps](https://tesselpass.liliumapps.com).
+Made with care by [Lilium Apps](https://liliumapps.com).
