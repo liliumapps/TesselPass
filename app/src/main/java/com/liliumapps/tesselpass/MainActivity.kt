@@ -4,13 +4,16 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.net.Uri
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.compose.setContent
+import androidx.core.content.IntentCompat
 import androidx.core.view.WindowCompat
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import com.liliumapps.tesselpass.data.repository.ProAccess
@@ -22,7 +25,7 @@ import javax.inject.Inject
 
 /**
  * Single-activity host. Extends [FragmentActivity] so AndroidX BiometricPrompt can attach.
- * Manages FLAG_SECURE and foreground/background auto-lock signalling.
+ * Manages FLAG_SECURE, foreground/background auto-lock signalling, and incoming .kdbx open/share intents.
  */
 @AndroidEntryPoint
 class MainActivity : FragmentActivity() {
@@ -30,6 +33,8 @@ class MainActivity : FragmentActivity() {
     @Inject lateinit var lockManager: LockManager
     @Inject lateinit var settingsRepository: SettingsRepository
     @Inject lateinit var proAccess: ProAccess
+
+    private val incomingFileUri = MutableStateFlow<Uri?>(null)
 
     // Locks the vault the moment the screen turns off, if the user enabled that.
     private val screenOffReceiver = object : BroadcastReceiver() {
@@ -61,6 +66,9 @@ class MainActivity : FragmentActivity() {
 
         // Other autofill services must not read or save what's typed in the vault.
         window.decorView.importantForAutofill = android.view.View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
+        if (savedInstanceState == null) {
+            extractIncomingFile(intent)?.let { incomingFileUri.value = it }
+        }
         setContent {
             TesselPassApp(
                 onSecureFlagChange = { secure -> setSecure(secure) },
@@ -69,7 +77,25 @@ class MainActivity : FragmentActivity() {
                     controller.isAppearanceLightStatusBars = light
                     controller.isAppearanceLightNavigationBars = light
                 },
+                incomingFileUri = incomingFileUri,
+                onIncomingFileConsumed = { incomingFileUri.value = null },
             )
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        extractIncomingFile(intent)?.let { incomingFileUri.value = it }
+    }
+
+    private fun extractIncomingFile(intent: Intent?): Uri? {
+        if (intent == null) return null
+        return when (intent.action) {
+            Intent.ACTION_VIEW -> intent.data
+            Intent.ACTION_SEND -> IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
+                ?: intent.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.uri
+            else -> null
         }
     }
 

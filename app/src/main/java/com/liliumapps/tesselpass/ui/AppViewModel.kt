@@ -114,6 +114,19 @@ class AppViewModel @Inject constructor(
         viewModelScope.launch {
             crypto.unlocked.collect { unlocked -> if (unlocked) transfer.refreshExport(crypto.activeVault.value?.name ?: "Tessel Pass") }
         }
+        // Safeguard: if crypto is unlocked while the repository isn't loaded (e.g. unlocked from
+        // another entry point or interrupted), finish loading or lock cleanly so the "Opening…"
+        // cover can never hang indefinitely.
+        viewModelScope.launch {
+            combine(crypto.unlocked, repository.loaded) { unlocked, loaded -> unlocked && !loaded }
+                .collect { needsLoad ->
+                    if (!needsLoad) return@collect
+                    kotlinx.coroutines.delay(1_500)
+                    if (crypto.isUnlocked && !repository.loaded.value) {
+                        runCatching { repository.loadIntoMemory() }.onFailure { lockManager.lockNow() }
+                    }
+                }
+        }
     }
 
     /** For the loader: which vault is being opened. */
@@ -148,6 +161,35 @@ class AppViewModel @Inject constructor(
             }
         } else if (openFileUri.value == null) {
             savedStateHandle[KEY_SETUP_STEP] = SetupStep.WELCOME.name
+        }
+    }
+
+    private val _vaultLimitNotice = kotlinx.coroutines.flow.MutableStateFlow(false)
+    val vaultLimitNotice: StateFlow<Boolean> = _vaultLimitNotice
+
+    fun dismissVaultLimitNotice() { _vaultLimitNotice.value = false }
+
+    /** Handle a `.kdbx` file opened via ACTION_VIEW or shared via ACTION_SEND. */
+    fun handleExternalFile(uri: Uri) {
+        viewModelScope.launch {
+            val existing = crypto.vaults.value.firstOrNull { it.documentUri == uri.toString() }
+            if (existing != null) {
+                if (crypto.isUnlocked && crypto.activeVault.value?.id == existing.id) return@launch
+                if (crypto.isUnlocked) lockManager.lockNow()
+                crypto.selectVault(existing.id)
+                cancelAddVault()
+                return@launch
+            }
+            val canAdd = proAccess.has(com.liliumapps.tesselpass.domain.ProFeature.HIGHER_LIMITS) ||
+                crypto.vaults.value.size < com.liliumapps.tesselpass.domain.Limits.Free.vaults
+            if (!canAdd) {
+                _vaultLimitNotice.value = true
+                return@launch
+            }
+            if (crypto.isUnlocked) lockManager.lockNow()
+            savedStateHandle[KEY_OPEN_FILE_URI] = uri
+            savedStateHandle[KEY_SETUP_STEP] = SetupStep.OPEN.name
+            savedStateHandle[KEY_ADDING_VAULT] = true
         }
     }
 

@@ -31,12 +31,7 @@ fun LimitReachedDialog(reason: UiText, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.pro_required_title, stringResource(ProFeature.HIGHER_LIMITS.labelRes()))) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(reason.asString(), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.ext.textHigh)
-                Text(stringResource(R.string.pro_required_text))
-            }
-        },
+        text = { ProBenefitsBody(leadingReason = reason.asString()) },
         confirmButton = {
             TextButton(onClick = {
                 openProPlayStore(context, "pro_limit_dialog")

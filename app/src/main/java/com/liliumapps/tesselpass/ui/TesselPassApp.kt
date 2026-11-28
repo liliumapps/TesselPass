@@ -1,6 +1,7 @@
 package com.liliumapps.tesselpass.ui
 
 import android.app.Activity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
@@ -25,6 +26,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,11 +49,17 @@ import androidx.compose.animation.ExitTransition
 import com.liliumapps.tesselpass.ui.navigation.TesselPassNavHost
 import com.liliumapps.tesselpass.ui.screens.auth.UnlockScreen
 import com.liliumapps.tesselpass.ui.screens.auth.VaultRecoveryScreen
+import com.liliumapps.tesselpass.ui.screens.settings.CreditsScreen
+import com.liliumapps.tesselpass.ui.screens.settings.MinimalSettingsScreen
+import com.liliumapps.tesselpass.ui.screens.setup.HowItWorksScreen
 import com.liliumapps.tesselpass.ui.screens.setup.Onboarding
 import com.liliumapps.tesselpass.ui.screens.setup.SetupFlow
 import com.liliumapps.tesselpass.ui.theme.AccentPalette
 import com.liliumapps.tesselpass.ui.theme.TesselPassTheme
 import com.liliumapps.tesselpass.ui.theme.ext
+
+/** Sub-pages reachable from the opening/locked screen without unlocking a vault. */
+private enum class LockedPage { UNLOCK, SETTINGS, CREDITS, HOW_IT_WORKS }
 
 /** Shows a short message at the bottom of the screen. */
 val LocalToast = staticCompositionLocalOf<(String) -> Unit> { {} }
@@ -65,14 +73,24 @@ val LocalToast = staticCompositionLocalOf<(String) -> Unit> { {} }
 fun TesselPassApp(
     onSecureFlagChange: (Boolean) -> Unit,
     onSystemBarAppearanceChange: (Boolean) -> Unit,
+    incomingFileUri: kotlinx.coroutines.flow.StateFlow<android.net.Uri?> = kotlinx.coroutines.flow.MutableStateFlow(null),
+    onIncomingFileConsumed: () -> Unit = {},
     appViewModel: AppViewModel = hiltViewModel(),
 ) {
     val uiState by appViewModel.uiState.collectAsStateWithLifecycle()
+    val pendingExternalFile by incomingFileUri.collectAsStateWithLifecycle()
+    val vaultLimitNotice by appViewModel.vaultLimitNotice.collectAsStateWithLifecycle()
     val settings = uiState.settings
     val isPro by appViewModel.isPro.collectAsStateWithLifecycle()
     val activeVaultColor by appViewModel.activeVaultColor.collectAsStateWithLifecycle()
     val effectiveAccent = if (isPro) AccentPalette.fromKdbxColor(activeVaultColor) ?: settings.accent else settings.accent
     val context = LocalContext.current
+
+    LaunchedEffect(pendingExternalFile) {
+        val uri = pendingExternalFile ?: return@LaunchedEffect
+        appViewModel.handleExternalFile(uri)
+        onIncomingFileConsumed()
+    }
 
     val darkTheme = when (settings.themeMode) {
         ThemeMode.SYSTEM -> isSystemInDarkTheme()
@@ -111,7 +129,7 @@ fun TesselPassApp(
             cover.update(
                 busy = authState.loading || opening,
                 unlocked = uiState.phase == AppPhase.UNLOCKED,
-                failed = authState.error != null,
+                failed = authState.error != null || uiState.phase == AppPhase.LOCKED || uiState.phase == AppPhase.RECOVERY,
                 step = step,
                 animate = animate,
             )
@@ -121,8 +139,33 @@ fun TesselPassApp(
         val pickOpenVaultFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             appViewModel.onOpenVaultFilePicked(uri)
         }
+        // Minimal app-wide settings reachable from both the opening/unlock screen and setup pages.
+        var preUnlockPage by rememberSaveable { mutableStateOf(LockedPage.UNLOCK) }
+        LaunchedEffect(uiState.phase) {
+            if (uiState.phase != AppPhase.LOCKED && uiState.phase != AppPhase.SETUP) {
+                preUnlockPage = LockedPage.UNLOCK
+            }
+        }
+        BackHandler(enabled = preUnlockPage != LockedPage.UNLOCK && (uiState.phase == AppPhase.LOCKED || uiState.phase == AppPhase.SETUP)) {
+            preUnlockPage = when (preUnlockPage) {
+                LockedPage.CREDITS, LockedPage.HOW_IT_WORKS -> LockedPage.SETTINGS
+                else -> LockedPage.UNLOCK
+            }
+        }
         CompositionLocalProvider(LocalToast provides toast) {
             Box(Modifier.fillMaxSize().paperDotGrid()) {
+                if (preUnlockPage != LockedPage.UNLOCK && (uiState.phase == AppPhase.LOCKED || uiState.phase == AppPhase.SETUP)) {
+                    when (preUnlockPage) {
+                        LockedPage.SETTINGS -> MinimalSettingsScreen(
+                            onBack = { preUnlockPage = LockedPage.UNLOCK },
+                            onCredits = { preUnlockPage = LockedPage.CREDITS },
+                            onHowItWorks = { preUnlockPage = LockedPage.HOW_IT_WORKS },
+                        )
+                        LockedPage.CREDITS -> CreditsScreen(onBack = { preUnlockPage = LockedPage.SETTINGS })
+                        LockedPage.HOW_IT_WORKS -> HowItWorksScreen(onBack = { preUnlockPage = LockedPage.SETTINGS })
+                        LockedPage.UNLOCK -> Unit
+                    }
+                } else {
                 AnimatedContent(
                     targetState = uiState.phase,
                     // Under the loader, screens change at once; it does the moving.
@@ -153,10 +196,12 @@ fun TesselPassApp(
                             onStepChange = appViewModel::setSetupStep,
                             openFileUri = uiState.openFileUri,
                             onPickOpenFile = { pickOpenVaultFile.launch(arrayOf("*/*")) },
+                            onSettings = { preUnlockPage = LockedPage.SETTINGS },
                         )
                         AppPhase.LOCKED -> UnlockScreen(
                             accent = effectiveAccent,
                             onAddVault = appViewModel::addVault,
+                            onSettings = { preUnlockPage = LockedPage.SETTINGS },
                         )
                         AppPhase.UNLOCKED -> TesselPassNavHost(
                             onLockNow = {
@@ -170,6 +215,7 @@ fun TesselPassApp(
                         )
                     }
                 }
+                }
                 UnlockCover(cover, accent = effectiveAccent)
                 // A KDBX 3.1 vault becomes KDBX 4 when saved; say so once it's open, before any edit.
                 val formatNotice by appViewModel.formatNotice.collectAsStateWithLifecycle()
@@ -181,6 +227,12 @@ fun TesselPassApp(
                         confirmButton = {
                             TextButton(onClick = appViewModel::dismissFormatNotice) { Text(stringResource(R.string.vault_format_upgrade_ok)) }
                         },
+                    )
+                }
+                if (vaultLimitNotice) {
+                    com.liliumapps.tesselpass.ui.design.ProRequiredDialog(
+                        com.liliumapps.tesselpass.domain.ProFeature.HIGHER_LIMITS,
+                        onDismiss = appViewModel::dismissVaultLimitNotice,
                     )
                 }
                 SnackbarHost(snackbarHost, Modifier.align(Alignment.BottomCenter))

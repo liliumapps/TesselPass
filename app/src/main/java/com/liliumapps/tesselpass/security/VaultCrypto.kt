@@ -151,6 +151,11 @@ class VaultCrypto @Inject constructor(
     /** Rename the selected vault (its label in Tessel Pass; the file keeps its name). */
     suspend fun renameVault(name: String) = storage.rename(name)
 
+    /** Pin or unpin vault [id] at the top of the multi-vault unlock list. */
+    suspend fun setVaultFavorite(id: String, favorite: Boolean) {
+        keyStore.updateProfile(id) { it.copy(favorite = favorite) }
+    }
+
     /** Set or clear the vault's KDBX `<Meta><Color>` (`#RRGGBB`) and cache it on the profile. */
     suspend fun setVaultColor(color: String?) {
         val clean = color?.trim()?.ifEmpty { null }
@@ -1226,6 +1231,16 @@ class VaultCrypto @Inject constructor(
         val inSession = profile.usesYubiKey && quick.isActive(profile.id) && runCatching { bioKeystore.hasQuickKey(profile.id) }.getOrDefault(false)
         return FingerprintPolicy.offered(profile.usesYubiKey, fingerprintEnabled(), inSession)
     }
+
+    /** Ids of vaults that can currently be unlocked with fingerprint (for 1-tap buttons on collapsed cards). */
+    suspend fun fingerprintAvailableVaultIds(): Set<String> =
+        keyStore.readProfiles().mapNotNull { profile ->
+            val enabled = keyStore.hasBiometricWrap(profile.id) &&
+                runCatching { bioKeystore.hasKey(profile.id) }.getOrDefault(false)
+            val inSession = profile.usesYubiKey && quick.isActive(profile.id) &&
+                runCatching { bioKeystore.hasQuickKey(profile.id) }.getOrDefault(false)
+            if (FingerprintPolicy.offered(profile.usesYubiKey, enabled, inSession)) profile.id else null
+        }.toSet()
 
     /** Fingerprint is on for the selected vault with a YubiKey, but its session ended: unlock fully first. */
     suspend fun fingerprintSessionEnded(): Boolean {

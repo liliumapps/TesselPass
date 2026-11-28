@@ -42,7 +42,9 @@ import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.WorkspacePremium
+import androidx.compose.material.icons.outlined.Info
 import com.liliumapps.tesselpass.ui.design.ProBadge
+import com.liliumapps.tesselpass.ui.design.ProUnlocksDialog
 import com.liliumapps.tesselpass.ui.design.openProPlayStore
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.ContentPaste
@@ -145,6 +147,7 @@ fun SettingsScreen(
     var renaming by remember { mutableStateOf(false) }
     var moving by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf(false) }
+    var showProUnlocks by remember { mutableStateOf(false) }
     var picker by remember { mutableStateOf<Picker?>(null) }
     val relinkFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) viewModel.relinkVault(uri, uiToast)
@@ -211,32 +214,13 @@ fun SettingsScreen(
             }
 
             val isPro by viewModel.isPro.collectAsStateWithLifecycle()
-            QpGroup(title = stringResource(R.string.pro_name)) {
-                item {
-                    QpRow(
-                        title = stringResource(R.string.pro_name),
-                        subtitle = stringResource(if (isPro) R.string.pro_status_pro else R.string.pro_status_free),
-                        leading = { LeadingIcon(Icons.Filled.WorkspacePremium, tint = MaterialTheme.colorScheme.primary, background = MaterialTheme.ext.accentSoft) },
-                        trailing = { if (isPro) ProBadge() },
-                        showChevron = !isPro,
-                        onClick = if (!isPro) {
-                            { openProPlayStore(context, "settings_pro") }
-                        } else {
-                            null
-                        },
-                    )
-                }
-                if (viewModel.canTogglePro) {
-                    item {
-                        QpSwitchRow(
-                            title = stringResource(R.string.pro_debug_switch),
-                            subtitle = stringResource(R.string.pro_debug_switch_subtitle),
-                            checked = isPro,
-                            onCheckedChange = viewModel::setDebugPro,
-                        )
-                    }
-                }
-            }
+            ProSettingsGroup(
+                isPro = isPro,
+                canTogglePro = viewModel.canTogglePro,
+                onTogglePro = viewModel::setDebugPro,
+                onSeeWhatUnlocks = { showProUnlocks = true },
+                onGetPro = { openProPlayStore(context, "settings_pro") },
+            )
 
             QpGroup(title = stringResource(R.string.settings_group_vault)) {
                 item { QpValueRow(stringResource(R.string.settings_vault_name), vault?.name.orEmpty(), leading = { LeadingIcon(Icons.Filled.Edit) }) { renaming = true } }
@@ -456,6 +440,10 @@ fun SettingsScreen(
             dismissButton = { TextButton(onClick = { removing = false }) { Text(stringResource(R.string.action_cancel)) } },
         )
     }
+    if (showProUnlocks) {
+        val isPro by viewModel.isPro.collectAsStateWithLifecycle()
+        ProUnlocksDialog(isPro = isPro, onDismiss = { showProUnlocks = false })
+    }
     picker?.let { current ->
         ChoiceSheet(
             picker = current,
@@ -636,6 +624,245 @@ private fun LanguageRow(
         },
         confirmButton = { TextButton(onClick = { open = false }) { Text(stringResource(R.string.action_close)) } },
     )
+}
+
+@Composable
+private fun ProSettingsGroup(
+    isPro: Boolean,
+    canTogglePro: Boolean,
+    onTogglePro: (Boolean) -> Unit,
+    onSeeWhatUnlocks: () -> Unit,
+    onGetPro: () -> Unit,
+) {
+    QpGroup(title = stringResource(R.string.pro_name)) {
+        item {
+            QpRow(
+                title = stringResource(R.string.pro_name),
+                subtitle = stringResource(if (isPro) R.string.pro_status_pro else R.string.pro_status_free),
+                leading = { LeadingIcon(Icons.Filled.WorkspacePremium, tint = MaterialTheme.colorScheme.primary, background = MaterialTheme.ext.accentSoft) },
+                trailing = { if (isPro) ProBadge() },
+                showChevron = !isPro,
+                onClick = if (!isPro) onGetPro else null,
+            )
+        }
+        item {
+            QpRow(
+                title = stringResource(R.string.pro_see_what_unlocks),
+                subtitle = stringResource(R.string.pro_see_what_unlocks_subtitle),
+                leading = { LeadingIcon(Icons.Outlined.Info) },
+                showChevron = true,
+                onClick = onSeeWhatUnlocks,
+            )
+        }
+        if (canTogglePro) {
+            item {
+                QpSwitchRow(
+                    title = stringResource(R.string.pro_debug_switch),
+                    subtitle = stringResource(R.string.pro_debug_switch_subtitle),
+                    checked = isPro,
+                    onCheckedChange = onTogglePro,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Minimal settings accessible from the opening/unlock screen without unlocking a vault.
+ * Contains only app-wide preferences, Pro info, help, contact/about, and credits.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun MinimalSettingsScreen(
+    onBack: () -> Unit,
+    onCredits: () -> Unit,
+    onHowItWorks: () -> Unit,
+    viewModel: AppSettingsViewModel = hiltViewModel(),
+) {
+    val context = LocalContext.current
+    val activity = LocalActivity.current
+    var autofillOn by remember { mutableStateOf(AutofillSettingsActivity.isEnabled(context)) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { autofillOn = AutofillSettingsActivity.isEnabled(context) }
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val isPro by viewModel.isPro.collectAsStateWithLifecycle()
+    val appLanguage by viewModel.appLanguage.collectAsStateWithLifecycle()
+    val availableLanguages by viewModel.availableLanguages.collectAsStateWithLifecycle()
+    val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+
+    var showProUnlocks by remember { mutableStateOf(false) }
+    var picker by remember { mutableStateOf<Picker?>(null) }
+
+    Scaffold(
+        modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
+        topBar = { QpTopBar(title = stringResource(R.string.settings_title), onBack = onBack, large = true, scrollBehavior = scroll) },
+    ) { padding ->
+        PageColumn(Modifier.padding(padding).verticalScroll(rememberScrollState())) {
+            QpGroup(Modifier.padding(top = 4.dp)) {
+                item {
+                    QpRow(
+                        title = stringResource(R.string.settings_autofill),
+                        subtitle = stringResource(if (autofillOn) R.string.settings_autofill_on else R.string.settings_autofill_off),
+                        leading = { LeadingIcon(Icons.Filled.Password, tint = MaterialTheme.colorScheme.primary, background = MaterialTheme.ext.accentSoft) },
+                        trailing = { if (!autofillOn) QpBadge(stringResource(R.string.action_off), BadgeTone.Warn) },
+                        showChevron = true,
+                        onClick = { context.startActivity(AutofillSettingsActivity.intent(context)) },
+                    )
+                }
+            }
+
+            ProSettingsGroup(
+                isPro = isPro,
+                canTogglePro = viewModel.canTogglePro,
+                onTogglePro = viewModel::setDebugPro,
+                onSeeWhatUnlocks = { showProUnlocks = true },
+                onGetPro = { openProPlayStore(context, "settings_pro") },
+            )
+
+            // ---- Unlock & privacy ----
+            QpGroup(title = stringResource(R.string.settings_group_unlock_privacy)) {
+                item { QpValueRow(stringResource(Picker.AutoLock.title), Picker.AutoLock.label(settings.autoLockSeconds), leading = { LeadingIcon(Icons.Filled.Timer) }) { picker = Picker.AutoLock } }
+                item {
+                    QpSwitchRow(stringResource(R.string.settings_lock_on_screen_off), settings.lockOnScreenOff, viewModel::setLockOnScreenOff, leading = { LeadingIcon(Icons.Filled.ScreenLockPortrait) })
+                }
+                item {
+                    QpSwitchRow(
+                        title = stringResource(R.string.settings_close_on_lock),
+                        subtitle = stringResource(R.string.settings_close_on_lock_subtitle),
+                        checked = settings.closeOnLock,
+                        onCheckedChange = viewModel::setCloseOnLock,
+                        leading = { LeadingIcon(Icons.AutoMirrored.Filled.ExitToApp) },
+                    )
+                }
+                item { QpValueRow(stringResource(Picker.Clipboard.title), Picker.Clipboard.label(settings.clipboardClearSeconds), leading = { LeadingIcon(Icons.Filled.ContentPaste) }) { picker = Picker.Clipboard } }
+                item { QpValueRow(stringResource(Picker.Erase.title), Picker.Erase.label(settings.eraseAfterFailedAttempts), leading = { LeadingIcon(Icons.Filled.DeleteForever) }) { picker = Picker.Erase } }
+                item {
+                    QpSwitchRow(
+                        stringResource(R.string.settings_block_screenshots),
+                        settings.screenshotBlocking,
+                        viewModel::setScreenshotBlocking,
+                        subtitle = stringResource(R.string.settings_block_screenshots_subtitle),
+                        leading = { LeadingIcon(Icons.Filled.Screenshot) },
+                    )
+                }
+            }
+
+            // ---- Appearance ----
+            SectionHeader(stringResource(R.string.settings_appearance))
+            Column(
+                Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).background(MaterialTheme.ext.card).padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                    ThemeMode.entries.forEachIndexed { index, mode ->
+                        SegmentedButton(
+                            selected = settings.themeMode == mode,
+                            onClick = { viewModel.setThemeMode(mode) },
+                            shape = SegmentedButtonDefaults.itemShape(index, ThemeMode.entries.size),
+                        ) { Text(stringResource(mode.labelRes())) }
+                    }
+                }
+                AccentPicker(chosen = settings.chosenAccent, isPro = isPro, onPick = viewModel::setAccent)
+            }
+            Spacer(Modifier.height(10.dp))
+            val dark = MaterialTheme.ext.isDark
+            QpGroup {
+                item {
+                    LanguageRow(selected = appLanguage, available = availableLanguages) { tag ->
+                        viewModel.setAppLanguage(tag)
+                        if (viewModel.languageNeedsRecreate) activity?.recreate()
+                    }
+                }
+                if (dark) {
+                    item {
+                        QpSwitchRow(
+                            stringResource(R.string.settings_pure_black),
+                            settings.amoled,
+                            viewModel::setAmoled,
+                            subtitle = stringResource(R.string.settings_pure_black_subtitle),
+                        )
+                    }
+                }
+                item {
+                    SideFolderRailRow(
+                        enabled = settings.sideFolderRail,
+                        isPro = isPro,
+                        onToggle = viewModel::setSideFolderRail,
+                    )
+                }
+            }
+
+            QpGroup(title = stringResource(R.string.settings_group_backup)) {
+                item {
+                    QpRow(
+                        stringResource(R.string.settings_android_backup),
+                        subtitle = stringResource(R.string.settings_android_backup_subtitle),
+                        leading = { LeadingIcon(Icons.Filled.Backup) },
+                        showChevron = true,
+                        onClick = { openBackupSettings(context) },
+                    )
+                }
+            }
+
+            QpGroup(Modifier.padding(top = 18.dp)) {
+                item {
+                    QpRow(
+                        stringResource(R.string.how_it_works),
+                        subtitle = stringResource(R.string.how_it_works_subtitle),
+                        leading = { LeadingIcon(Icons.AutoMirrored.Outlined.HelpOutline) },
+                        showChevron = true,
+                        onClick = onHowItWorks,
+                    )
+                }
+            }
+
+            // ---- Made by ----
+            SectionHeader(stringResource(R.string.settings_made_by))
+            QpGroup {
+                item {
+                    Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        LiliumMark(ink = MaterialTheme.ext.textHigh, gap = MaterialTheme.ext.card, size = 44.dp)
+                        Spacer(Modifier.width(14.dp))
+                        Column {
+                            Text("Lilium Apps", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.ext.textHigh)
+                            Text(stringResource(R.string.settings_lilium_tagline), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.ext.textMed)
+                        }
+                    }
+                }
+                item { LinkRow(stringResource(R.string.settings_more_apps), stringResource(R.string.settings_more_apps_subtitle), stringResource(R.string.settings_more_apps_action)) { openDeveloperPage(context) } }
+                item { LinkRow(stringResource(R.string.settings_website), "liliumapps.com", stringResource(R.string.settings_website_action)) { open(context, utmTagged("https://liliumapps.com", "settings_website")) } }
+                item { LinkRow(stringResource(R.string.settings_contact), "liliumappshq@gmail.com", stringResource(R.string.settings_contact_action)) { open(context, "mailto:liliumappshq@gmail.com") } }
+                item { ShareAppRow { shareApp(context, it) } }
+            }
+
+            TextButton(onClick = onCredits, modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 12.dp)) {
+                Text(stringResource(R.string.settings_version_credits, BuildConfig.VERSION_NAME), color = MaterialTheme.ext.textLow)
+            }
+        }
+    }
+
+    if (showProUnlocks) {
+        ProUnlocksDialog(isPro = isPro, onDismiss = { showProUnlocks = false })
+    }
+    picker?.let { current ->
+        ChoiceSheet(
+            picker = current,
+            selected = when (current) {
+                Picker.AutoLock -> settings.autoLockSeconds
+                Picker.Clipboard -> settings.clipboardClearSeconds
+                Picker.Erase -> settings.eraseAfterFailedAttempts
+            },
+            onSelect = { value ->
+                when (current) {
+                    Picker.AutoLock -> viewModel.setAutoLock(value)
+                    Picker.Clipboard -> viewModel.setClipboardClear(value)
+                    Picker.Erase -> viewModel.setEraseAfterFailedAttempts(value)
+                }
+                picker = null
+            },
+            onDismiss = { picker = null },
+        )
+    }
 }
 
 @Composable

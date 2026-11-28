@@ -34,6 +34,7 @@ import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -115,6 +116,7 @@ fun SetupFlow(
     onStepChange: (SetupStep) -> Unit = {},
     openFileUri: Uri? = null,
     onPickOpenFile: () -> Unit = {},
+    onSettings: (() -> Unit)? = null,
 ) {
     val currentStep = step ?: if (showIntro) SetupStep.INTRO else SetupStep.WELCOME
     fun leaveIntro() {
@@ -142,8 +144,13 @@ fun SetupFlow(
                 },
                 onHowItWorks = { onStepChange(SetupStep.INTRO) },
                 onCancel = onCancel,
+                onSettings = onSettings,
             )
-            SetupStep.CREATE -> CreateVaultScreen(firstVault = onCancel == null, onBack = { onStepChange(SetupStep.WELCOME) })
+            SetupStep.CREATE -> CreateVaultScreen(
+                firstVault = onCancel == null,
+                onBack = { onStepChange(SetupStep.WELCOME) },
+                onSettings = onSettings,
+            )
             SetupStep.OPEN -> OpenVaultScreen(
                 file = openFileUri,
                 onPickFile = onPickOpenFile,
@@ -167,6 +174,7 @@ private fun WelcomeScreen(
     onOpen: () -> Unit,
     onHowItWorks: () -> Unit,
     onCancel: (() -> Unit)?,
+    onSettings: (() -> Unit)?,
 ) {
     Column(
         Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 24.dp),
@@ -175,6 +183,11 @@ private fun WelcomeScreen(
             if (onCancel != null) {
                 IconButton(onClick = onCancel, modifier = Modifier.align(Alignment.CenterStart)) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
+                }
+            }
+            if (onSettings != null) {
+                IconButton(onClick = onSettings, modifier = Modifier.align(Alignment.CenterEnd)) {
+                    Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.settings_title), tint = MaterialTheme.ext.textMed)
                 }
             }
         }
@@ -215,6 +228,7 @@ private fun WelcomeScreen(
 private fun CreateVaultScreen(
     firstVault: Boolean,
     onBack: () -> Unit,
+    onSettings: (() -> Unit)? = null,
     viewModel: AuthViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -262,7 +276,15 @@ private fun CreateVaultScreen(
 
     Scaffold(
         containerColor = androidx.compose.ui.graphics.Color.Transparent,
-        topBar = { QpTopBar(title = stringResource(R.string.setup_new_vault_title), onBack = onBack) },
+        topBar = {
+            QpTopBar(title = stringResource(R.string.setup_new_vault_title), onBack = onBack) {
+                if (onSettings != null) {
+                    IconButton(onClick = onSettings) {
+                        Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.settings_title), tint = MaterialTheme.ext.textMed)
+                    }
+                }
+            }
+        },
     ) { padding ->
         Column(
             Modifier

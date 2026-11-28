@@ -79,17 +79,19 @@ class UnlockCoverState(private val scope: CoroutineScope) {
 
     /**
      * [busy]: a vault is being unlocked, created or read. [unlocked]: the vault is open and on
-     * screen underneath. [failed]: the attempt ended with an error, so the form shows again at once.
+     * screen underneath. [failed]: the attempt ended with an error (or the vault was locked), so
+     * the cover hides immediately instead of waiting for an unlock transition.
      */
     suspend fun update(busy: Boolean, unlocked: Boolean, failed: Boolean, step: String?, animate: Boolean) {
         step?.let { message = it }
         when {
             stage == Stage.Working && unlocked -> open(animate)
+            stage == Stage.Opening && !unlocked -> stage = Stage.Hidden
             stage == Stage.Hidden && busy && !unlocked -> stage = Stage.Working
             stage == Stage.Working && !busy -> {
-                // Done but not shown open yet: the app's phase follows a moment later. Wait for it,
-                // unless the attempt failed.
-                if (!failed) delay(1_500)
+                // Done but not shown open yet: the app's phase follows a moment later. Wait briefly
+                // only when not failed/locked.
+                if (!failed) delay(400)
                 stage = Stage.Hidden
             }
         }
@@ -101,8 +103,11 @@ class UnlockCoverState(private val scope: CoroutineScope) {
         stage = Stage.Opening
         // On its own scope: later updates must not cut the opening short.
         scope.launch {
-            if (animate) animate(0f, 1f, animationSpec = tween(OPEN_MILLIS, easing = LinearEasing)) { value, _ -> progress = value }
-            stage = Stage.Hidden
+            try {
+                if (animate) animate(0f, 1f, animationSpec = tween(OPEN_MILLIS, easing = LinearEasing)) { value, _ -> progress = value }
+            } finally {
+                stage = Stage.Hidden
+            }
         }
     }
 

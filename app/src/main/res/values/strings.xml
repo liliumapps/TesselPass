@@ -787,6 +787,8 @@
     <string name="unlock_vaults_title">Vaults</string>
     <string name="unlock_add_vault">Add a vault</string>
     <string name="unlock_add_vault_subtitle">Create one, or open a KeePass database</string>
+    <string name="unlock_favorite_add">Mark as favorite</string>
+    <string name="unlock_favorite_remove">Remove from favorites</string>
     <!-- Loader messages while a vault is created, opened or unlocked. %1$s is the vault's name. -->
     <string name="unlock_step_creating">Creating %1$s…</string>
     <string name="unlock_step_creating_default">Creating your vault…</string>
@@ -1284,7 +1286,15 @@
     <string name="pro_name">Tessel Pass Pro</string>
     <!-- Dialog title when a Pro feature is tapped. %1$s is the feature's name, e.g. "Automatic backups". -->
     <string name="pro_required_title">%1$s is part of Pro</string>
-    <string name="pro_required_text">Tessel Pass Pro adds scan to fill, automatic backups, your own item templates, icons, extra themes and room for more folders, tags and attachments. It is a separate paid unlocker app so neither app ever needs internet permission. Opening, unlocking and exporting your vaults always stays free.</string>
+    <string name="pro_required_text">Tessel Pass Pro is a separate offline unlocker app, so neither app ever needs internet permission. Opening, unlocking and exporting your vaults always stays free.\n\nGetting Pro helps us maintain and keep improving Tessel Pass.</string>
+    <string name="pro_unlocks_heading">Tessel Pass Pro unlocks:</string>
+    <string name="pro_see_what_unlocks">See what Pro unlocks</string>
+    <string name="pro_see_what_unlocks_subtitle">Features included in Tessel Pass Pro</string>
+    <string name="pro_benefit_limits">Unlimited vaults, folders, tags and larger attachments</string>
+    <string name="pro_benefit_backups">Automatic rotating backups</string>
+    <string name="pro_benefit_scan">Scan to fill cards, IDs and documents</string>
+    <string name="pro_benefit_templates">Custom item templates and item icons</string>
+    <string name="pro_benefit_themes">Extra themes and color-coded vaults</string>
     <string name="pro_action_get">Get Tessel Pass Pro</string>
     <string name="pro_feature_backups">Automatic backups</string>
     <string name="pro_feature_templates">Item templates</string>
@@ -1796,7 +1806,7 @@
     <string name="setup_create_mine">Create my vault</string>
     <!-- Welcome screen: the quiet link for people who already use KeePass (or KeePassXC) and have
          its database file (.kdbx). "KeePass" is a product name. -->
-    <string name="setup_have_keepass_file">I already have a KeePass file</string>
+    <string name="setup_have_keepass_file">Open existing KeePass database</string>
     <!-- New vault: the folded section with the key file and YubiKey. "Advanced users" are people
          who know these tools; the section is optional and closed at first. -->
     <string name="setup_extra_title">Extra protection</string>

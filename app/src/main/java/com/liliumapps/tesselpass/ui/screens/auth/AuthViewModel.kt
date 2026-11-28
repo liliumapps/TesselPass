@@ -88,11 +88,27 @@ class AuthViewModel @Inject constructor(
     /** The selected vault is a file in a folder that Tessel Pass lost access to: it has to be found again. */
     val fileAccessLost: StateFlow<Boolean> = _fileAccessLost.asStateFlow()
 
+    private val _biometricVaultIds = MutableStateFlow<Set<String>>(emptySet())
+
+    /** Vault ids that currently support 1-tap fingerprint unlock (for collapsed multi-vault cards). */
+    val biometricVaultIds: StateFlow<Set<String>> = _biometricVaultIds.asStateFlow()
+
     init {
         refreshBiometric()
         viewModelScope.launch { crypto.activeVault.collect { checkFileAccess() } }
+        viewModelScope.launch { crypto.vaults.collect { refreshBiometric() } }
         // Locking may leave a quick-unlock session behind (a vault with a YubiKey): offer fingerprint then.
-        viewModelScope.launch { crypto.unlocked.collect { if (!it) refreshBiometric() } }
+        // Also clear any lingering loading state so the unlock cover can never get stuck after locking.
+        viewModelScope.launch {
+            crypto.unlocked.collect { unlocked ->
+                if (!unlocked) {
+                    if (!operating) {
+                        _state.value = _state.value.copy(loading = false, awaitingKey = false, step = null)
+                    }
+                    refreshBiometric()
+                }
+            }
+        }
         // While an operation waits for the key, the prompt shows instead of the loader.
         viewModelScope.launch {
             yubiKey.state.collect { key ->
@@ -143,7 +159,7 @@ class AuthViewModel @Inject constructor(
                 // Only the current operation clears the flags (a cancelled one ends later).
                 if (operation === job) {
                     operating = false
-                    _state.value = _state.value.copy(awaitingKey = false)
+                    _state.value = _state.value.copy(loading = false, awaitingKey = false)
                 }
             }
         }
@@ -196,11 +212,19 @@ class AuthViewModel @Inject constructor(
     private fun refreshBiometric() {
         viewModelScope.launch {
             val available = crypto.fingerprintAvailable()
+            _biometricVaultIds.value = crypto.fingerprintAvailableVaultIds()
             _state.value = _state.value.copy(
                 biometricAvailable = available,
                 fingerprintNeedsKey = available && crypto.fingerprintNeedsYubiKey(),
                 fingerprintSessionEnded = crypto.fingerprintSessionEnded(),
             )
+        }
+    }
+
+    fun toggleFavorite(id: String) {
+        viewModelScope.launch {
+            val current = crypto.vaults.value.firstOrNull { it.id == id } ?: return@launch
+            crypto.setVaultFavorite(id, !current.favorite)
         }
     }
 

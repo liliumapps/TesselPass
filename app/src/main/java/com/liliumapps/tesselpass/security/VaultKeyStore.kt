@@ -52,6 +52,8 @@ data class VaultProfile(
      * show their color in the vault switcher and tint the app when unlocked.
      */
     val color: String? = null,
+    /** Pinned to the top of the multi-vault unlock screen. */
+    val favorite: Boolean = false,
 ) {
     val usesYubiKey: Boolean get() = yubiKeySlot != null
 
@@ -68,6 +70,7 @@ data class VaultProfile(
         put("lastOpenedAt", lastOpenedAt)
         yubiKeySlot?.let { put("yubiKeySlot", it) }
         color?.let { put("color", it) }
+        if (favorite) put("favorite", true)
     }
 
     internal companion object {
@@ -84,6 +87,7 @@ data class VaultProfile(
             // vault with a YubiKey is now always quick unlock (see QuickUnlockSession).
             yubiKeySlot = o.optInt("yubiKeySlot", 0).takeIf { it == 1 || it == 2 },
             color = o.optString("color").ifEmpty { null },
+            favorite = o.optBoolean("favorite", false),
         )
     }
 }
@@ -172,6 +176,13 @@ class VaultKeyStore @Inject constructor(
         }
     }
 
+    /** Apply [transform] to vault [id]'s profile without changing which vault is active. */
+    suspend fun updateProfile(id: String, transform: (VaultProfile) -> VaultProfile) {
+        store.edit { prefs ->
+            prefs.setProfiles(prefs.profiles().map { if (it.id == id) transform(it) else it })
+        }
+    }
+
     /** Forget a vault and all of its device-local state. */
     suspend fun removeProfile(id: String) {
         store.edit { prefs ->
@@ -190,6 +201,11 @@ class VaultKeyStore @Inject constructor(
     suspend fun hasBiometricWrap(): Boolean {
         val prefs = store.data.first()
         val id = prefs.activeId() ?: return false
+        return prefs[Keys.bioWrap(id)] != null && prefs[Keys.bioIv(id)] != null
+    }
+
+    suspend fun hasBiometricWrap(id: String): Boolean {
+        val prefs = store.data.first()
         return prefs[Keys.bioWrap(id)] != null && prefs[Keys.bioIv(id)] != null
     }
 
