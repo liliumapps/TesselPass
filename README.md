@@ -11,6 +11,10 @@
 
 [Website](https://tesselpass.liliumapps.com) · [Privacy Policy](https://tesselpass.liliumapps.com/privacy) · [Releases](https://github.com/liliumapps/TesselPass/releases) · [Report an Issue](https://github.com/liliumapps/TesselPass/issues)
 
+<br/>
+
+<img src="app/src/main/play/listings/en-US/graphics/feature-graphic/feature-graphic.png" alt="Tessel Pass — Open-source, offline & KeePass-compatible" width="760" />
+
 </div>
 
 ---
@@ -22,6 +26,15 @@ Tessel Pass is a modern, open-source password and secret manager for Android tha
 No accounts. No subscriptions. No cloud lock-in. Your vault is a standard **KeePass (`.kdbx`)** file stored right where you want it — in private app storage or any folder on your phone (so you can sync it with Syncthing, Nextcloud, Drive, or KeePassXC on your computer).
 
 Most importantly: **Tessel Pass has zero internet permission.** It literally cannot phone home, send analytics, or leak your secrets over the network.
+
+## 📸 Screenshots
+
+<p align="center">
+  <img src="app/src/main/play/listings/en-US/graphics/phone-screenshots/1.png" alt="Offline vault" width="23%" />
+  <img src="app/src/main/play/listings/en-US/graphics/phone-screenshots/2.png" alt="Notebook side folder tabs" width="23%" />
+  <img src="app/src/main/play/listings/en-US/graphics/phone-screenshots/4.png" alt="Two-factor authenticator codes" width="23%" />
+  <img src="app/src/main/play/listings/en-US/graphics/phone-screenshots/5.png" alt="Security health check" width="23%" />
+</p>
 
 ---
 
