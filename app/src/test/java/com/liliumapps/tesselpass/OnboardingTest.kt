@@ -84,13 +84,16 @@ class OnboardingTest {
 
     @Test
     fun theSuggestedMasterPasswordIsFourWordsAndANumberThatPassTheBar() {
+        // Split only between capitalised words so hyphenated EFF words (e.g. "Drop-down", "Yo-yo") stay intact.
+        val wordBoundary = Regex("-(?=[A-Z])")
         repeat(20) {
             val suggestion = MasterPassphrase.suggest()
-            val words = suggestion.split("-")
-            assertEquals(4, words.size)
-            assertTrue(words.all { it.first().isUpperCase() })
-            assertEquals(1, words.count { word -> word.any(Char::isDigit) })
-            assertTrue(PasswordPolicy.isAcceptable(suggestion))
+            val words = suggestion.split(wordBoundary)
+            assertEquals(suggestion, 4, words.size)
+            assertTrue(suggestion, words.all { it.first().isUpperCase() })
+            assertEquals(suggestion, 1, words.count { word -> word.any(Char::isDigit) })
+            assertTrue(suggestion, PasswordPolicy.isAcceptable(suggestion))
+            assertTrue(suggestion, PasswordPolicy.isStrong(suggestion))
         }
         // Another tap gives another one.
         assertTrue((1..5).map { MasterPassphrase.suggest() }.toSet().size > 1)
