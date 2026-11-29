@@ -1,0 +1,57 @@
+# Tessel Pass (Android app + Pro unlocker) commands.
+cwd = "."
+
+[[vars.android]]
+name    = "variant"
+values  = ["Debug", "Profile", "Bench", "Release"]
+default = "Debug"
+strict  = true
+
+[[vars.android]]
+name    = "module"
+values  = ["app", "pro"]
+default = "app"
+strict  = true
+
+[[vars.usb]]
+name = "device"
+src  = "adb devices -l | awk 'NR>1 && $2==\"device\" {print $1}'"
+
+[[cmd]]
+id    = "tessel/build-apk"
+title = "Tessel Pass: Build APK (variant)"
+desc  = "Assemble APK for Debug, Profile (R8 debug-signed), Bench, or Release."
+tmpl  = "./gradlew :<module>:assemble<variant>"
+tags  = ["tessel", "android", "build", "apk", "variant"]
+use   = ["android"]
+
+[[cmd]]
+id    = "tessel/build-bundle"
+title = "Tessel Pass: Build AAB bundle (variant)"
+desc  = "Build Android App Bundle (.aab) for main app or Pro unlocker."
+tmpl  = "./gradlew :<module>:bundle<variant>"
+tags  = ["tessel", "android", "build", "bundle", "aab", "release"]
+use   = ["android"]
+
+[[cmd]]
+id    = "tessel/install-usb"
+title = "Tessel Pass: Install via USB (variant)"
+desc  = "Build and install APK over USB/ADB (skip device with Ctrl-S if only one device is connected)."
+tmpl  = "[ANDROID_SERIAL=<device> ]./gradlew :<module>:install<variant>"
+tags  = ["tessel", "android", "install", "usb", "adb", "variant"]
+use   = ["android", "usb"]
+
+[[cmd]]
+id    = "tessel/check"
+title = "Tessel Pass: Run tests & lint"
+desc  = "Run Gradle check (unit tests + release lint + translation checks) across app and pro."
+tmpl  = "./gradlew check"
+tags  = ["tessel", "android", "test", "lint"]
+
+[[cmd]]
+id    = "tessel/store-screens"
+title = "Tessel Pass: Run StoreScreensTest on emulator"
+desc  = "Capture fresh demo-vault screenshots for Play Store listing."
+tmpl  = "[ANDROID_SERIAL=<device> ]./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.liliumapps.tesselpass.StoreScreensTest"
+tags  = ["tessel", "android", "screenshots", "play"]
+use   = ["usb"]
