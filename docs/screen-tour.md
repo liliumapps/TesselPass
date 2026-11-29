@@ -165,3 +165,11 @@ adb -s emulator-5554 shell am instrument -w -e store true \
   com.liliumapps.tesselpass.debug.test/androidx.test.runner.AndroidJUnitRunner
 adb -s emulator-5554 pull /sdcard/Android/data/com.liliumapps.tesselpass.debug/files/store ./store-screens
 ```
+
+## Launch film footage
+
+`tour/LaunchFilmTest.kt` (`-e film true`) drives the same store vault through the launch
+video's shots at a human pace, recording a clip per shot with `screenrecord` and logging taps
+and moments to `files/film/film.json`. Don't run it by hand: `liliumapps/branding`'s
+`npm run film:capture` builds, installs, runs it on the `LiliumFilm` emulator and pulls the
+results (see `branding/video/film/README.md`).

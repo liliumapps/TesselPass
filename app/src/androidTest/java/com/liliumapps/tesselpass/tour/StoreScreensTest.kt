@@ -107,6 +107,9 @@ class StoreScreensTest {
 
     // ---- Data --------------------------------------------------------------------------
 
+    /** The store vault, for [LaunchFilmTest]. */
+    fun seedForFilm() = seed()
+
     private fun seed() = runBlocking {
         val settings = SettingsRepository(context)
         settings.setOnboardingComplete(true)
