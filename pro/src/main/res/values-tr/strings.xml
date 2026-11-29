@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Tessel Pass Pro</string>
+    <string name="pro_status_active" formatted="false">Pro açık · %100 çevrimdışı</string>
+    <string name="pro_status_app_missing">Tessel Pass yüklü değil</string>
+    <string name="pro_summary">Bu anahtar, Tessel Pass\'te yan klasör sekmelerini, renk kodlu kasaları, Doldurmak için tara özelliğini, özel formları ve simgeleri, otomatik yedeklemeleri, ekstra temaları ve daha yüksek limitleri açar.</string>
+    <string name="pro_why_separate_title">Pro neden ayrı bir uygulama?</string>
+    <string name="pro_why_separate_body">Tessel Pass tasarım gereği internet iznine sahip değildir; bu yüzden uygulama içi satın alma kullanamaz. Ayrı bir ücretli kilit açma uygulaması, hem Tessel Pass\'in hem de Tessel Pass Pro\'nun tamamen çevrimdışı kalmasını sağlar — sıfır internet izni, hesap yok, takip yok.</string>
+    <string name="pro_keep_installed_title">Bu uygulamayı yüklü tutun</string>
+    <string name="pro_keep_installed_body">Tessel Pass her açılışta cihazınızda bu anahtarı kontrol eder. Bu uygulamayı tekrar açmanız gerekmez — yüklü bırakmanız yeterli.\n\nTessel Pass Pro\'yu ailenizle paylaşmak ister misiniz? liliumappshq@gmail.com adresine e-posta gönderin, memnuniyetle bir Google Play promosyon kodu gönderelim.</string>
+    <string name="pro_action_open_app">Tessel Pass\'i Aç</string>
+    <string name="pro_action_get_app">Google Play\'den Tessel Pass\'i Al</string>
+    <string name="pro_action_hide_icon">Uygulama simgesini gizle</string>
+    <string name="pro_action_show_icon">Uygulama simgesini göster</string>
+    <string name="pro_hide_icon_title">Tessel Pass Pro simgesi gizlensin mi?</string>
+    <string name="pro_hide_icon_body">Tessel Pass Pro yüklü ve etkin kalmaya devam eder. Bu ekranı istediğiniz zaman Tessel Pass Ayarları\'ndan yeniden açabilir veya uygulamayı Android Ayarları → Uygulamalar bölümünden yönetebilirsiniz.</string>
+    <string name="pro_hide_icon_confirm">Simgeyi gizle</string>
+    <string name="pro_hide_icon_cancel">İptal</string>
+    <string name="pro_hide_icon_done">Uygulama simgesi gizlendi</string>
+    <string name="pro_show_icon_done">Uygulama simgesi geri yüklendi</string>
+    <string name="pro_version">Sürüm %1$s · Sıfır izin · Lilium Apps</string>
+</resources>

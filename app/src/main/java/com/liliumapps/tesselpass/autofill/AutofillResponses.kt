@@ -195,7 +195,7 @@ class AutofillResponses(private val context: Context) {
     /** The line above the suggestions naming who is asking, so a lookalike site stands out. */
     fun header(target: FillTarget, appLabel: String?): RemoteViews =
         presentation(
-            title = "Tessel Pass",
+            title = "Tessel Pass", // l10n-ok: brand name
             subtitle = target.trustedDomain?.let { context.getString(R.string.autofill_header_for, it) }
                 ?: context.getString(
                     if (target.form.inWebView) R.string.autofill_header_for_web_page else R.string.autofill_header_for,

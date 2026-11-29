@@ -1491,4 +1491,17 @@
     <string name="settings_vault_color_subtitle">Enregistrée dans votre fichier KeePass. Adapte la couleur d\'accentuation quand ce coffre est ouvert.</string>
     <string name="settings_side_folders">Onglets de dossiers latéraux</string>
     <string name="settings_side_folders_subtitle">Onglets de dossiers façon carnet sur le bord gauche</string>
+
+    <string name="unlock_favorite_add">Ajouter aux favoris</string>
+    <string name="unlock_favorite_remove">Retirer des favoris</string>
+    <string name="setup_password_weak_warning">Ce mot de passe est plus facile à deviner. Utilisez de préférence au moins 12 caractères ou la phrase secrète suggérée.</string>
+    <string name="setup_password_weak_storage_warning">Ce coffre est enregistré dans un dossier où le fichier peut être copié ou synchronisé. Un mot de passe plus robuste (12 caractères ou plus, ou une phrase secrète) est vivement recommandé.</string>
+    <string name="pro_unlocks_heading">Tessel Pass Pro débloque :</string>
+    <string name="pro_see_what_unlocks">Voir ce que Pro débloque</string>
+    <string name="pro_see_what_unlocks_subtitle">Fonctionnalités incluses dans Tessel Pass Pro</string>
+    <string name="pro_benefit_limits">Coffres, dossiers et tags illimités et pièces jointes plus volumineuses</string>
+    <string name="pro_benefit_backups">Sauvegardes automatiques par rotation</string>
+    <string name="pro_benefit_scan">Scanner pour remplir cartes, pièces d\'identité et documents</string>
+    <string name="pro_benefit_templates">Modèles d\'éléments personnalisés et icônes des éléments</string>
+    <string name="pro_benefit_themes">Thèmes supplémentaires et coffres codés par couleur</string>
 </resources>

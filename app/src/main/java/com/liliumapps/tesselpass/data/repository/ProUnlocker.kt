@@ -1,6 +1,8 @@
 package com.liliumapps.tesselpass.data.repository
 
+import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import com.liliumapps.tesselpass.BuildConfig
 import java.security.MessageDigest
@@ -17,16 +19,33 @@ import java.security.MessageDigest
 object ProUnlocker {
     const val RELEASE_PACKAGE = "com.liliumapps.tesselpass.pro"
     const val DEBUG_PACKAGE = "com.liliumapps.tesselpass.pro.debug"
+    const val MAIN_ACTIVITY_CLASS = "com.liliumapps.tesselpass.pro.MainActivity"
     const val PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=$RELEASE_PACKAGE"
     const val MARKET_URI = "market://details?id=$RELEASE_PACKAGE"
 
-    fun isInstalledAndVerified(context: Context): Boolean {
+    fun isInstalledAndVerified(context: Context): Boolean =
+        verifiedPackageName(context) != null
+
+    fun verifiedPackageName(context: Context): String? {
         val candidates = if (BuildConfig.DEV_CHANNEL) {
             listOf(DEBUG_PACKAGE, RELEASE_PACKAGE)
         } else {
             listOf(RELEASE_PACKAGE)
         }
-        return candidates.any { isPackageVerified(context, it) }
+        return candidates.firstOrNull { isPackageVerified(context, it) }
+    }
+
+    /**
+     * Explicit intent to open the installed Tessel Pass Pro unlocker screen. Targets
+     * [MAIN_ACTIVITY_CLASS] directly so it still works if the user hid the Pro launcher icon.
+     */
+    fun launchIntent(context: Context): Intent? {
+        val pkg = verifiedPackageName(context) ?: return null
+        val intent = Intent().apply {
+            component = ComponentName(pkg, MAIN_ACTIVITY_CLASS)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        return intent.takeIf { it.resolveActivity(context.packageManager) != null }
     }
 
     private fun isPackageVerified(context: Context, packageName: String): Boolean {

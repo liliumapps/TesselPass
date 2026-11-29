@@ -121,6 +121,19 @@
             android:textColor="@color/bg_ink"
             android:textSize="16sp" />
 
+        <Button
+            android:id="@+id/toggle_icon_action"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/bg_button_secondary"
+            android:fontFamily="sans-serif-medium"
+            android:stateListAnimator="@null"
+            android:text="@string/pro_action_hide_icon"
+            android:textAllCaps="false"
+            android:textColor="@color/text_high"
+            android:textSize="15sp" />
+
         <TextView
             android:id="@+id/version_text"
             android:layout_width="wrap_content"

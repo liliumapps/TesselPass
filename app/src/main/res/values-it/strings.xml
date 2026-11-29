@@ -1491,4 +1491,17 @@
     <string name="settings_vault_color_subtitle">Salvato nel tuo file KeePass. Adatta il colore d\'accento mentre questa cassaforte è aperta.</string>
     <string name="settings_side_folders">Schede cartelle laterali</string>
     <string name="settings_side_folders_subtitle">Linguette cartelle stile taccuino sul bordo sinistro</string>
+
+    <string name="unlock_favorite_add">Segna come preferita</string>
+    <string name="unlock_favorite_remove">Rimuovi dai preferiti</string>
+    <string name="setup_password_weak_warning">Questa password è più facile da indovinare. Valuta di usare almeno 12 caratteri o la passphrase suggerita.</string>
+    <string name="setup_password_weak_storage_warning">Questa cassaforte è salvata in una cartella in cui il file può essere copiato o sincronizzato. Si consiglia vivamente una password più sicura (almeno 12 caratteri o una passphrase).</string>
+    <string name="pro_unlocks_heading">Tessel Pass Pro sblocca:</string>
+    <string name="pro_see_what_unlocks">Scopri cosa sblocca Pro</string>
+    <string name="pro_see_what_unlocks_subtitle">Funzioni incluse in Tessel Pass Pro</string>
+    <string name="pro_benefit_limits">Casseforti, cartelle e tag illimitati e allegati più grandi</string>
+    <string name="pro_benefit_backups">Backup automatici a rotazione</string>
+    <string name="pro_benefit_scan">Scansiona per compilare carte, documenti d\'identità e documenti</string>
+    <string name="pro_benefit_templates">Modelli di elementi personalizzati e icone degli elementi</string>
+    <string name="pro_benefit_themes">Temi aggiuntivi e casseforti con codice colore</string>
 </resources>

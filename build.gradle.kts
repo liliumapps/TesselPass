@@ -22,8 +22,127 @@ val forbiddenNetworkPermissions = setOf(
     "android.permission.CHANGE_WIFI_STATE",
 )
 
+// All Android apps in this repo ship these locales in production.
+// `verifyTranslationsRelease` runs on `assembleRelease` and `bundleRelease` so release builds
+// cannot ship with missing, orphaned, or format-mismatched translations (while debug stays fast).
+val requiredTranslationLocales = listOf(
+    "values-de",
+    "values-es",
+    "values-fr",
+    "values-in",
+    "values-it",
+    "values-pl",
+    "values-pt-rBR",
+    "values-ru",
+    "values-tr",
+    "values-uk",
+    "values-vi",
+)
+val printfSpecifierRegex = Regex("""%(?:(\d+)\$)?[-#+0,(]*\d*(?:\.\d+)?[bBhHsScCdoxXeEfgGaA]""")
+
+fun extractFormatSpecifiers(text: String): List<String> =
+    printfSpecifierRegex.findAll(text).map { it.value }.sorted().toList()
+
+fun parseStringsXml(file: java.io.File): Pair<Map<String, String>, Map<String, Map<String, String>>> {
+    val doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file)
+    val root = doc.documentElement
+    val strings = linkedMapOf<String, String>()
+    val plurals = linkedMapOf<String, Map<String, String>>()
+    val children = root.childNodes
+    for (i in 0 until children.length) {
+        val node = children.item(i) as? org.w3c.dom.Element ?: continue
+        val name = node.getAttribute("name")
+        if (name.isBlank() || node.getAttribute("translatable") == "false") continue
+        when (node.tagName) {
+            "string" -> strings[name] = node.textContent
+            "plurals" -> {
+                val items = linkedMapOf<String, String>()
+                val itemNodes = node.getElementsByTagName("item")
+                for (j in 0 until itemNodes.length) {
+                    val item = itemNodes.item(j) as org.w3c.dom.Element
+                    items[item.getAttribute("quantity")] = item.textContent
+                }
+                plurals[name] = items
+            }
+        }
+    }
+    return strings to plurals
+}
+
 subprojects {
     plugins.withId("com.android.application") {
+        val verifyTranslationsTask = tasks.register("verifyTranslationsRelease") {
+            group = "verification"
+            description = "Fails if any required locale has missing, extra, or format-mismatched translations."
+            val resDir = layout.projectDirectory.dir("src/main/res")
+            inputs.files(fileTree(resDir) { include("values*/strings.xml") })
+            val outFile = layout.buildDirectory.file("reports/translations/release.ok")
+            outputs.file(outFile)
+            doLast {
+                val baseFile = resDir.file("values/strings.xml").asFile
+                if (!baseFile.isFile) {
+                    throw GradleException("Missing base strings.xml at ${baseFile.path}")
+                }
+                val (baseStrings, basePlurals) = parseStringsXml(baseFile)
+                val problems = mutableListOf<String>()
+                for (localeDir in requiredTranslationLocales) {
+                    val locFile = resDir.file("$localeDir/strings.xml").asFile
+                    if (!locFile.isFile) {
+                        problems += "$localeDir: missing strings.xml"
+                        continue
+                    }
+                    val (locStrings, locPlurals) = parseStringsXml(locFile)
+                    val missing = (baseStrings.keys - locStrings.keys) + (basePlurals.keys - locPlurals.keys)
+                    val extra = (locStrings.keys - baseStrings.keys) + (locPlurals.keys - basePlurals.keys)
+                    if (missing.isNotEmpty()) {
+                        problems += "$localeDir: missing ${missing.size} key(s): ${missing.sorted().joinToString()}"
+                    }
+                    if (extra.isNotEmpty()) {
+                        problems += "$localeDir: extra ${extra.size} key(s): ${extra.sorted().joinToString()}"
+                    }
+                    for ((key, baseVal) in baseStrings) {
+                        val locVal = locStrings[key] ?: continue
+                        val baseSpecs = extractFormatSpecifiers(baseVal)
+                        val locSpecs = extractFormatSpecifiers(locVal)
+                        if (baseSpecs != locSpecs) {
+                            problems += "$localeDir: format mismatch for '$key' (base=$baseSpecs, $localeDir=$locSpecs)"
+                        }
+                    }
+                    for ((key, baseItems) in basePlurals) {
+                        val locItems = locPlurals[key] ?: continue
+                        val baseSpecs = baseItems.values.map(::extractFormatSpecifiers).distinct()
+                        val expectedSpecs = if (baseSpecs.size == 1) baseSpecs.first() else null
+                        if (expectedSpecs != null) {
+                            for ((qty, locVal) in locItems) {
+                                val locSpecs = extractFormatSpecifiers(locVal)
+                                // Plural items (e.g. quantity="one") may omit a count placeholder when
+                                // written out in words, but must never introduce unknown/mismatched ones.
+                                val unexpected = locSpecs.filter { it !in expectedSpecs }
+                                if (unexpected.isNotEmpty()) {
+                                    problems += "$localeDir: format mismatch for plural '$key[$qty]' (base=$expectedSpecs, $localeDir=$locSpecs)"
+                                }
+                            }
+                        }
+                    }
+                }
+                if (problems.isNotEmpty()) {
+                    throw GradleException(
+                        "Translation check failed for ${project.path}:\n" +
+                            problems.joinToString("\n") { " - $it" }
+                    )
+                }
+                outFile.get().asFile.apply {
+                    parentFile.mkdirs()
+                    writeText("OK: ${requiredTranslationLocales.size} locales verified (${baseStrings.size} strings, ${basePlurals.size} plurals)\n")
+                }
+            }
+        }
+        tasks.matching {
+            it.name == "assembleRelease" || it.name == "bundleRelease"
+        }.configureEach {
+            dependsOn(verifyTranslationsTask)
+        }
+
         extensions.configure<ApplicationAndroidComponentsExtension> {
             onVariants { variant ->
                 val cap = variant.name.replaceFirstChar { it.uppercaseChar() }

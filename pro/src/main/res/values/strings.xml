@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Tessel Pass Pro</string>
-    <string name="pro_status_active">Pro unlocked · 100% offline</string>
+    <string name="pro_status_active" formatted="false">Pro unlocked · 100% offline</string>
     <string name="pro_status_app_missing">Tessel Pass is not installed</string>
     <string name="pro_summary">This key unlocks side folder tabs, color-coded vaults, Scan to fill, custom forms and icons, automatic backups, extra themes, and higher limits in Tessel Pass.</string>
     <string name="pro_why_separate_title">Why is Pro a separate app?</string>
@@ -10,5 +10,13 @@
     <string name="pro_keep_installed_body">Tessel Pass checks for this key on your device whenever you open it. You don\'t need to open this app again — just leave it installed.\n\nWant to share Tessel Pass Pro with family? Email liliumappshq@gmail.com and we\'re happy to send a Google Play promo code.</string>
     <string name="pro_action_open_app">Open Tessel Pass</string>
     <string name="pro_action_get_app">Get Tessel Pass on Google Play</string>
+    <string name="pro_action_hide_icon">Hide app icon</string>
+    <string name="pro_action_show_icon">Show app icon</string>
+    <string name="pro_hide_icon_title">Hide Tessel Pass Pro icon?</string>
+    <string name="pro_hide_icon_body">Tessel Pass Pro will stay installed and active. You can reopen this screen anytime from Tessel Pass Settings, or manage the app in Android Settings → Apps.</string>
+    <string name="pro_hide_icon_confirm">Hide icon</string>
+    <string name="pro_hide_icon_cancel">Cancel</string>
+    <string name="pro_hide_icon_done">App icon hidden</string>
+    <string name="pro_show_icon_done">App icon restored</string>
     <string name="pro_version">Version %1$s · Zero permissions · Lilium Apps</string>
 </resources>

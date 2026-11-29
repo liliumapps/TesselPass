@@ -1435,4 +1435,17 @@
     <string name="settings_vault_color_subtitle">KeePass dosyanızda saklanır. Bu kasa açıkken uygulama vurgu rengini değiştirir.</string>
     <string name="settings_side_folders">Yan klasör sekmeleri</string>
     <string name="settings_side_folders_subtitle">Sol kenarda not defteri tarzı klasör sekmeleri</string>
+
+    <string name="unlock_favorite_add">Favorilere ekle</string>
+    <string name="unlock_favorite_remove">Favorilerden çıkar</string>
+    <string name="setup_password_weak_warning">Bu parolanın tahmin edilmesi daha kolaydır. En az 12 karakter veya önerilen parola tümcesini kullanmayı düşünün.</string>
+    <string name="setup_password_weak_storage_warning">Bu kasa, dosyanın kopyalanabileceği veya eşitlenebileceği bir klasörde saklanıyor. Daha güçlü bir parola (12+ karakter veya bir parola tümcesi) kullanmanız önemle önerilir.</string>
+    <string name="pro_unlocks_heading">Tessel Pass Pro şunları açar:</string>
+    <string name="pro_see_what_unlocks">Pro\'nun neler açtığını gör</string>
+    <string name="pro_see_what_unlocks_subtitle">Tessel Pass Pro\'ya dahil özellikler</string>
+    <string name="pro_benefit_limits">Sınırsız kasa, klasör, etiket ve daha büyük ekler</string>
+    <string name="pro_benefit_backups">Otomatik dönüşümlü yedeklemeler</string>
+    <string name="pro_benefit_scan">Kart, kimlik ve belgeleri doldurmak için tarama</string>
+    <string name="pro_benefit_templates">Özel öğe şablonları ve öğe simgeleri</string>
+    <string name="pro_benefit_themes">Ekstra temalar ve renk kodlu kasalar</string>
 </resources>

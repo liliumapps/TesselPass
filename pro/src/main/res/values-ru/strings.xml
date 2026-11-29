@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Tessel Pass Pro</string>
+    <string name="pro_status_active" formatted="false">Pro разблокирован · 100% офлайн</string>
+    <string name="pro_status_app_missing">Tessel Pass не установлен</string>
+    <string name="pro_summary">Этот ключ открывает боковые вкладки папок, цветовую маркировку хранилищ, Сканирование для заполнения, собственные формы и значки, автоматическое резервное копирование, дополнительные темы и повышенные лимиты в Tessel Pass.</string>
+    <string name="pro_why_separate_title">Почему Pro — отдельное приложение?</string>
+    <string name="pro_why_separate_body">В Tessel Pass намеренно нет разрешения на доступ в интернет, поэтому встроенные покупки невозможны. Отдельное платное приложение-ключ позволяет и Tessel Pass, и Tessel Pass Pro оставаться полностью офлайн — без интернета, учётной записи и отслеживания.</string>
+    <string name="pro_keep_installed_title">Не удаляйте это приложение</string>
+    <string name="pro_keep_installed_body">Tessel Pass проверяет наличие этого ключа на устройстве при каждом открытии. Открывать это приложение снова не нужно — просто оставьте его установленным.\n\nХотите поделиться Tessel Pass Pro с семьёй? Напишите на liliumappshq@gmail.com, и мы с радостью отправим промокод Google Play.</string>
+    <string name="pro_action_open_app">Открыть Tessel Pass</string>
+    <string name="pro_action_get_app">Скачать Tessel Pass в Google Play</string>
+    <string name="pro_action_hide_icon">Скрыть значок приложения</string>
+    <string name="pro_action_show_icon">Показать значок приложения</string>
+    <string name="pro_hide_icon_title">Скрыть значок Tessel Pass Pro?</string>
+    <string name="pro_hide_icon_body">Tessel Pass Pro останется установленным и активным. Вы сможете снова открыть этот экран в любой момент из настроек Tessel Pass или управлять приложением в настройках Android → Приложения.</string>
+    <string name="pro_hide_icon_confirm">Скрыть значок</string>
+    <string name="pro_hide_icon_cancel">Отмена</string>
+    <string name="pro_hide_icon_done">Значок приложения скрыт</string>
+    <string name="pro_show_icon_done">Значок приложения восстановлен</string>
+    <string name="pro_version">Версия %1$s · Без разрешений · Lilium Apps</string>
+</resources>

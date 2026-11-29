@@ -1547,4 +1547,17 @@
     <string name="settings_vault_color_subtitle">Zapisany w pliku KeePass. Zmienia kolor akcentu aplikacji, gdy ten sejf jest otwarty.</string>
     <string name="settings_side_folders">Boczne karty folderów</string>
     <string name="settings_side_folders_subtitle">Zakładki folderów w stylu notesu przy lewej krawędzi</string>
+
+    <string name="unlock_favorite_add">Dodaj do ulubionych</string>
+    <string name="unlock_favorite_remove">Usuń z ulubionych</string>
+    <string name="setup_password_weak_warning">To hasło łatwiej odgadnąć. Rozważ użycie co najmniej 12 znaków lub sugerowanej frazy hasła.</string>
+    <string name="setup_password_weak_storage_warning">Ten sejf jest zapisany w folderze, z którego plik może zostać skopiowany lub zsynchronizowany. Zdecydowanie zalecamy silniejsze hasło (12+ znaków lub frazę hasła).</string>
+    <string name="pro_unlocks_heading">Tessel Pass Pro odblokowuje:</string>
+    <string name="pro_see_what_unlocks">Zobacz, co odblokowuje Pro</string>
+    <string name="pro_see_what_unlocks_subtitle">Funkcje zawarte w Tessel Pass Pro</string>
+    <string name="pro_benefit_limits">Nieograniczone sejfy, foldery i tagi oraz większe załączniki</string>
+    <string name="pro_benefit_backups">Automatyczne rotacyjne kopie zapasowe</string>
+    <string name="pro_benefit_scan">Skanowanie do wypełniania kart, dowodów i dokumentów</string>
+    <string name="pro_benefit_templates">Własne szablony elementów i ikony elementów</string>
+    <string name="pro_benefit_themes">Dodatkowe motywy i sejfy oznaczone kolorami</string>
 </resources>

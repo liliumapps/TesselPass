@@ -48,7 +48,7 @@ fun CreditsScreen(onBack: () -> Unit) {
                 item {
                     QpRow(
                         title = stringResource(R.string.app_name),
-                        subtitle = "GNU GPL v3.0 · github.com/liliumapps/TesselPass",
+                        subtitle = "GNU GPL v3.0 · github.com/liliumapps/TesselPass", // l10n-ok: license & repo URL
                         showChevron = true,
                         onClick = {
                             try {

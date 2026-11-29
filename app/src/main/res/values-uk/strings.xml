@@ -1547,4 +1547,17 @@
     <string name="settings_vault_color_subtitle">Зберігається у вашому файлі KeePass. Змінює акцентний колір, поки це сховище відкрите.</string>
     <string name="settings_side_folders">Бічні вкладки папок</string>
     <string name="settings_side_folders_subtitle">Закладки папок у стилі блокнота біля лівого краю</string>
+
+    <string name="unlock_favorite_add">Додати до вибраного</string>
+    <string name="unlock_favorite_remove">Вилучити з вибраного</string>
+    <string name="setup_password_weak_warning">Цей пароль легше підібрати. Варто використати щонайменше 12 символів або запропоновану парольну фразу.</string>
+    <string name="setup_password_weak_storage_warning">Це сховище збережено в папці, звідки файл можна скопіювати чи синхронізувати. Наполегливо рекомендуємо надійніший пароль (12+ символів або парольну фразу).</string>
+    <string name="pro_unlocks_heading">Tessel Pass Pro відкриває:</string>
+    <string name="pro_see_what_unlocks">Що відкриває Pro</string>
+    <string name="pro_see_what_unlocks_subtitle">Функції в Tessel Pass Pro</string>
+    <string name="pro_benefit_limits">Необмежені сховища, папки, мітки та більші вкладення</string>
+    <string name="pro_benefit_backups">Автоматичне циклічне резервне копіювання</string>
+    <string name="pro_benefit_scan">Сканування для заповнення карток, посвідчень і документів</string>
+    <string name="pro_benefit_templates">Власні шаблони записів і значки записів</string>
+    <string name="pro_benefit_themes">Додаткові теми та кольорове маркування сховищ</string>
 </resources>

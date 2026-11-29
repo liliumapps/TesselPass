@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Tessel Pass Pro</string>
+    <string name="pro_status_active" formatted="false">Pro freigeschaltet · 100 % offline</string>
+    <string name="pro_status_app_missing">Tessel Pass ist nicht installiert</string>
+    <string name="pro_summary">Dieser Schlüssel schaltet seitliche Ordner-Tabs, farblich markierte Tresore, Scannen zum Ausfüllen, eigene Formulare und Symbole, automatische Sicherungen, zusätzliche Designs und höhere Limits in Tessel Pass frei.</string>
+    <string name="pro_why_separate_title">Warum ist Pro eine eigene App?</string>
+    <string name="pro_why_separate_body">Tessel Pass hat absichtlich keine Internetberechtigung und kann daher keine In-App-Käufe nutzen. Mit einer separaten kostenpflichtigen Freischalt-App bleiben sowohl Tessel Pass als auch Tessel Pass Pro komplett offline — ohne Internetberechtigung, ohne Konto und ohne Tracking.</string>
+    <string name="pro_keep_installed_title">Diese App installiert lassen</string>
+    <string name="pro_keep_installed_body">Tessel Pass prüft bei jedem Öffnen auf deinem Gerät, ob dieser Schlüssel vorhanden ist. Du musst diese App nicht wieder öffnen — lass sie einfach installiert.\n\nMöchtest du Tessel Pass Pro mit deiner Familie teilen? Schreib an liliumappshq@gmail.com und wir senden dir gerne einen Google-Play-Gutscheincode.</string>
+    <string name="pro_action_open_app">Tessel Pass öffnen</string>
+    <string name="pro_action_get_app">Tessel Pass bei Google Play holen</string>
+    <string name="pro_action_hide_icon">App-Symbol ausblenden</string>
+    <string name="pro_action_show_icon">App-Symbol einblenden</string>
+    <string name="pro_hide_icon_title">Tessel Pass Pro-Symbol ausblenden?</string>
+    <string name="pro_hide_icon_body">Tessel Pass Pro bleibt installiert und aktiv. Du kannst diesen Bildschirm jederzeit über die Einstellungen von Tessel Pass wieder öffnen oder die App in den Android-Einstellungen → Apps verwalten.</string>
+    <string name="pro_hide_icon_confirm">Symbol ausblenden</string>
+    <string name="pro_hide_icon_cancel">Abbrechen</string>
+    <string name="pro_hide_icon_done">App-Symbol ausgeblendet</string>
+    <string name="pro_show_icon_done">App-Symbol wiederhergestellt</string>
+    <string name="pro_version">Version %1$s · Keine Berechtigungen · Lilium Apps</string>
+</resources>

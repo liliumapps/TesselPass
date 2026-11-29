@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Tessel Pass Pro</string>
+    <string name="pro_status_active" formatted="false">Pro débloqué · 100 % hors ligne</string>
+    <string name="pro_status_app_missing">Tessel Pass n\'est pas installé</string>
+    <string name="pro_summary">Cette clé débloque les onglets latéraux de dossiers, les coffres codés par couleur, Scanner pour remplir, les formulaires et icônes personnalisés, les sauvegardes automatiques, les thèmes supplémentaires et des limites plus élevées dans Tessel Pass.</string>
+    <string name="pro_why_separate_title">Pourquoi Pro est-elle une application distincte ?</string>
+    <string name="pro_why_separate_body">Tessel Pass n\'a aucune autorisation Internet par conception et ne peut donc pas utiliser d\'achats intégrés. Une application de déblocage payante distincte permet à Tessel Pass et Tessel Pass Pro de rester totalement hors ligne — zéro autorisation Internet, aucun compte et aucun suivi.</string>
+    <string name="pro_keep_installed_title">Gardez cette application installée</string>
+    <string name="pro_keep_installed_body">Tessel Pass vérifie la présence de cette clé sur votre appareil à chaque ouverture. Vous n\'avez plus besoin d\'ouvrir cette application — laissez-la simplement installée.\n\nVous souhaitez partager Tessel Pass Pro en famille ? Écrivez à liliumappshq@gmail.com et nous vous enverrons volontiers un code promo Google Play.</string>
+    <string name="pro_action_open_app">Ouvrir Tessel Pass</string>
+    <string name="pro_action_get_app">Obtenir Tessel Pass sur Google Play</string>
+    <string name="pro_action_hide_icon">Masquer l\'icône de l\'application</string>
+    <string name="pro_action_show_icon">Afficher l\'icône de l\'application</string>
+    <string name="pro_hide_icon_title">Masquer l\'icône de Tessel Pass Pro ?</string>
+    <string name="pro_hide_icon_body">Tessel Pass Pro restera installé et actif. Vous pouvez rouvrir cet écran à tout moment depuis les Paramètres de Tessel Pass, ou gérer l\'application dans Paramètres Android → Applications.</string>
+    <string name="pro_hide_icon_confirm">Masquer l\'icône</string>
+    <string name="pro_hide_icon_cancel">Annuler</string>
+    <string name="pro_hide_icon_done">Icône de l\'application masquée</string>
+    <string name="pro_show_icon_done">Icône de l\'application restaurée</string>
+    <string name="pro_version">Version %1$s · Aucune autorisation · Lilium Apps</string>
+</resources>

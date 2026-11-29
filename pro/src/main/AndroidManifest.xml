@@ -23,12 +23,22 @@
 
         <activity
             android:name=".MainActivity"
-            android:exported="true">
+            android:exported="true" />
+
+        <!-- Separate launcher alias so users can optionally hide the app icon while
+             keeping MainActivity reachable from Tessel Pass Settings. Because this app
+             declares zero permissions, Android 10+ honors disabling the launcher alias
+             without injecting a synthetic App Info icon. -->
+        <activity-alias
+            android:name=".LauncherAlias"
+            android:enabled="true"
+            android:exported="true"
+            android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity>
+        </activity-alias>
     </application>
 
 </manifest>

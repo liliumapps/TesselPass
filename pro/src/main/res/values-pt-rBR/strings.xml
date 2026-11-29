@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Tessel Pass Pro</string>
+    <string name="pro_status_active" formatted="false">Pro desbloqueado · 100% offline</string>
+    <string name="pro_status_app_missing">O Tessel Pass não está instalado</string>
+    <string name="pro_summary">Esta chave desbloqueia abas laterais de pastas, cofres identificados por cor, Escanear para preencher, formulários e ícones personalizados, backups automáticos, temas extras e limites maiores no Tessel Pass.</string>
+    <string name="pro_why_separate_title">Por que o Pro é um app separado?</string>
+    <string name="pro_why_separate_body">O Tessel Pass não tem permissão de internet por design, portanto não pode usar compras no app. Um app desbloqueador pago separado permite que tanto o Tessel Pass quanto o Tessel Pass Pro permaneçam totalmente offline — zero permissão de internet, sem conta e sem rastreamento.</string>
+    <string name="pro_keep_installed_title">Mantenha este app instalado</string>
+    <string name="pro_keep_installed_body">O Tessel Pass verifica esta chave no seu dispositivo sempre que você o abre. Você não precisa abrir este app novamente — basta deixá-lo instalado.\n\nQuer compartilhar o Tessel Pass Pro com a família? Envie um e-mail para liliumappshq@gmail.com e teremos prazer em enviar um código promocional do Google Play.</string>
+    <string name="pro_action_open_app">Abrir Tessel Pass</string>
+    <string name="pro_action_get_app">Obter Tessel Pass no Google Play</string>
+    <string name="pro_action_hide_icon">Ocultar ícone do app</string>
+    <string name="pro_action_show_icon">Mostrar ícone do app</string>
+    <string name="pro_hide_icon_title">Ocultar o ícone do Tessel Pass Pro?</string>
+    <string name="pro_hide_icon_body">O Tessel Pass Pro continuará instalado e ativo. Você pode reabrir esta tela a qualquer momento nas Configurações do Tessel Pass ou gerenciar o app em Configurações do Android → Apps.</string>
+    <string name="pro_hide_icon_confirm">Ocultar ícone</string>
+    <string name="pro_hide_icon_cancel">Cancelar</string>
+    <string name="pro_hide_icon_done">Ícone do app ocultado</string>
+    <string name="pro_show_icon_done">Ícone do app restaurado</string>
+    <string name="pro_version">Versão %1$s · Sem permissões · Lilium Apps</string>
+</resources>

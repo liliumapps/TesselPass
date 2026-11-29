@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Tessel Pass Pro</string>
+    <string name="pro_status_active" formatted="false">Pro terbuka · 100% offline</string>
+    <string name="pro_status_app_missing">Tessel Pass belum terpasang</string>
+    <string name="pro_summary">Kunci ini membuka tab folder samping, brankas berkode warna, Pindai untuk mengisi, formulir dan ikon khusus, cadangan otomatis, tema tambahan, dan batas lebih tinggi di Tessel Pass.</string>
+    <string name="pro_why_separate_title">Mengapa Pro menjadi aplikasi terpisah?</string>
+    <string name="pro_why_separate_body">Tessel Pass dirancang tanpa izin internet, sehingga tidak dapat menggunakan pembelian dalam aplikasi. Aplikasi pembuka berbayar terpisah membuat Tessel Pass dan Tessel Pass Pro tetap sepenuhnya offline — tanpa izin internet, tanpa akun, dan tanpa pelacakan.</string>
+    <string name="pro_keep_installed_title">Biarkan aplikasi ini terpasang</string>
+    <string name="pro_keep_installed_body">Tessel Pass memeriksa kunci ini di perangkat Anda setiap kali dibuka. Anda tidak perlu membuka aplikasi ini lagi — cukup biarkan terpasang.\n\nIngin berbagi Tessel Pass Pro dengan keluarga? Kirim email ke liliumappshq@gmail.com dan kami dengan senang hati akan mengirim kode promo Google Play.</string>
+    <string name="pro_action_open_app">Buka Tessel Pass</string>
+    <string name="pro_action_get_app">Dapatkan Tessel Pass di Google Play</string>
+    <string name="pro_action_hide_icon">Sembunyikan ikon aplikasi</string>
+    <string name="pro_action_show_icon">Tampilkan ikon aplikasi</string>
+    <string name="pro_hide_icon_title">Sembunyikan ikon Tessel Pass Pro?</string>
+    <string name="pro_hide_icon_body">Tessel Pass Pro akan tetap terpasang dan aktif. Anda dapat membuka kembali layar ini kapan saja dari Setelan Tessel Pass, atau mengelola aplikasi di Setelan Android → Aplikasi.</string>
+    <string name="pro_hide_icon_confirm">Sembunyikan ikon</string>
+    <string name="pro_hide_icon_cancel">Batal</string>
+    <string name="pro_hide_icon_done">Ikon aplikasi disembunyikan</string>
+    <string name="pro_show_icon_done">Ikon aplikasi dipulihkan</string>
+    <string name="pro_version">Versi %1$s · Tanpa izin · Lilium Apps</string>
+</resources>

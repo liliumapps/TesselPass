@@ -1527,4 +1527,17 @@
     <string name="settings_vault_color_subtitle">Se guarda en tu archivo KeePass. Cambia el acento de la app mientras esta bóveda está abierta.</string>
     <string name="settings_side_folders">Pestañas laterales de carpetas</string>
     <string name="settings_side_folders_subtitle">Pestañas de carpetas estilo cuaderno en el borde izquierdo</string>
+
+    <string name="unlock_favorite_add">Marcar como favorito</string>
+    <string name="unlock_favorite_remove">Quitar de favoritos</string>
+    <string name="setup_password_weak_warning">Esta contraseña es más fácil de adivinar. Considera usar al menos 12 caracteres o la frase de contraseña sugerida.</string>
+    <string name="setup_password_weak_storage_warning">Esta bóveda se guarda en una carpeta donde el archivo puede copiarse o sincronizarse. Se recomienda encarecidamente usar una contraseña más segura (12+ caracteres o una frase de contraseña).</string>
+    <string name="pro_unlocks_heading">Tessel Pass Pro desbloquea:</string>
+    <string name="pro_see_what_unlocks">Ver qué desbloquea Pro</string>
+    <string name="pro_see_what_unlocks_subtitle">Funciones incluidas en Tessel Pass Pro</string>
+    <string name="pro_benefit_limits">Bóvedas, carpetas y etiquetas ilimitadas y archivos adjuntos más grandes</string>
+    <string name="pro_benefit_backups">Copias de seguridad automáticas rotativas</string>
+    <string name="pro_benefit_scan">Escanear para rellenar tarjetas, documentos de identidad y documentos</string>
+    <string name="pro_benefit_templates">Plantillas de elementos personalizadas e iconos de elementos</string>
+    <string name="pro_benefit_themes">Temas adicionales y bóvedas con código de colores</string>
 </resources>

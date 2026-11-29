@@ -1,14 +1,18 @@
 package com.liliumapps.tesselpass.pro
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.ActivityNotFoundException
+import android.content.ComponentName
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
 import android.view.View
 import android.view.WindowInsets
 import android.widget.Button
 import android.widget.TextView
+import android.widget.Toast
 
 /**
  * Lightweight, zero-permission unlocker for Tessel Pass Pro.
@@ -20,6 +24,7 @@ class MainActivity : Activity() {
 
     private lateinit var statusPill: TextView
     private lateinit var primaryAction: Button
+    private lateinit var toggleIconAction: Button
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -42,6 +47,7 @@ class MainActivity : Activity() {
 
         statusPill = findViewById(R.id.status_pill)
         primaryAction = findViewById(R.id.primary_action)
+        toggleIconAction = findViewById(R.id.toggle_icon_action)
         findViewById<TextView>(R.id.version_text).text = getString(R.string.pro_version, BuildConfig.VERSION_NAME)
 
         updateState()
@@ -66,6 +72,53 @@ class MainActivity : Activity() {
             primaryAction.text = getString(R.string.pro_action_get_app)
             primaryAction.setOnClickListener { openPlayStore() }
         }
+
+        val iconVisible = isLauncherIconVisible()
+        toggleIconAction.visibility = if (launchIntent != null || !iconVisible) View.VISIBLE else View.GONE
+        if (iconVisible) {
+            toggleIconAction.text = getString(R.string.pro_action_hide_icon)
+            toggleIconAction.setOnClickListener { confirmHideLauncherIcon() }
+        } else {
+            toggleIconAction.text = getString(R.string.pro_action_show_icon)
+            toggleIconAction.setOnClickListener { setLauncherIconVisible(true) }
+        }
+    }
+
+    private fun launcherAliasComponent(): ComponentName =
+        ComponentName(this, LAUNCHER_ALIAS_CLASS)
+
+    private fun isLauncherIconVisible(): Boolean =
+        packageManager.getComponentEnabledSetting(launcherAliasComponent()) !=
+            PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+
+    private fun confirmHideLauncherIcon() {
+        AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            .setTitle(R.string.pro_hide_icon_title)
+            .setMessage(R.string.pro_hide_icon_body)
+            .setPositiveButton(R.string.pro_hide_icon_confirm) { _, _ ->
+                setLauncherIconVisible(false)
+            }
+            .setNegativeButton(R.string.pro_hide_icon_cancel, null)
+            .show()
+    }
+
+    private fun setLauncherIconVisible(visible: Boolean) {
+        val state = if (visible) {
+            PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+        } else {
+            PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+        }
+        packageManager.setComponentEnabledSetting(
+            launcherAliasComponent(),
+            state,
+            PackageManager.DONT_KILL_APP,
+        )
+        Toast.makeText(
+            this,
+            if (visible) R.string.pro_show_icon_done else R.string.pro_hide_icon_done,
+            Toast.LENGTH_SHORT,
+        ).show()
+        updateState()
     }
 
     private fun findMainAppLaunchIntent(): Intent? {
@@ -88,5 +141,6 @@ class MainActivity : Activity() {
 
     private companion object {
         const val RELEASE_MAIN_PACKAGE = "com.liliumapps.tesselpass"
+        const val LAUNCHER_ALIAS_CLASS = "com.liliumapps.tesselpass.pro.LauncherAlias"
     }
 }

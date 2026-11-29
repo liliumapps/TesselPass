@@ -1435,4 +1435,17 @@
     <string name="settings_vault_color_subtitle">Wird in deiner KeePass-Datei gespeichert. Passt die Akzentfarbe an, solange dieser Tresor offen ist.</string>
     <string name="settings_side_folders">Seitliche Ordner-Tabs</string>
     <string name="settings_side_folders_subtitle">Notizbuch-Ordnerreiter am linken Bildschirmrand</string>
+
+    <string name="unlock_favorite_add">Als Favorit markieren</string>
+    <string name="unlock_favorite_remove">Aus Favoriten entfernen</string>
+    <string name="setup_password_weak_warning">Dieses Passwort lässt sich leichter erraten. Verwende am besten mindestens 12 Zeichen oder die vorgeschlagene Passphrase.</string>
+    <string name="setup_password_weak_storage_warning">Dieser Tresor liegt in einem Ordner, aus dem die Datei kopiert oder synchronisiert werden kann. Ein stärkeres Passwort (mindestens 12 Zeichen oder eine Passphrase) wird dringend empfohlen.</string>
+    <string name="pro_unlocks_heading">Tessel Pass Pro schaltet frei:</string>
+    <string name="pro_see_what_unlocks">Was Pro freischaltet</string>
+    <string name="pro_see_what_unlocks_subtitle">Funktionen in Tessel Pass Pro</string>
+    <string name="pro_benefit_limits">Unbegrenzte Tresore, Ordner, Tags und größere Anhänge</string>
+    <string name="pro_benefit_backups">Automatische rotierende Sicherungen</string>
+    <string name="pro_benefit_scan">Scannen zum Ausfüllen von Karten, Ausweisen und Dokumenten</string>
+    <string name="pro_benefit_templates">Eigene Eintragsvorlagen und Eintragssymbole</string>
+    <string name="pro_benefit_themes">Zusätzliche Designs und farblich markierte Tresore</string>
 </resources>

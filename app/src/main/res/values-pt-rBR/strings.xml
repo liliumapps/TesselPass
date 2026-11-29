@@ -1527,4 +1527,17 @@
     <string name="settings_vault_color_subtitle">Salva no seu arquivo KeePass. Muda a cor de destaque do app enquanto este cofre está aberto.</string>
     <string name="settings_side_folders">Abas laterais de pastas</string>
     <string name="settings_side_folders_subtitle">Abas de pastas estilo caderno na borda esquerda</string>
+
+    <string name="unlock_favorite_add">Marcar como favorito</string>
+    <string name="unlock_favorite_remove">Remover dos favoritos</string>
+    <string name="setup_password_weak_warning">Esta senha é mais fácil de adivinhar. Considere usar pelo menos 12 caracteres ou a frase secreta sugerida.</string>
+    <string name="setup_password_weak_storage_warning">Este cofre está salvo em uma pasta onde o arquivo pode ser copiado ou sincronizado. É altamente recomendável usar uma senha mais forte (12+ caracteres ou uma frase secreta).</string>
+    <string name="pro_unlocks_heading">O Tessel Pass Pro desbloqueia:</string>
+    <string name="pro_see_what_unlocks">Ver o que o Pro desbloqueia</string>
+    <string name="pro_see_what_unlocks_subtitle">Recursos incluídos no Tessel Pass Pro</string>
+    <string name="pro_benefit_limits">Cofres, pastas e tags ilimitados e anexos maiores</string>
+    <string name="pro_benefit_backups">Backups automáticos rotativos</string>
+    <string name="pro_benefit_scan">Escanear para preencher cartões, identidades e documentos</string>
+    <string name="pro_benefit_templates">Modelos de item personalizados e ícones de item</string>
+    <string name="pro_benefit_themes">Temas extras e cofres identificados por cor</string>
 </resources>

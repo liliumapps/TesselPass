@@ -1379,4 +1379,17 @@
     <string name="settings_vault_color_subtitle">Được lưu trong tệp KeePass của bạn. Đổi màu nhấn của ứng dụng khi kho này đang mở.</string>
     <string name="settings_side_folders">Thẻ thư mục bên cạnh</string>
     <string name="settings_side_folders_subtitle">Thẻ thư mục kiểu sổ tay dọc theo cạnh trái</string>
+
+    <string name="unlock_favorite_add">Đánh dấu yêu thích</string>
+    <string name="unlock_favorite_remove">Bỏ khỏi yêu thích</string>
+    <string name="setup_password_weak_warning">Mật khẩu này dễ đoán hơn. Hãy cân nhắc dùng ít nhất 12 ký tự hoặc cụm mật khẩu được gợi ý.</string>
+    <string name="setup_password_weak_storage_warning">Kho này được lưu trong thư mục nơi tệp có thể bị sao chép hoặc đồng bộ hóa. Rất nên dùng mật khẩu mạnh hơn (từ 12 ký tự trở lên hoặc cụm mật khẩu).</string>
+    <string name="pro_unlocks_heading">Tessel Pass Pro mở khóa:</string>
+    <string name="pro_see_what_unlocks">Xem những gì Pro mở khóa</string>
+    <string name="pro_see_what_unlocks_subtitle">Các tính năng có trong Tessel Pass Pro</string>
+    <string name="pro_benefit_limits">Không giới hạn kho, thư mục, thẻ và tệp đính kèm lớn hơn</string>
+    <string name="pro_benefit_backups">Sao lưu xoay vòng tự động</string>
+    <string name="pro_benefit_scan">Quét để điền thẻ, giấy tờ tùy thân và tài liệu</string>
+    <string name="pro_benefit_templates">Mẫu mục tùy chỉnh và biểu tượng mục</string>
+    <string name="pro_benefit_themes">Chủ đề bổ sung và kho phân loại theo màu</string>
 </resources>

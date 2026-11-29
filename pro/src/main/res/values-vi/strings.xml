@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Tessel Pass Pro</string>
+    <string name="pro_status_active" formatted="false">Đã mở khóa Pro · 100% ngoại tuyến</string>
+    <string name="pro_status_app_missing">Chưa cài đặt Tessel Pass</string>
+    <string name="pro_summary">Khóa này mở khóa các tab thư mục bên cạnh, kho phân loại theo màu, Quét để điền, biểu mẫu và biểu tượng tùy chỉnh, sao lưu tự động, chủ đề bổ sung và giới hạn cao hơn trong Tessel Pass.</string>
+    <string name="pro_why_separate_title">Vì sao Pro là ứng dụng riêng?</string>
+    <string name="pro_why_separate_body">Tessel Pass được thiết kế không có quyền truy cập internet nên không thể dùng tính năng mua hàng trong ứng dụng. Một ứng dụng mở khóa trả phí riêng biệt giúp cả Tessel Pass và Tessel Pass Pro hoàn toàn ngoại tuyến — không quyền internet, không tài khoản và không theo dõi.</string>
+    <string name="pro_keep_installed_title">Giữ nguyên ứng dụng này</string>
+    <string name="pro_keep_installed_body">Tessel Pass kiểm tra khóa này trên thiết bị của bạn mỗi khi mở. Bạn không cần mở lại ứng dụng này — chỉ cần giữ nó được cài đặt.\n\nMuốn chia sẻ Tessel Pass Pro với gia đình? Hãy gửi email đến liliumappshq@gmail.com và chúng tôi rất vui lòng gửi mã khuyến mãi Google Play.</string>
+    <string name="pro_action_open_app">Mở Tessel Pass</string>
+    <string name="pro_action_get_app">Tải Tessel Pass trên Google Play</string>
+    <string name="pro_action_hide_icon">Ẩn biểu tượng ứng dụng</string>
+    <string name="pro_action_show_icon">Hiện biểu tượng ứng dụng</string>
+    <string name="pro_hide_icon_title">Ẩn biểu tượng Tessel Pass Pro?</string>
+    <string name="pro_hide_icon_body">Tessel Pass Pro vẫn sẽ được cài đặt và hoạt động. Bạn có thể mở lại màn hình này bất cứ lúc nào từ Cài đặt của Tessel Pass hoặc quản lý ứng dụng trong Cài đặt Android → Ứng dụng.</string>
+    <string name="pro_hide_icon_confirm">Ẩn biểu tượng</string>
+    <string name="pro_hide_icon_cancel">Hủy</string>
+    <string name="pro_hide_icon_done">Đã ẩn biểu tượng ứng dụng</string>
+    <string name="pro_show_icon_done">Đã khôi phục biểu tượng ứng dụng</string>
+    <string name="pro_version">Phiên bản %1$s · Không yêu cầu quyền · Lilium Apps</string>
+</resources>

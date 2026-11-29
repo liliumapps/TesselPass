@@ -214,12 +214,14 @@ fun SettingsScreen(
             }
 
             val isPro by viewModel.isPro.collectAsStateWithLifecycle()
+            val proAppIntent = remember(isPro) { com.liliumapps.tesselpass.data.repository.ProUnlocker.launchIntent(context) }
             ProSettingsGroup(
                 isPro = isPro,
                 canTogglePro = viewModel.canTogglePro,
                 onTogglePro = viewModel::setDebugPro,
                 onSeeWhatUnlocks = { showProUnlocks = true },
                 onGetPro = { openProPlayStore(context, "settings_pro") },
+                onOpenProApp = proAppIntent?.let { intent -> { runCatching { context.startActivity(intent) } } },
             )
 
             QpGroup(title = stringResource(R.string.settings_group_vault)) {
@@ -360,7 +362,7 @@ fun SettingsScreen(
                         LiliumMark(ink = MaterialTheme.ext.textHigh, gap = MaterialTheme.ext.card, size = 44.dp)
                         Spacer(Modifier.width(14.dp))
                         Column {
-                            Text("Lilium Apps", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.ext.textHigh)
+                            Text("Lilium Apps", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.ext.textHigh) // l10n-ok: publisher name
                             Text(stringResource(R.string.settings_lilium_tagline), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.ext.textMed)
                         }
                     }
@@ -633,16 +635,18 @@ private fun ProSettingsGroup(
     onTogglePro: (Boolean) -> Unit,
     onSeeWhatUnlocks: () -> Unit,
     onGetPro: () -> Unit,
+    onOpenProApp: (() -> Unit)? = null,
 ) {
     QpGroup(title = stringResource(R.string.pro_name)) {
         item {
+            val rowAction = if (!isPro) onGetPro else onOpenProApp
             QpRow(
                 title = stringResource(R.string.pro_name),
                 subtitle = stringResource(if (isPro) R.string.pro_status_pro else R.string.pro_status_free),
                 leading = { LeadingIcon(Icons.Filled.WorkspacePremium, tint = MaterialTheme.colorScheme.primary, background = MaterialTheme.ext.accentSoft) },
                 trailing = { if (isPro) ProBadge() },
-                showChevron = !isPro,
-                onClick = if (!isPro) onGetPro else null,
+                showChevron = rowAction != null,
+                onClick = rowAction,
             )
         }
         item {
@@ -711,12 +715,14 @@ fun MinimalSettingsScreen(
                 }
             }
 
+            val proAppIntent = remember(isPro) { com.liliumapps.tesselpass.data.repository.ProUnlocker.launchIntent(context) }
             ProSettingsGroup(
                 isPro = isPro,
                 canTogglePro = viewModel.canTogglePro,
                 onTogglePro = viewModel::setDebugPro,
                 onSeeWhatUnlocks = { showProUnlocks = true },
                 onGetPro = { openProPlayStore(context, "settings_pro") },
+                onOpenProApp = proAppIntent?.let { intent -> { runCatching { context.startActivity(intent) } } },
             )
 
             // ---- Unlock & privacy ----
@@ -824,7 +830,7 @@ fun MinimalSettingsScreen(
                         LiliumMark(ink = MaterialTheme.ext.textHigh, gap = MaterialTheme.ext.card, size = 44.dp)
                         Spacer(Modifier.width(14.dp))
                         Column {
-                            Text("Lilium Apps", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.ext.textHigh)
+                            Text("Lilium Apps", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.ext.textHigh) // l10n-ok: publisher name
                             Text(stringResource(R.string.settings_lilium_tagline), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.ext.textMed)
                         }
                     }

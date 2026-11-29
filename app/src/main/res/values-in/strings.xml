@@ -1379,4 +1379,17 @@
     <string name="settings_vault_color_subtitle">Disimpan di dalam file KeePass Anda. Menyesuaikan warna aksen saat brankas ini dibuka.</string>
     <string name="settings_side_folders">Tab folder samping</string>
     <string name="settings_side_folders_subtitle">Tab folder bergaya buku catatan di tepi kiri</string>
+
+    <string name="unlock_favorite_add">Tandai sebagai favorit</string>
+    <string name="unlock_favorite_remove">Hapus dari favorit</string>
+    <string name="setup_password_weak_warning">Kata sandi ini lebih mudah ditebak. Sebaiknya gunakan minimal 12 karakter atau frasa sandi yang disarankan.</string>
+    <string name="setup_password_weak_storage_warning">Brankas ini disimpan di folder tempat file dapat disalin atau disinkronkan. Sangat disarankan menggunakan kata sandi yang lebih kuat (12+ karakter atau frasa sandi).</string>
+    <string name="pro_unlocks_heading">Tessel Pass Pro membuka:</string>
+    <string name="pro_see_what_unlocks">Lihat yang dibuka Pro</string>
+    <string name="pro_see_what_unlocks_subtitle">Fitur yang termasuk dalam Tessel Pass Pro</string>
+    <string name="pro_benefit_limits">Brankas, folder, dan tag tanpa batas serta lampiran lebih besar</string>
+    <string name="pro_benefit_backups">Cadangan bergilir otomatis</string>
+    <string name="pro_benefit_scan">Pindai untuk mengisi kartu, identitas, dan dokumen</string>
+    <string name="pro_benefit_templates">Template item khusus dan ikon item</string>
+    <string name="pro_benefit_themes">Tema tambahan dan brankas berkode warna</string>
 </resources>

@@ -91,9 +91,21 @@ android {
     buildFeatures {
         buildConfig = true
     }
+    // Lists the app's languages (res/resources.properties names the default) so
+    // Android 13+ offers Tessel Pass Pro in Settings > Apps > Language.
+    androidResources {
+        generateLocaleConfig = true
+    }
+    // Every language ships in the base APK, so language switching works offline.
+    bundle {
+        language {
+            enableSplit = false
+        }
+    }
     lint {
         checkReleaseBuilds = true
         abortOnError = true
+        fatal += setOf("MissingTranslation", "ExtraTranslation", "StringFormatInvalid", "StringFormatMatches")
     }
 }
 

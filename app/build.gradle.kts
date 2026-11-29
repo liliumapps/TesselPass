@@ -136,6 +136,7 @@ android {
     lint {
         checkReleaseBuilds = true
         abortOnError = true
+        fatal += setOf("MissingTranslation", "ExtraTranslation", "StringFormatInvalid", "StringFormatMatches")
     }
     packaging {
         resources {
