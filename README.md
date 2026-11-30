@@ -100,7 +100,16 @@ Tessel Pass has **no internet permission by design** — your vaults stay on you
 ## 📲 Download & Installation
 
 - **GitHub Releases / Obtainium:** Download signed APKs directly from the [Releases](https://github.com/liliumapps/TesselPass/releases) page (each release includes `SHA256SUMS.txt` so you can verify your download).
-- **Google Play:** Coming soon — Tessel Pass (free) and Tessel Pass Pro (offline unlocker).
+- **Google Play:** [Tessel Pass](https://play.google.com/store/apps/details?id=com.liliumapps.tesselpass) (free) and [Tessel Pass Pro](https://play.google.com/store/apps/details?id=com.liliumapps.tesselpass.pro) (offline unlocker).
+
+GitHub releases are [immutable](https://docs.github.com/en/code-security/supply-chain-security/understanding-your-software-supply-chain/immutable-releases): once published, their APKs and tags can't be changed. To check a download:
+
+```bash
+gh release verify <tag> -R liliumapps/TesselPass                    # release is immutable and attested
+gh release verify-asset <tag> <apk-file> -R liliumapps/TesselPass   # your APK is the one published in it
+```
+
+You can also compare the APK's signing certificate with the fingerprint in [SECURITY.md](SECURITY.md#verifying-a-build).
 
 ---
 
@@ -165,7 +174,7 @@ Requires **JDK 17** and the **Android SDK** (`compileSdk 36`, `minSdk 30` / Andr
 
 Bug reports, translations, security reviews, and pull requests are welcome!
 - Found a bug or have a feature idea? [Open an issue](https://github.com/liliumapps/TesselPass/issues).
-- Found a security vulnerability? Please report it responsibly via our contact details on [tesselpass.liliumapps.com](https://tesselpass.liliumapps.com).
+- Found a security vulnerability? Please report it privately as described in [SECURITY.md](SECURITY.md).
 
 ---
 
@@ -184,5 +193,7 @@ See all apps at [liliumapps.com](https://liliumapps.com) or on [Google Play](htt
 Tessel Pass is free and open-source software licensed under the **GNU General Public License v3.0** — see [LICENSE](LICENSE) for details.
 
 A GPL-3.0 Section 7 additional permission for linking with Google ML Kit's on-device text recognition library is documented in [LICENSE-EXCEPTION](LICENSE-EXCEPTION).
+
+Forks are welcome. The Tessel Pass name and logo stay with the official app, so please give your fork its own name, icon, and app ID ([ADDITIONAL-TERMS](ADDITIONAL-TERMS), [TRADEMARKS.md](TRADEMARKS.md)).
 
 Made with care by [Lilium Apps](https://liliumapps.com).
