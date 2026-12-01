@@ -38,14 +38,21 @@ object AppLockPolicy {
      * Milliseconds still remaining on a lockout, given the moment it started ([lockoutStartedAt],
      * 0 if none) and how many failures have accrued. Clamped at 0. A clock that jumps backwards
      * (e.g. user changes the device time) can't extend the lockout beyond its nominal duration.
+     *
+     * With [startedElapsed] and [nowElapsed] (time since the phone started, which the device clock
+     * doesn't move), the longer of the two is used, so moving the clock forward can't cut it short.
      */
-    fun remainingLockMs(failedAttempts: Int, lockoutStartedAt: Long, now: Long): Long {
+    fun remainingLockMs(failedAttempts: Int, lockoutStartedAt: Long, now: Long, startedElapsed: Long = 0L, nowElapsed: Long = 0L): Long {
         val duration = lockoutDurationMs(failedAttempts)
         if (duration == 0L || lockoutStartedAt <= 0L) return 0L
-        val elapsed = now - lockoutStartedAt
-        // A backwards clock jump would make elapsed negative; treat the full duration as pending.
-        val safeElapsed = if (elapsed < 0L) 0L else elapsed
-        return (duration - safeElapsed).coerceAtLeast(0L)
+        fun remaining(start: Long, at: Long): Long {
+            // A backwards jump would make elapsed negative; treat the full duration as pending.
+            val elapsed = (at - start).coerceAtLeast(0L)
+            return (duration - elapsed).coerceAtLeast(0L)
+        }
+        val byClock = remaining(lockoutStartedAt, now)
+        if (startedElapsed <= 0L || nowElapsed < startedElapsed) return byClock
+        return maxOf(byClock, remaining(startedElapsed, nowElapsed))
     }
 
     fun isLocked(failedAttempts: Int, lockoutStartedAt: Long, now: Long): Boolean =

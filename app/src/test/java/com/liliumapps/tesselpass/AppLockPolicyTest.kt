@@ -70,4 +70,19 @@ class AppLockPolicyTest {
         assertTrue(AppLockPolicy.shouldWipe(10, 10))
         assertTrue(AppLockPolicy.shouldWipe(11, 10))
     }
+
+    @Test
+    fun movingTheClockForwardDoesNotEndALockout() {
+        val attempts = AppLockPolicy.FREE_ATTEMPTS + 1
+        val duration = AppLockPolicy.lockoutDurationMs(attempts)
+        // Wall clock moved a day ahead, but only one second has really passed.
+        val remaining = AppLockPolicy.remainingLockMs(attempts, lockoutStartedAt = 1_000L, now = 86_400_000L, startedElapsed = 5_000L, nowElapsed = 6_000L)
+        assertEquals(duration - 1_000L, remaining)
+    }
+
+    @Test
+    fun withoutElapsedTimeTheWallClockDecides() {
+        val attempts = AppLockPolicy.FREE_ATTEMPTS + 1
+        assertEquals(0L, AppLockPolicy.remainingLockMs(attempts, lockoutStartedAt = 1_000L, now = 86_400_000L))
+    }
 }

@@ -1,5 +1,6 @@
 package com.liliumapps.tesselpass.security
 
+import android.os.SystemClock
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
@@ -32,9 +33,10 @@ class AppLockManager @Inject constructor(
         val failedAttempts: Int,
         val lockoutStartedAt: Long,
         val eraseAfter: Int,
+        val lockoutStartedElapsed: Long = 0L,
     ) {
         fun remainingLockMs(now: Long): Long =
-            AppLockPolicy.remainingLockMs(failedAttempts, lockoutStartedAt, now)
+            AppLockPolicy.remainingLockMs(failedAttempts, lockoutStartedAt, now, lockoutStartedElapsed, SystemClock.elapsedRealtime())
 
         fun isLocked(now: Long): Boolean = remainingLockMs(now) > 0L
 
@@ -45,7 +47,7 @@ class AppLockManager @Inject constructor(
 
     val status: Flow<Status> =
         combine(keyStore.lockState, settingsRepository.settings) { lock, settings ->
-            Status(lock.failedAttempts, lock.lockoutStartedAt, settings.eraseAfterFailedAttempts)
+            Status(lock.failedAttempts, lock.lockoutStartedAt, settings.eraseAfterFailedAttempts, lock.lockoutStartedElapsed)
         }
 
     /** Outcome of recording a wrong-password attempt. */
@@ -59,7 +61,7 @@ class AppLockManager @Inject constructor(
     suspend fun currentStatus(): Status {
         val lock = keyStore.readLockState()
         val eraseAfter = settingsRepository.settings.first().eraseAfterFailedAttempts
-        return Status(lock.failedAttempts, lock.lockoutStartedAt, eraseAfter)
+        return Status(lock.failedAttempts, lock.lockoutStartedAt, eraseAfter, lock.lockoutStartedElapsed)
     }
 
     /** True if a cool-down is currently in effect. */

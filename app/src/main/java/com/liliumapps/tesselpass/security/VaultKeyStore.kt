@@ -1,6 +1,8 @@
 package com.liliumapps.tesselpass.security
 
 import android.content.Context
+import android.os.SystemClock
+import android.provider.Settings
 import android.util.Base64
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.MutablePreferences
@@ -115,6 +117,8 @@ class VaultKeyStore @Inject constructor(
         fun bioSeed(id: String) = stringPreferencesKey("bio_seed_$id")
         fun failed(id: String) = intPreferencesKey("failed_attempts_$id")
         fun lockout(id: String) = longPreferencesKey("lockout_started_at_$id")
+        fun lockoutElapsed(id: String) = longPreferencesKey("lockout_started_elapsed_$id")
+        fun lockoutBoot(id: String) = intPreferencesKey("lockout_started_boot_$id")
     }
 
     private val store get() = context.vaultStateStore
@@ -254,14 +258,22 @@ class VaultKeyStore @Inject constructor(
     // Persisted (not just held in a ViewModel) so a failed-attempt streak — and its
     // lockout — survives the app being killed and relaunched between guesses.
 
-    /** Consecutive failed unlock attempts and the epoch-ms the current lockout began (0 = none). */
-    data class LockState(val failedAttempts: Int, val lockoutStartedAt: Long)
+    /**
+     * Consecutive failed unlock attempts and when the current lockout began (0 = none): the
+     * epoch-ms, and the [SystemClock.elapsedRealtime] if it began since the phone last started
+     * (0 otherwise), which moving the device clock can't change.
+     */
+    data class LockState(val failedAttempts: Int, val lockoutStartedAt: Long, val lockoutStartedElapsed: Long = 0L)
+
+    private fun bootCount(): Int = Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, -1)
 
     val lockState: Flow<LockState> = store.data.map { prefs ->
         val id = prefs.activeId()
+        val sameBoot = id != null && prefs[Keys.lockoutBoot(id)]?.let { it != -1 && it == bootCount() } == true
         LockState(
             failedAttempts = id?.let { prefs[Keys.failed(it)] } ?: 0,
             lockoutStartedAt = id?.let { prefs[Keys.lockout(it)] } ?: 0L,
+            lockoutStartedElapsed = if (sameBoot) prefs[Keys.lockoutElapsed(id!!)] ?: 0L else 0L,
         )
     }
 
@@ -273,9 +285,12 @@ class VaultKeyStore @Inject constructor(
         store.edit {
             val id = it.activeId() ?: return@edit
             val attempts = (it[Keys.failed(id)] ?: 0) + 1
+            val elapsed = SystemClock.elapsedRealtime()
             it[Keys.failed(id)] = attempts
             it[Keys.lockout(id)] = now
-            result = LockState(attempts, now)
+            it[Keys.lockoutElapsed(id)] = elapsed
+            it[Keys.lockoutBoot(id)] = bootCount()
+            result = LockState(attempts, now, elapsed)
         }
         return result
     }
@@ -286,6 +301,13 @@ class VaultKeyStore @Inject constructor(
             val id = it.activeId() ?: return@edit
             if (state.failedAttempts > 0) it[Keys.failed(id)] = state.failedAttempts else it.remove(Keys.failed(id))
             if (state.lockoutStartedAt > 0L) it[Keys.lockout(id)] = state.lockoutStartedAt else it.remove(Keys.lockout(id))
+            if (state.lockoutStartedElapsed > 0L) {
+                it[Keys.lockoutElapsed(id)] = state.lockoutStartedElapsed
+                it[Keys.lockoutBoot(id)] = bootCount()
+            } else {
+                it.remove(Keys.lockoutElapsed(id))
+                it.remove(Keys.lockoutBoot(id))
+            }
         }
     }
 
@@ -295,6 +317,8 @@ class VaultKeyStore @Inject constructor(
             val id = it.activeId() ?: return@edit
             it.remove(Keys.failed(id))
             it.remove(Keys.lockout(id))
+            it.remove(Keys.lockoutElapsed(id))
+            it.remove(Keys.lockoutBoot(id))
         }
     }
 
