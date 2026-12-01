@@ -1,10 +1,12 @@
 package com.liliumapps.tesselpass.security
 
+import android.os.SystemClock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import com.liliumapps.tesselpass.data.repository.SettingsRepository
@@ -24,6 +26,9 @@ import javax.inject.Singleton
  * The countdown runs on an application-scoped [Dispatchers.Default] scope (not the Activity's
  * main-thread scope) so the timer keeps ticking while the app is backgrounded and isn't
  * starved by a paused main looper.
+ *
+ * A coroutine delay stops counting while the phone sleeps, so the deadline is also kept in
+ * [SystemClock.elapsedRealtime] (which counts sleep) and checked again on return to foreground.
  */
 @Singleton
 class LockManager @Inject constructor(
@@ -41,32 +46,46 @@ class LockManager @Inject constructor(
     // countdown coroutine calling lockNow). @Volatile + synchronized keeps writes visible and
     // the cancel/assign atomic so a returning-to-foreground never races a pending lock.
     @Volatile private var backgroundJob: Job? = null
+    @Volatile private var lockDeadline: Long? = null
     private val lock = Any()
 
     /** Called when the app goes to background. Schedules a lock per the configured timeout. */
     fun onBackground() = synchronized(lock) {
         backgroundJob?.cancel()
+        lockDeadline = null
         if (!crypto.isUnlocked) return
+        val backgroundedAt = SystemClock.elapsedRealtime()
         backgroundJob = scope.launch {
             val timeout = settingsRepository.settings.first().autoLockSeconds
             if (timeout <= 0) {
                 lockNow()
             } else {
+                synchronized(lock) { if (isActive) lockDeadline = backgroundedAt + timeout * 1000L }
                 delay(timeout * 1000L)
                 lockNow()
             }
         }
     }
 
-    /** Called when the app returns to foreground; cancels any pending lock. */
+    /**
+     * Called when the app returns to foreground. Locks if the timeout passed while the phone
+     * slept; otherwise cancels the pending lock.
+     */
     fun onForeground() = synchronized(lock) {
+        val deadline = lockDeadline
+        if (deadline != null && SystemClock.elapsedRealtime() >= deadline) {
+            lockNow()
+            return
+        }
         backgroundJob?.cancel()
         backgroundJob = null
+        lockDeadline = null
     }
 
     fun lockNow() = synchronized(lock) {
         backgroundJob?.cancel()
         backgroundJob = null
+        lockDeadline = null
         crypto.lock()
         repository.clear()
         clipboard.clearSensitive()
