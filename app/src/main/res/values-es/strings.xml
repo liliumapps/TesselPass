@@ -213,6 +213,8 @@
     <string name="settings_remove_vault_phone_subtitle">La elimina de este teléfono</string>
     <string name="settings_remove_vault_folder_subtitle">Tessel Pass deja de usar el archivo; el archivo se conserva</string>
     <string name="settings_version_credits">Tessel Pass %1$s · Créditos de código abierto</string>
+    <string name="early_access">Acceso anticipado</string>
+    <string name="early_access_note">Tessel Pass está en acceso anticipado. Guarda una copia de seguridad de tu bóveda.</string>
     <string name="settings_rename_vault">Cambiar nombre de la bóveda</string>
     <string name="settings_move_title">Dónde se guarda esta bóveda</string>
     <string name="settings_move_phone_text">Está en el almacenamiento de Tessel Pass, donde ninguna otra app puede abrirla. Muévela a una carpeta para verla en tu app de archivos, hacer tus propias copias de seguridad o sincronizarla con KeePassXC.</string>

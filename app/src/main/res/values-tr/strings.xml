@@ -205,6 +205,8 @@
     <string name="settings_remove_vault_phone_subtitle">Kasayı bu telefondan siler</string>
     <string name="settings_remove_vault_folder_subtitle">Tessel Pass dosyayı kullanmayı bırakır; dosya yerinde kalır</string>
     <string name="settings_version_credits">Tessel Pass %1$s · Açık kaynak katkıları</string>
+    <string name="early_access">Erken erişim</string>
+    <string name="early_access_note">Tessel Pass erken erişimde. Kasanızın bir yedeğini saklayın.</string>
     <string name="settings_rename_vault">Kasayı yeniden adlandır</string>
     <string name="settings_move_title">Bu kasanın kaydedildiği yer</string>
     <string name="settings_move_phone_text">Kasa, Tessel Pass depolama alanında; başka hiçbir uygulama onu açamaz. Dosya yöneticinizde görmek, kendiniz yedeklemek veya KeePassXC ile eşitlemek için klasöre taşıyın.</string>

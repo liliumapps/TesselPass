@@ -213,6 +213,8 @@
     <string name="settings_remove_vault_phone_subtitle">Exclui o cofre deste celular</string>
     <string name="settings_remove_vault_folder_subtitle">O Tessel Pass para de usar o arquivo; o arquivo continua lá</string>
     <string name="settings_version_credits">Tessel Pass %1$s · Créditos de código aberto</string>
+    <string name="early_access">Acesso antecipado</string>
+    <string name="early_access_note">O Tessel Pass está em acesso antecipado. Mantenha um backup do seu cofre.</string>
     <string name="settings_rename_vault">Renomear cofre</string>
     <string name="settings_move_title">Onde este cofre é salvo</string>
     <string name="settings_move_phone_text">Ele está no armazenamento do Tessel Pass, onde nenhum outro app consegue abri-lo. Mova-o para uma pasta para vê-lo no app de arquivos, fazer seus próprios backups ou sincronizá-lo com o KeePassXC.</string>

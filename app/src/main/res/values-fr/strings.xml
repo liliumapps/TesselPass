@@ -210,6 +210,8 @@
     <string name="settings_remove_vault_phone_subtitle">Le supprime de ce téléphone</string>
     <string name="settings_remove_vault_folder_subtitle">Tessel Pass cesse d\'utiliser le fichier ; le fichier reste en place</string>
     <string name="settings_version_credits">Tessel Pass %1$s · Licences open source</string>
+    <string name="early_access">Accès anticipé</string>
+    <string name="early_access_note">Tessel Pass est en accès anticipé. Gardez une sauvegarde de votre coffre.</string>
     <string name="settings_rename_vault">Renommer le coffre</string>
     <string name="settings_move_title">Où ce coffre est enregistré</string>
     <string name="settings_move_phone_text">Il est dans le stockage Tessel Pass, où aucune autre appli ne peut l\'ouvrir. Déplacez-le dans un dossier pour le voir dans votre gestionnaire de fichiers, le sauvegarder vous-même ou le synchroniser avec KeePassXC.</string>

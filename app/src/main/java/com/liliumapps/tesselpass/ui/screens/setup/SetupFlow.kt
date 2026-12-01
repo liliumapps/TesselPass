@@ -63,6 +63,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import com.liliumapps.tesselpass.BuildConfig
 import com.liliumapps.tesselpass.R
 import com.liliumapps.tesselpass.ui.asString
 import androidx.compose.ui.text.input.ImeAction
@@ -87,6 +88,7 @@ import com.liliumapps.tesselpass.ui.design.QpRow
 import com.liliumapps.tesselpass.ui.design.QpTextField
 import com.liliumapps.tesselpass.ui.design.QpTopBar
 import com.liliumapps.tesselpass.ui.design.LogoMotion
+import com.liliumapps.tesselpass.ui.design.QpBadge
 import com.liliumapps.tesselpass.ui.design.TesselPassLogo
 import com.liliumapps.tesselpass.ui.design.YubiKeyListener
 import com.liliumapps.tesselpass.ui.design.YubiKeyPrompt
@@ -193,7 +195,13 @@ private fun WelcomeScreen(
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
             TesselPassLogo(size = 72.dp, accent = accent, motion = if (adding) LogoMotion.Still else LogoMotion.Breathe)
-            Spacer(Modifier.height(28.dp))
+            if (BuildConfig.EARLY_ACCESS && !adding) {
+                Spacer(Modifier.height(20.dp))
+                QpBadge(stringResource(R.string.early_access), BadgeTone.Accent)
+                Spacer(Modifier.height(16.dp))
+            } else {
+                Spacer(Modifier.height(28.dp))
+            }
             Text(
                 if (adding) stringResource(R.string.unlock_add_vault) else stringResource(R.string.setup_welcome_title),
                 style = MaterialTheme.typography.displaySmall,

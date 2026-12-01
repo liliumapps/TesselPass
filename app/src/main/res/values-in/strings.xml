@@ -200,6 +200,8 @@
     <string name="settings_remove_vault_phone_subtitle">Menghapusnya dari ponsel ini</string>
     <string name="settings_remove_vault_folder_subtitle">Tessel Pass berhenti memakai file ini; file tetap ada</string>
     <string name="settings_version_credits">Tessel Pass %1$s · Kredit open source</string>
+    <string name="early_access">Akses awal</string>
+    <string name="early_access_note">Tessel Pass masih dalam akses awal. Simpan cadangan brankas Anda.</string>
     <string name="settings_rename_vault">Ganti nama brankas</string>
     <string name="settings_move_title">Tempat brankas ini disimpan</string>
     <string name="settings_move_phone_text">Brankas ini ada di penyimpanan Tessel Pass, sehingga tidak ada aplikasi lain yang dapat membukanya. Pindahkan ke folder untuk melihatnya di aplikasi file, mencadangkannya sendiri, atau menyinkronkannya dengan KeePassXC.</string>

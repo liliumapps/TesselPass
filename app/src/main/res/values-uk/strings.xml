@@ -215,6 +215,8 @@
     <string name="settings_remove_vault_phone_subtitle">Видаляє його з цього телефона</string>
     <string name="settings_remove_vault_folder_subtitle">Tessel Pass перестає використовувати файл; сам файл залишається</string>
     <string name="settings_version_credits">Tessel Pass %1$s · Ліцензії відкритого ПЗ</string>
+    <string name="early_access">Ранній доступ</string>
+    <string name="early_access_note">Tessel Pass у ранньому доступі. Зберігайте резервну копію сховища.</string>
     <string name="settings_rename_vault">Перейменувати сховище</string>
     <string name="settings_move_title">Де збережено сховище</string>
     <string name="settings_move_phone_text">Воно зберігається в пам\'яті Tessel Pass, де його не може відкрити жоден інший додаток. Перемістіть його в папку, щоб бачити у файловому менеджері, самостійно робити резервні копії або синхронізувати з KeePassXC.</string>

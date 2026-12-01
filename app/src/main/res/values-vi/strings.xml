@@ -200,6 +200,8 @@
     <string name="settings_remove_vault_phone_subtitle">Xóa kho khỏi điện thoại này</string>
     <string name="settings_remove_vault_folder_subtitle">Tessel Pass ngừng dùng tệp; tệp vẫn được giữ nguyên</string>
     <string name="settings_version_credits">Tessel Pass %1$s · Ghi công mã nguồn mở</string>
+    <string name="early_access">Truy cập sớm</string>
+    <string name="early_access_note">Tessel Pass đang ở giai đoạn truy cập sớm. Hãy giữ một bản sao lưu kho của bạn.</string>
     <string name="settings_rename_vault">Đổi tên kho</string>
     <string name="settings_move_title">Nơi lưu kho này</string>
     <string name="settings_move_phone_text">Kho nằm trong bộ nhớ Tessel Pass, nơi không ứng dụng nào khác mở được. Hãy chuyển kho vào một thư mục để xem trong ứng dụng quản lý tệp, tự sao lưu hoặc đồng bộ với KeePassXC.</string>

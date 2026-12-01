@@ -205,6 +205,8 @@
     <string name="settings_remove_vault_phone_subtitle">Löscht ihn von diesem Smartphone</string>
     <string name="settings_remove_vault_folder_subtitle">Tessel Pass nutzt die Datei nicht mehr; die Datei bleibt erhalten</string>
     <string name="settings_version_credits">Tessel Pass %1$s · Open-Source-Lizenzen</string>
+    <string name="early_access">Früher Zugang</string>
+    <string name="early_access_note">Tessel Pass ist im frühen Zugang. Bewahre eine Sicherung deines Tresors auf.</string>
     <string name="settings_rename_vault">Tresor umbenennen</string>
     <string name="settings_move_title">Wo dieser Tresor gespeichert ist</string>
     <string name="settings_move_phone_text">Er liegt im Tessel-Pass-Speicher, wo keine andere App ihn öffnen kann. Verschiebe ihn in einen Ordner, um ihn in deiner Dateien-App zu sehen, selbst zu sichern oder mit KeePassXC zu synchronisieren.</string>

@@ -210,6 +210,8 @@
     <string name="settings_remove_vault_phone_subtitle">La elimina da questo telefono</string>
     <string name="settings_remove_vault_folder_subtitle">Tessel Pass smette di usare il file; il file resta</string>
     <string name="settings_version_credits">Tessel Pass %1$s · Crediti open source</string>
+    <string name="early_access">Accesso anticipato</string>
+    <string name="early_access_note">Tessel Pass è in accesso anticipato. Tieni un backup della tua cassaforte.</string>
     <string name="settings_rename_vault">Rinomina cassaforte</string>
     <string name="settings_move_title">Dove è salvata questa cassaforte</string>
     <string name="settings_move_phone_text">È nell\'archivio di Tessel Pass, dove nessun\'altra app può aprirla. Spostala in una cartella per vederla nella tua app File, fare i tuoi backup o sincronizzarla con KeePassXC.</string>

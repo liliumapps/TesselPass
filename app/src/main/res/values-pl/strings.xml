@@ -215,6 +215,8 @@
     <string name="settings_remove_vault_phone_subtitle">Usuwa go z tego telefonu</string>
     <string name="settings_remove_vault_folder_subtitle">Tessel Pass przestaje używać pliku; plik pozostaje</string>
     <string name="settings_version_credits">Tessel Pass %1$s · Licencje open source</string>
+    <string name="early_access">Wczesny dostęp</string>
+    <string name="early_access_note">Tessel Pass jest we wczesnym dostępie. Miej kopię zapasową swojego sejfu.</string>
     <string name="settings_rename_vault">Zmień nazwę sejfu</string>
     <string name="settings_move_title">Gdzie zapisany jest ten sejf</string>
     <string name="settings_move_phone_text">Jest w pamięci Tessel Pass, gdzie żadna inna aplikacja nie może go otworzyć. Przenieś go do folderu, aby widzieć go w menedżerze plików, samodzielnie robić kopie zapasowe lub synchronizować go z KeePassXC.</string>

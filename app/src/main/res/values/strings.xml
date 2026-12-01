@@ -232,6 +232,8 @@
     <string name="settings_remove_vault_folder_subtitle">Tessel Pass stops using the file; the file stays</string>
     <!-- %1$s is the app version, e.g. 1.2.0. -->
     <string name="settings_version_credits">Tessel Pass %1$s · Open-source credits</string>
+    <string name="early_access">Early access</string>
+    <string name="early_access_note">Tessel Pass is in early access. Keep a backup of your vault.</string>
     <string name="settings_rename_vault">Rename vault</string>
     <string name="settings_move_title">Where this vault is saved</string>
     <string name="settings_move_phone_text">It\'s in Tessel Pass storage, where no other app can open it. Move it to a folder to see it in your Files app, back it up yourself or sync it with KeePassXC.</string>
