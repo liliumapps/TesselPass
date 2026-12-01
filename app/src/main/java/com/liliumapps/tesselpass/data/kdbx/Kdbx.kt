@@ -283,6 +283,9 @@ object Kdbx {
         OpenResult.Unsupported(uiText(R.string.kdbx_error_unsupported_version))
     } catch (_: OutOfMemoryError) {
         OpenResult.Unsupported(uiText(R.string.kdbx_error_too_large_to_open))
+    } catch (_: StackOverflowError) {
+        // Nesting deep enough to exhaust the stack: a crafted file, not a vault.
+        OpenResult.Damaged(uiText(R.string.kdbx_error_damaged))
     } catch (_: Exception) {
         OpenResult.Damaged(uiText(R.string.kdbx_error_damaged))
     }

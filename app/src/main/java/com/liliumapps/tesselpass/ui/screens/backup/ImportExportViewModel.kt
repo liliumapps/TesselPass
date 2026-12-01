@@ -76,6 +76,9 @@ class ImportExportViewModel @Inject constructor(
                 _state.value = ImportExportUiState(transfer = TransferPreview(source, fresh, usedFolders, result.items.size - fresh.size, result.skipped))
             } catch (e: ImportCredentialsCancellationException) {
                 _state.value = ImportExportUiState()
+            } catch (_: VirtualMachineError) {
+                // Out of memory, or nesting deep enough to exhaust the stack: what it sent can't be read.
+                _state.value = ImportExportUiState(error = uiText(R.string.backup_import_failed))
             } catch (e: Exception) {
                 _state.value = ImportExportUiState(error = uiText(R.string.backup_import_failed_reason, e.userMessage(uiText(R.string.backup_other_app_no_answer))))
             }

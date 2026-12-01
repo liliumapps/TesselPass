@@ -364,6 +364,8 @@ class VaultCrypto @Inject constructor(
                 }
                 val bytes = try {
                     storage.readPicked(uri)
+                } catch (_: OutOfMemoryError) {
+                    return@withContext UnlockResult.Error(uiText(R.string.kdbx_error_too_large_to_open))
                 } catch (e: Exception) {
                     return@withContext UnlockResult.Error(e.userMessage(uiText(R.string.vault_error_read_that_file)))
                 }

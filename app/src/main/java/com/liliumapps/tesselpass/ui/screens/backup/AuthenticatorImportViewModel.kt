@@ -190,6 +190,9 @@ class AuthenticatorImportViewModel @Inject constructor(
                 }
             } catch (e: OtpFormatException) {
                 _state.value = OtpImportUiState(error = uiText(R.string.otp_import_not_export, context.getString(source.label)))
+            } catch (_: VirtualMachineError) {
+                // Out of memory, or nesting deep enough to exhaust the stack: a crafted file.
+                _state.value = OtpImportUiState(error = uiText(R.string.otp_import_not_export, context.getString(source.label)))
             } catch (e: Exception) {
                 _state.value = OtpImportUiState(error = e.userMessage(uiText(R.string.backup_import_failed)))
             }
@@ -213,6 +216,9 @@ class AuthenticatorImportViewModel @Inject constructor(
             } catch (e: OtpWrongPasswordException) {
                 _state.value = _state.value.copy(busy = false, passwordError = uiText(R.string.otp_import_wrong_password))
             } catch (e: Exception) {
+                encrypted = null
+                _state.value = OtpImportUiState(error = uiText(R.string.otp_import_not_export, context.getString(source.label)))
+            } catch (_: VirtualMachineError) {
                 encrypted = null
                 _state.value = OtpImportUiState(error = uiText(R.string.otp_import_not_export, context.getString(source.label)))
             } finally {
