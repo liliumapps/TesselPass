@@ -170,6 +170,7 @@
     <string name="settings_erase_explainer">После такого числа неверных мастер-паролей подряд хранилище стирается с этого телефона. Если файл хранилища лежит в папке, приложение лишь забывает о нём.</string>
     <string name="settings_block_screenshots">Запретить скриншоты</string>
     <string name="settings_block_screenshots_subtitle">Также скрывает Tessel Pass в списке недавних приложений</string>
+    <string name="settings_locked_stricter_only">До разблокировки эти настройки можно только ужесточить. Для удаления после неудачных попыток нужно разблокировать хранилище.</string>
     <string name="settings_lock_immediately">Сразу</string>
     <plurals name="settings_duration_seconds">
         <item quantity="one">%d секунда</item>

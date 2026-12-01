@@ -166,6 +166,7 @@
     <string name="settings_erase_explainer">Nach so vielen falschen Master-Passwörtern hintereinander wird der Tresor von diesem Smartphone gelöscht. Eine Tresordatei in einem Ordner wird nur vergessen.</string>
     <string name="settings_block_screenshots">Screenshots blockieren</string>
     <string name="settings_block_screenshots_subtitle">Blendet Tessel Pass auch in den letzten Apps aus</string>
+    <string name="settings_locked_stricter_only">Bis zum Entsperren lassen sich diese nur verschärfen. Löschen nach Fehlversuchen erfordert einen entsperrten Tresor.</string>
     <string name="settings_lock_immediately">Sofort</string>
     <plurals name="settings_duration_seconds">
         <item quantity="one">%d Sekunde</item>

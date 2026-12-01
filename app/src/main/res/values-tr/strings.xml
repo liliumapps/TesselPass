@@ -166,6 +166,7 @@
     <string name="settings_erase_explainer">Art arda bu kadar yanlış ana şifre girilirse kasa bu telefondan silinir. Klasördeki bir kasa dosyası yalnızca unutulur.</string>
     <string name="settings_block_screenshots">Ekran görüntülerini engelle</string>
     <string name="settings_block_screenshots_subtitle">Tessel Pass\'i son uygulamalarda da gizler</string>
+    <string name="settings_locked_stricter_only">Kilidi açana kadar bunlar yalnızca sıkılaştırılabilir. Başarısız denemelerden sonra silme, kilidi açık bir kasa gerektirir.</string>
     <string name="settings_lock_immediately">Hemen</string>
     <plurals name="settings_duration_seconds">
         <item quantity="one">%d saniye</item>

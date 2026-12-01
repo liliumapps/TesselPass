@@ -164,6 +164,7 @@
     <string name="settings_erase_explainer">Setelah sandi utama salah sebanyak ini berturut-turut, brankas dihapus dari ponsel ini. File brankas di folder hanya dilupakan.</string>
     <string name="settings_block_screenshots">Blokir screenshot</string>
     <string name="settings_block_screenshots_subtitle">Juga menyembunyikan Tessel Pass di aplikasi terbaru</string>
+    <string name="settings_locked_stricter_only">Sebelum Anda membuka kunci, pengaturan ini hanya bisa diperketat. Hapus setelah gagal mencoba memerlukan brankas yang terbuka.</string>
     <string name="settings_lock_immediately">Segera</string>
     <plurals name="settings_duration_seconds">
         <item quantity="other">%d detik</item>

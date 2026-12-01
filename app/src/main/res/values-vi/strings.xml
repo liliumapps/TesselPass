@@ -164,6 +164,7 @@
     <string name="settings_erase_explainer">Sau ngần này lần nhập sai mật khẩu chính liên tiếp, kho sẽ bị xóa khỏi điện thoại này. Tệp kho trong một thư mục thì chỉ bị bỏ khỏi danh sách.</string>
     <string name="settings_block_screenshots">Chặn chụp màn hình</string>
     <string name="settings_block_screenshots_subtitle">Đồng thời ẩn Tessel Pass trong ứng dụng gần đây</string>
+    <string name="settings_locked_stricter_only">Trước khi mở khóa, bạn chỉ có thể đặt các mục này chặt chẽ hơn. Xóa sau số lần thử sai cần kho đã mở khóa.</string>
     <string name="settings_lock_immediately">Ngay lập tức</string>
     <plurals name="settings_duration_seconds">
         <item quantity="other">%d giây</item>

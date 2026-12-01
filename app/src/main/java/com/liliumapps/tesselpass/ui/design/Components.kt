@@ -274,6 +274,7 @@ fun QpValueRow(
     value: String,
     modifier: Modifier = Modifier,
     leading: (@Composable () -> Unit)? = null,
+    enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
     QpRow(
@@ -283,7 +284,8 @@ fun QpValueRow(
         trailing = {
             Text(value, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.ext.textMed, maxLines = 1)
         },
-        showChevron = true,
+        showChevron = enabled,
+        enabled = enabled,
         onClick = onClick,
     )
 }

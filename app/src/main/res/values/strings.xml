@@ -184,6 +184,7 @@
     <string name="settings_erase_explainer">After this many wrong master passwords in a row, the vault is erased from this phone. A vault file in a folder is only forgotten.</string>
     <string name="settings_block_screenshots">Block screenshots</string>
     <string name="settings_block_screenshots_subtitle">Also hides Tessel Pass in recent apps</string>
+    <string name="settings_locked_stricter_only">Until you unlock, these can only be made stricter. Erase after failed attempts needs an unlocked vault.</string>
     <!-- Lock after: lock as soon as the app leaves the screen. -->
     <string name="settings_lock_immediately">Immediately</string>
     <plurals name="settings_duration_seconds">

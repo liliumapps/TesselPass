@@ -168,6 +168,7 @@
     <string name="settings_erase_explainer">Après ce nombre de mots de passe principaux erronés d\'affilée, le coffre est effacé de ce téléphone. Un fichier de coffre dans un dossier est seulement oublié.</string>
     <string name="settings_block_screenshots">Bloquer les captures d\'écran</string>
     <string name="settings_block_screenshots_subtitle">Masque aussi Tessel Pass dans les applis récentes</string>
+    <string name="settings_locked_stricter_only">Tant que vous n’avez pas déverrouillé, ces réglages ne peuvent qu’être renforcés. L’effacement après échecs nécessite un coffre déverrouillé.</string>
     <string name="settings_lock_immediately">Immédiatement</string>
     <plurals name="settings_duration_seconds">
         <item quantity="one">%d seconde</item>

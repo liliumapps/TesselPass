@@ -171,6 +171,7 @@
     <string name="settings_erase_explainer">Después de esta cantidad de contraseñas maestras incorrectas seguidas, la bóveda se borra de este teléfono. Un archivo de bóveda en una carpeta solo se olvida.</string>
     <string name="settings_block_screenshots">Bloquear capturas de pantalla</string>
     <string name="settings_block_screenshots_subtitle">También oculta Tessel Pass en las apps recientes</string>
+    <string name="settings_locked_stricter_only">Hasta que desbloquees, solo puedes hacerlos más estrictos. Borrar tras intentos fallidos requiere una bóveda desbloqueada.</string>
     <string name="settings_lock_immediately">De inmediato</string>
     <plurals name="settings_duration_seconds">
         <item quantity="one">%d segundo</item>

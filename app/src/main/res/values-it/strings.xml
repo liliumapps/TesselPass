@@ -168,6 +168,7 @@
     <string name="settings_erase_explainer">Dopo questo numero di password principali sbagliate di fila, la cassaforte viene cancellata da questo telefono. Un file di cassaforte in una cartella viene solo dimenticato.</string>
     <string name="settings_block_screenshots">Blocca screenshot</string>
     <string name="settings_block_screenshots_subtitle">Nasconde anche Tessel Pass nelle app recenti</string>
+    <string name="settings_locked_stricter_only">Finché non sblocchi, puoi solo renderle più restrittive. La cancellazione dopo tentativi falliti richiede una cassaforte sbloccata.</string>
     <string name="settings_lock_immediately">Subito</string>
     <plurals name="settings_duration_seconds">
         <item quantity="one">%d secondo</item>

@@ -171,6 +171,7 @@
     <string name="settings_erase_explainer">Depois desse número de senhas mestras erradas seguidas, o cofre é apagado deste celular. Um arquivo de cofre em uma pasta é apenas esquecido.</string>
     <string name="settings_block_screenshots">Bloquear capturas de tela</string>
     <string name="settings_block_screenshots_subtitle">Também oculta o Tessel Pass nos apps recentes</string>
+    <string name="settings_locked_stricter_only">Até você desbloquear, só é possível torná-las mais rígidas. Apagar após tentativas falhas exige um cofre desbloqueado.</string>
     <string name="settings_lock_immediately">Imediatamente</string>
     <plurals name="settings_duration_seconds">
         <item quantity="one">%d segundo</item>

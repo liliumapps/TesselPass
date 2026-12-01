@@ -170,6 +170,7 @@
     <string name="settings_erase_explainer">Po tylu błędnych hasłach głównych z rzędu sejf zostanie wymazany z tego telefonu. Plik sejfu w folderze zostanie tylko zapomniany.</string>
     <string name="settings_block_screenshots">Blokuj zrzuty ekranu</string>
     <string name="settings_block_screenshots_subtitle">Ukrywa też Tessel Pass na liście ostatnich aplikacji</string>
+    <string name="settings_locked_stricter_only">Do czasu odblokowania można je tylko zaostrzyć. Usuwanie po nieudanych próbach wymaga odblokowanego sejfu.</string>
     <string name="settings_lock_immediately">Natychmiast</string>
     <plurals name="settings_duration_seconds">
         <item quantity="one">%d sekunda</item>

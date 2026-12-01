@@ -87,6 +87,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.liliumapps.tesselpass.BuildConfig
 import com.liliumapps.tesselpass.R
+import com.liliumapps.tesselpass.security.LockedSettingsPolicy
 import com.liliumapps.tesselpass.domain.ThemeMode
 import com.liliumapps.tesselpass.security.VaultStorage
 import com.liliumapps.tesselpass.ui.labelRes
@@ -494,7 +495,7 @@ private fun durationLabel(seconds: Int): String =
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ChoiceSheet(picker: Picker, selected: Int, onSelect: (Int) -> Unit, onDismiss: () -> Unit) {
+private fun ChoiceSheet(picker: Picker, selected: Int, onSelect: (Int) -> Unit, onDismiss: () -> Unit, options: List<Int> = picker.options) {
     QpModalSheet(onDismiss = onDismiss) {
         Column(Modifier.padding(horizontal = 16.dp).navigationBarsPadding().padding(bottom = 16.dp).verticalScroll(rememberScrollState())) {
             Text(stringResource(picker.title), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp))
@@ -508,7 +509,7 @@ private fun ChoiceSheet(picker: Picker, selected: Int, onSelect: (Int) -> Unit, 
             }
             Spacer(Modifier.height(8.dp))
             QpGroup {
-                picker.options.forEach { value ->
+                options.forEach { value ->
                     item {
                         QpRow(
                             title = picker.label(value),
@@ -688,6 +689,7 @@ fun MinimalSettingsScreen(
     var autofillOn by remember { mutableStateOf(AutofillSettingsActivity.isEnabled(context)) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { autofillOn = AutofillSettingsActivity.isEnabled(context) }
     val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val restricted by viewModel.restricted.collectAsStateWithLifecycle()
     val isPro by viewModel.isPro.collectAsStateWithLifecycle()
     val appLanguage by viewModel.appLanguage.collectAsStateWithLifecycle()
     val availableLanguages by viewModel.availableLanguages.collectAsStateWithLifecycle()
@@ -726,10 +728,19 @@ fun MinimalSettingsScreen(
             )
 
             // ---- Unlock & privacy ----
-            QpGroup(title = stringResource(R.string.settings_group_unlock_privacy)) {
+            QpGroup(
+                title = stringResource(R.string.settings_group_unlock_privacy),
+                footer = if (restricted) stringResource(R.string.settings_locked_stricter_only) else null,
+            ) {
                 item { QpValueRow(stringResource(Picker.AutoLock.title), Picker.AutoLock.label(settings.autoLockSeconds), leading = { LeadingIcon(Icons.Filled.Timer) }) { picker = Picker.AutoLock } }
                 item {
-                    QpSwitchRow(stringResource(R.string.settings_lock_on_screen_off), settings.lockOnScreenOff, viewModel::setLockOnScreenOff, leading = { LeadingIcon(Icons.Filled.ScreenLockPortrait) })
+                    QpSwitchRow(
+                        stringResource(R.string.settings_lock_on_screen_off),
+                        settings.lockOnScreenOff,
+                        viewModel::setLockOnScreenOff,
+                        leading = { LeadingIcon(Icons.Filled.ScreenLockPortrait) },
+                        enabled = !(restricted && settings.lockOnScreenOff),
+                    )
                 }
                 item {
                     QpSwitchRow(
@@ -738,10 +749,11 @@ fun MinimalSettingsScreen(
                         checked = settings.closeOnLock,
                         onCheckedChange = viewModel::setCloseOnLock,
                         leading = { LeadingIcon(Icons.AutoMirrored.Filled.ExitToApp) },
+                        enabled = !(restricted && settings.closeOnLock),
                     )
                 }
                 item { QpValueRow(stringResource(Picker.Clipboard.title), Picker.Clipboard.label(settings.clipboardClearSeconds), leading = { LeadingIcon(Icons.Filled.ContentPaste) }) { picker = Picker.Clipboard } }
-                item { QpValueRow(stringResource(Picker.Erase.title), Picker.Erase.label(settings.eraseAfterFailedAttempts), leading = { LeadingIcon(Icons.Filled.DeleteForever) }) { picker = Picker.Erase } }
+                item { QpValueRow(stringResource(Picker.Erase.title), Picker.Erase.label(settings.eraseAfterFailedAttempts), leading = { LeadingIcon(Icons.Filled.DeleteForever) }, enabled = !restricted) { picker = Picker.Erase } }
                 item {
                     QpSwitchRow(
                         stringResource(R.string.settings_block_screenshots),
@@ -749,6 +761,7 @@ fun MinimalSettingsScreen(
                         viewModel::setScreenshotBlocking,
                         subtitle = stringResource(R.string.settings_block_screenshots_subtitle),
                         leading = { LeadingIcon(Icons.Filled.Screenshot) },
+                        enabled = !(restricted && settings.screenshotBlocking),
                     )
                 }
             }
@@ -851,12 +864,21 @@ fun MinimalSettingsScreen(
         ProUnlocksDialog(isPro = isPro, onDismiss = { showProUnlocks = false })
     }
     picker?.let { current ->
+        val selected = when (current) {
+            Picker.AutoLock -> settings.autoLockSeconds
+            Picker.Clipboard -> settings.clipboardClearSeconds
+            Picker.Erase -> settings.eraseAfterFailedAttempts
+        }
         ChoiceSheet(
             picker = current,
-            selected = when (current) {
-                Picker.AutoLock -> settings.autoLockSeconds
-                Picker.Clipboard -> settings.clipboardClearSeconds
-                Picker.Erase -> settings.eraseAfterFailedAttempts
+            selected = selected,
+            // Once a vault exists, offer only the current value and stricter ones.
+            options = if (!restricted) current.options else current.options.filter { value ->
+                value == selected || when (current) {
+                    Picker.AutoLock -> LockedSettingsPolicy.allowsAutoLock(selected, value)
+                    Picker.Clipboard -> LockedSettingsPolicy.allowsClipboardClear(selected, value)
+                    Picker.Erase -> false
+                }
             },
             onSelect = { value ->
                 when (current) {
