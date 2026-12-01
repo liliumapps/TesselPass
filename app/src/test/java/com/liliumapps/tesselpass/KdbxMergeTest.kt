@@ -83,7 +83,31 @@ class KdbxMergeTest {
         val desktop = VaultDocument.deleteForever(reopen(local), item.id, at(10))
         val result = KdbxMerge.merge(local, reopen(desktop), at(20))
         assertEquals(1, result.removed)
-        assertTrue(VaultDocument.project(result.database).items.isEmpty())
+        // Into the recycle bin, not erased.
+        assertTrue(VaultDocument.project(result.database).items.single().deleted)
+    }
+
+    @Test
+    fun deletionsElsewhere_stayInTheBinWhenImportedAgain() {
+        val local = VaultDocument.upsertItem(newDatabase(), item, at(0))
+        val desktop = reopen(VaultDocument.deleteForever(reopen(local), item.id, at(10)))
+        val once = KdbxMerge.merge(local, desktop, at(20)).database
+        val twice = KdbxMerge.merge(once, desktop, at(30))
+        assertEquals(0, twice.removed)
+        assertTrue(VaultDocument.project(twice.database).items.single().deleted)
+    }
+
+    @Test
+    fun futureDatedDeletions_countAsNow() {
+        val local = VaultDocument.upsertItem(newDatabase(), item, at(0))
+        val desktop = reopen(VaultDocument.deleteForever(reopen(local), item.id, at(10_000)))
+        val merged = KdbxMerge.merge(local, desktop, at(20)).database
+        assertTrue(merged.content.deletedObjects.all { KdbxTree.seconds(it.deletionTime) <= at(20) })
+        // Restoring the entry afterwards is an edit later than the deletion, so it stays restored.
+        val restored = VaultDocument.restoreFromTrash(merged, item.id, at(30))
+        val again = KdbxMerge.merge(restored, desktop, at(40))
+        assertEquals(0, again.removed)
+        assertTrue(!VaultDocument.project(again.database).items.single().deleted)
     }
 
     @Test
@@ -114,7 +138,7 @@ class KdbxMergeTest {
 
         val merged = KdbxMerge.merge(local, reopen(desktop), at(20)).database
         assertTrue(VaultDocument.project(merged).folders.isEmpty())
-        assertTrue(VaultDocument.project(merged).items.isEmpty())
+        assertTrue(VaultDocument.project(merged).items.single().deleted)
     }
 
     @Test

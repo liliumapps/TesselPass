@@ -22,6 +22,10 @@ import java.util.UUID
  * entry or group lives; deletions recorded in either database apply to entries not modified
  * since, and to groups not modified since that are left empty. Importing the same file twice
  * changes nothing.
+ *
+ * Unlike KeePassXC, an entry deleted in the other database goes to the recycle bin (when the
+ * vault has one) rather than being removed, and deletion times later than now count as now, so
+ * an imported file can't permanently erase entries or keep them from coming back.
  */
 object KdbxMerge {
 
@@ -159,15 +163,31 @@ object KdbxMerge {
         mergeEntries(incomingRoot, inBin = false)
 
         // 3. Deletions recorded by the other database: entries first, then groups.
-        for (deleted in incoming.content.deletedObjects) {
-            val located = KdbxTree.locate(localRoot(), deleted.id, localBin()) ?: continue
-            if (located.entry.modified <= KdbxTree.seconds(deleted.deletionTime)) {
-                db = KdbxTree.withRoot(db, KdbxTree.removeEntry(localRoot(), deleted.id))
-                removed++
-            }
+        val latest = KdbxTree.seconds(now)
+        // A deletion is never later than now, nor than when this vault already recorded it, so a
+        // future-dated one can't keep winning against an entry restored since.
+        val incomingDeleted = incoming.content.deletedObjects.map { deleted ->
+            val cap = minOf(latest, localDeleted[deleted.id] ?: latest)
+            if (KdbxTree.seconds(deleted.deletionTime) > cap) deleted.copy(deletionTime = cap) else deleted
         }
-        db = removeDeletedGroups(db, incoming.content.deletedObjects)
-        val deletedObjects = (local.content.deletedObjects + incoming.content.deletedObjects)
+        for (deleted in incomingDeleted) {
+            val located = KdbxTree.locate(localRoot(), deleted.id, localBin()) ?: continue
+            // Edited or moved (such as restored from the bin) since it was deleted there: keep it.
+            val kept = maxOf(located.entry.modified, located.entry.moved)
+            if (located.inRecycleBin || kept > KdbxTree.seconds(deleted.deletionTime)) continue
+            val bin = KdbxTree.ensureRecycleBin(db, now)
+            if (bin == null) {
+                // The vault has no recycle bin: deleting removes, as it does in the vault itself.
+                db = KdbxTree.withRoot(db, KdbxTree.removeEntry(localRoot(), deleted.id))
+            } else {
+                val (withBin, binId) = bin
+                val found = KdbxTree.locate(withBin.content.group, deleted.id, binId) ?: continue
+                db = KdbxTree.withRoot(withBin, KdbxTree.moveEntry(withBin.content.group, found, found.entry, binId, now))
+            }
+            removed++
+        }
+        db = removeDeletedGroups(db, incomingDeleted)
+        val deletedObjects = (local.content.deletedObjects + incomingDeleted)
             .groupBy { it.id }
             .map { (id, records) -> DeletedObject(id, records.maxOf { it.deletionTime }) }
 
