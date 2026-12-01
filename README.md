@@ -18,7 +18,7 @@
 
 </div>
 
-> **Early access:** Tessel Pass is still young and may change between releases. Keep a backup of your vault (Settings → Backup, or export a `.kdbx` copy).
+> **Early access (beta):** Tessel Pass is still young: it may contain bugs and may change between releases. Keep a backup of your vault (Settings → Backup, or export a `.kdbx` copy), and please [report any bugs](https://github.com/liliumapps/TesselPass/issues) you find.
 
 ---
 
