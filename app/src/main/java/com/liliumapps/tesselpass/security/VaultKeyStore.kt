@@ -280,6 +280,15 @@ class VaultKeyStore @Inject constructor(
         return result
     }
 
+    /** Put back [state] for the active vault (an attempt that couldn't check the password). */
+    suspend fun restoreLockState(state: LockState) {
+        store.edit {
+            val id = it.activeId() ?: return@edit
+            if (state.failedAttempts > 0) it[Keys.failed(id)] = state.failedAttempts else it.remove(Keys.failed(id))
+            if (state.lockoutStartedAt > 0L) it[Keys.lockout(id)] = state.lockoutStartedAt else it.remove(Keys.lockout(id))
+        }
+    }
+
     /** Clear the counter after a successful unlock. */
     suspend fun resetFailedAttempts() {
         store.edit {

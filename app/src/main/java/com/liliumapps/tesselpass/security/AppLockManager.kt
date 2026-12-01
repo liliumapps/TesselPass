@@ -65,9 +65,28 @@ class AppLockManager @Inject constructor(
     /** True if a cool-down is currently in effect. */
     suspend fun remainingLockMs(now: Long): Long = currentStatus().remainingLockMs(now)
 
-    /** Record a failed unlock. May trigger a destructive wipe if the user enabled it. */
-    suspend fun recordFailure(now: Long): FailureOutcome {
-        val newState = keyStore.recordFailedAttempt(now)
+    /**
+     * Count an unlock attempt before checking the password, so a guess can't go uncounted when
+     * the check is cancelled or the app is killed before it ends. [recordSuccess] clears it, and
+     * [cancelAttempt] with the returned state undoes it when the password couldn't be checked.
+     */
+    suspend fun beginAttempt(now: Long): VaultKeyStore.LockState {
+        val before = keyStore.readLockState()
+        keyStore.recordFailedAttempt(now)
+        return before
+    }
+
+    /** The attempt never checked the password (a file or key error): don't count it. */
+    suspend fun cancelAttempt(before: VaultKeyStore.LockState) {
+        keyStore.restoreLockState(before)
+    }
+
+    /**
+     * The attempt counted by [beginAttempt] failed. May trigger a destructive wipe if the user
+     * enabled it.
+     */
+    suspend fun recordFailure(): FailureOutcome {
+        val newState = keyStore.readLockState()
         val eraseAfter = settingsRepository.settings.first().eraseAfterFailedAttempts
         if (AppLockPolicy.shouldWipe(newState.failedAttempts, eraseAfter)) {
             eraseVault()

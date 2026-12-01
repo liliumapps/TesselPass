@@ -237,6 +237,8 @@ class AuthViewModel @Inject constructor(
     }
 
     fun selectVault(id: String) {
+        // Not while an unlock is being checked: its failure must count against the vault it was for.
+        if (operating) return
         viewModelScope.launch {
             crypto.selectVault(id)
             yubiKey.reset()
@@ -321,13 +323,15 @@ class AuthViewModel @Inject constructor(
                 return@operate
             }
             _state.value = _state.value.copy(loading = true, step = uiText(R.string.unlock_step_checking), error = null)
+            val before = appLockManager.beginAttempt(now)
             val responder = crypto.activeVault.value?.yubiKeySlot?.let(yubiKey::responder)
             when (val result = crypto.unlockWithPassword(password.toCharArray(), keyFile, responder, withoutKeyFile)) {
                 VaultCrypto.UnlockResult.Success -> {
+                    appLockManager.recordSuccess()
                     yubiKey.reset()
                     finishUnlock()
                 }
-                VaultCrypto.UnlockResult.WrongPassword -> when (val outcome = appLockManager.recordFailure(now)) {
+                VaultCrypto.UnlockResult.WrongPassword -> when (val outcome = appLockManager.recordFailure()) {
                     AppLockManager.FailureOutcome.Wiped -> {
                         crypto.lock()
                         _state.value = _state.value.copy(
@@ -341,7 +345,10 @@ class AuthViewModel @Inject constructor(
                         rejections = _state.value.rejections + 1,
                     )
                 }
-                is VaultCrypto.UnlockResult.Error -> _state.value = _state.value.copy(loading = false, error = result.text)
+                is VaultCrypto.UnlockResult.Error -> {
+                    appLockManager.cancelAttempt(before)
+                    _state.value = _state.value.copy(loading = false, error = result.text)
+                }
             }
         }
     }
