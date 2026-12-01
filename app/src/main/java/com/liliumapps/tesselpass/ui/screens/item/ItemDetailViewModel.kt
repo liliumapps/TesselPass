@@ -170,7 +170,8 @@ class ItemDetailViewModel @Inject constructor(
                 _state.value = _state.value.copy(message = uiText(R.string.item_detail_attachment_missing))
                 return@launch
             }
-            val uri = attachmentCache.share(name, content)
+            // A write failure (such as a full disk) leaves the attachment unopened, not a crash.
+            val uri = runCatching { attachmentCache.share(name, content) }.getOrNull() ?: return@launch
             val view = Intent(Intent.ACTION_VIEW)
                 .setDataAndType(uri, AttachmentCache.mimeType(name))
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)

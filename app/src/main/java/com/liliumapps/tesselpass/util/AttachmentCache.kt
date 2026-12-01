@@ -35,11 +35,23 @@ class AttachmentCache @Inject constructor(
         root.deleteRecursively()
     }
 
-    private fun safeName(name: String): String =
-        name.replace(Regex("[\\\\/:*?\"<>|\\u0000-\\u001F]"), "_").trim().ifEmpty { "attachment" }
-
     companion object {
         private const val DIRECTORY = "attachments"
+        private const val MAX_NAME_BYTES = 200
+
+        /**
+         * A file name for [name] that stays inside its directory: no separators or control
+         * characters, not "." or "..", and short enough for the file system (the extension kept).
+         */
+        fun safeName(name: String): String {
+            val cleaned = name.replace(Regex("[\\\\/:*?\"<>|\\u0000-\\u001F]"), "_").trim()
+            if (cleaned.isEmpty() || cleaned.all { it == '.' }) return "attachment"
+            if (cleaned.toByteArray().size <= MAX_NAME_BYTES) return cleaned
+            val extension = cleaned.substringAfterLast('.', "").take(16).let { if (it.isEmpty()) "" else ".$it" }
+            var base = cleaned.removeSuffix(extension)
+            while (base.isNotEmpty() && (base + extension).toByteArray().size > MAX_NAME_BYTES) base = base.dropLast(1)
+            return (base.ifEmpty { "attachment" } + extension)
+        }
 
         fun mimeType(name: String): String =
             name.substringAfterLast('.', "").lowercase().takeIf { it.isNotEmpty() }

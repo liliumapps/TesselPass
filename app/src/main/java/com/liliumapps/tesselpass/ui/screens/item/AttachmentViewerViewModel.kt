@@ -164,7 +164,8 @@ class AttachmentViewerViewModel @Inject constructor(
     fun handOff(share: Boolean, launch: (Intent) -> Unit) {
         viewModelScope.launch {
             val bytes = repository.attachmentContent(itemId, name) ?: return@launch
-            val uri = cache.share(name, bytes)
+            // A write failure (such as a full disk) leaves the attachment unshared, not a crash.
+            val uri = runCatching { cache.share(name, bytes) }.getOrNull() ?: return@launch
             val type = AttachmentCache.mimeType(name)
             val intent = if (share) {
                 Intent(Intent.ACTION_SEND).setType(type).putExtra(Intent.EXTRA_STREAM, uri)
