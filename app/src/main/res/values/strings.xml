@@ -1,5 +1,6 @@
 <resources>
-    <string name="app_name" translatable="false">Tessel Pass</string>
+    <!-- "Beta" while in early access (see EARLY_ACCESS in app/build.gradle.kts). -->
+    <string name="app_name" translatable="false">Tessel Pass Beta</string>
     <string name="autofill_service_label" translatable="false">Tessel Pass</string>
     <string name="autofill_service_summary">Fill logins from your Tessel Pass vault</string>
     <string name="autofill_settings_label">Tessel Pass autofill</string>
