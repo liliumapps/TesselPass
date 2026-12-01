@@ -57,6 +57,7 @@ import com.liliumapps.tesselpass.security.LockManager
 import com.liliumapps.tesselpass.security.VaultCrypto
 import com.liliumapps.tesselpass.ui.screens.auth.UnlockScreen
 import com.liliumapps.tesselpass.ui.theme.TesselPassTheme
+import com.liliumapps.tesselpass.util.OverlayGuard
 import java.util.concurrent.atomic.AtomicInteger
 import javax.inject.Inject
 
@@ -102,6 +103,7 @@ class CredentialActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        OverlayGuard.hideOverlays(this)
         if (!BuildConfig.DEBUG) window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
         setRecentsScreenshotEnabled(false)
         window.decorView.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS

@@ -32,6 +32,7 @@ import com.liliumapps.tesselpass.security.Totp
 import com.liliumapps.tesselpass.util.SecureClipboard
 import android.widget.Toast
 import com.liliumapps.tesselpass.ui.theme.TesselPassTheme
+import com.liliumapps.tesselpass.util.OverlayGuard
 import java.util.concurrent.atomic.AtomicInteger
 import javax.inject.Inject
 
@@ -62,6 +63,7 @@ class AutofillActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        OverlayGuard.hideOverlays(this)
         // These screens show vault contents: keep them out of screenshots and recents.
         if (!BuildConfig.DEBUG) window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) setRecentsScreenshotEnabled(false)

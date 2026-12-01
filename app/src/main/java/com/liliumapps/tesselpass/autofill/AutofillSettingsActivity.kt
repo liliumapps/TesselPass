@@ -63,6 +63,7 @@ import com.liliumapps.tesselpass.ui.design.QpSwitchRow
 import com.liliumapps.tesselpass.ui.design.QpTopBar
 import com.liliumapps.tesselpass.ui.theme.TesselPassTheme
 import com.liliumapps.tesselpass.ui.theme.ext
+import com.liliumapps.tesselpass.util.OverlayGuard
 import javax.inject.Inject
 
 @HiltViewModel
@@ -94,6 +95,7 @@ class AutofillSettingsActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        OverlayGuard.hideOverlays(this)
         window.decorView.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
         WindowCompat.setDecorFitsSystemWindows(window, false)
         setContent {

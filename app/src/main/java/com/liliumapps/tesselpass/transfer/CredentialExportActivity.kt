@@ -54,6 +54,7 @@ import com.liliumapps.tesselpass.ui.design.InfoNote
 import com.liliumapps.tesselpass.ui.design.PrimaryButton
 import com.liliumapps.tesselpass.ui.theme.TesselPassTheme
 import com.liliumapps.tesselpass.ui.theme.ext
+import com.liliumapps.tesselpass.util.OverlayGuard
 import javax.inject.Inject
 
 /**
@@ -80,6 +81,7 @@ class CredentialExportActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        OverlayGuard.hideOverlays(this)
         if (!BuildConfig.DEBUG) window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) setRecentsScreenshotEnabled(false)
         window.decorView.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS

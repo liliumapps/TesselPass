@@ -22,6 +22,7 @@ import com.liliumapps.tesselpass.data.repository.SettingsRepository
 import com.liliumapps.tesselpass.security.LockManager
 import com.liliumapps.tesselpass.BuildConfig
 import com.liliumapps.tesselpass.ui.TesselPassApp
+import com.liliumapps.tesselpass.util.OverlayGuard
 import javax.inject.Inject
 
 /**
@@ -55,6 +56,7 @@ class MainActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        OverlayGuard.hideOverlays(this)
         // Protect the first rendered frame and task snapshot before DataStore settings arrive.
         if (!BuildConfig.DEBUG) setSecure(true)
         WindowCompat.setDecorFitsSystemWindows(window, false)
