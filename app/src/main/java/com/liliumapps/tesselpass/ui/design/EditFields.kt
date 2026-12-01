@@ -135,7 +135,12 @@ fun QpEditRow(
                 cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                 visualTransformation = if (hidden) PasswordVisualTransformation() else VisualTransformation.None,
                 keyboardOptions = KeyboardOptions(
-                    keyboardType = if (hidden) KeyboardType.Password else keyboardType,
+                    // A secret keeps a password keyboard even while shown, so keyboards don't learn or suggest it.
+                    keyboardType = when {
+                        !secret -> keyboardType
+                        keyboardType == KeyboardType.Number || keyboardType == KeyboardType.NumberPassword -> KeyboardType.NumberPassword
+                        else -> KeyboardType.Password
+                    },
                     imeAction = if (singleLine) imeAction else ImeAction.Default,
                     capitalization = capitalization,
                     autoCorrectEnabled = !secret && !mono,
