@@ -34,3 +34,7 @@ jobs:
           :pro:verifyNoNetworkPermissionsDebug
           :pro:verifyNoNetworkPermissionsRelease
           :pro:verifyTranslationsRelease
+
+      # Minified (R8) release builds, unsigned here, so keep-rule breakage shows up before publishing.
+      - name: Build release APKs
+        run: ./gradlew :app:assembleRelease :pro:assembleRelease
