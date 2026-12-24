@@ -213,7 +213,11 @@ fun ItemDetailScreen(
                     color = MaterialTheme.ext.textMed,
                 )
             }
-            val now = rememberTicker()
+            val now = if (item.hasTotp || item.expiresAt != null) {
+                rememberTicker()
+            } else {
+                remember(item.updatedAt) { System.currentTimeMillis() }
+            }
             item.expiresAt?.let { expiresAt ->
                 val expired = item.isExpired(now)
                 InfoNote(
@@ -441,7 +445,8 @@ private fun FieldRow(
                 )
             }
             if (strength && revealed) {
-                StrengthLine(PasswordStrength.evaluate(value), Modifier.padding(top = 8.dp, end = 12.dp))
+                val evaluation = remember(value) { PasswordStrength.evaluate(value) }
+                StrengthLine(evaluation, Modifier.padding(top = 8.dp, end = 12.dp))
             }
         }
         if (secret) {

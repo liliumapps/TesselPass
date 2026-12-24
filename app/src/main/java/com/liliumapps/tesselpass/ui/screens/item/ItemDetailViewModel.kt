@@ -77,14 +77,15 @@ class ItemDetailViewModel @Inject constructor(
     private var itemId: String? = null
 
     init {
-        // Keep the item live as the repository changes (e.g. after edit).
+        // Keep the item and its password history live as the repository changes (e.g. after edit).
         viewModelScope.launch {
             combine(repository.items, settingsRepository.settings) { items, settings ->
                 clipboardClearSeconds = settings.clipboardClearSeconds
                 items.firstOrNull { it.id == itemId }
             }.collect { item ->
                 if (itemId != null) {
-                    _state.value = _state.value.copy(item = item, loading = false)
+                    val history = if (item != null) repository.passwordHistory(item.id) else emptyList()
+                    _state.value = _state.value.copy(item = item, history = history, loading = false)
                 }
             }
         }
