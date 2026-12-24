@@ -69,6 +69,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
 
 /** Reads QR codes with ZXing, entirely in memory. */
 object QrDecoder {
@@ -204,12 +205,17 @@ private fun QrCamera(
         }
     }
     DisposableEffect(lifecycleOwner) {
+        val disposed = AtomicBoolean(false)
         var lastRejected: String? = null
         controller.setImageAnalysisAnalyzer(executor) { proxy ->
+            if (disposed.get() || done) {
+                proxy.close()
+                return@setImageAnalysisAnalyzer
+            }
             val text = proxy.use { QrDecoder.decode(it) }
-            if (text != null && !done) {
+            if (text != null && !disposed.get() && !done) {
                 android.os.Handler(android.os.Looper.getMainLooper()).post {
-                    if (done) return@post
+                    if (disposed.get() || done) return@post
                     if (currentAccept(text)) {
                         done = true
                         currentResult(text)
@@ -222,6 +228,7 @@ private fun QrCamera(
         }
         controller.bindToLifecycle(lifecycleOwner)
         onDispose {
+            disposed.set(true)
             controller.clearImageAnalysisAnalyzer()
             controller.unbind()
             executor.shutdown()

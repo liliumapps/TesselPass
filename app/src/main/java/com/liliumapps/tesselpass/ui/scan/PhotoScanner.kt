@@ -110,6 +110,7 @@ import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -164,17 +165,24 @@ fun PhotoScanDialog(
     var autoCapture by remember { mutableStateOf(supportsAutoCapture(type)) }
     var tookAutomatically by remember { mutableStateOf(false) }
     var readingRegion by remember { mutableStateOf(false) }
+    val captureGen = remember { AtomicInteger(0) }
+    var ocrJob by remember { mutableStateOf<Job?>(null) }
+    var regionJob by remember { mutableStateOf<Job?>(null) }
     val birthKey = ScanParser.customKey(stringResource(R.string.scan_label_birth_date))
 
     fun use(bitmap: Bitmap, automatic: Boolean = false) {
-        photo?.recycle()
+        ocrJob?.cancel()
+        regionJob?.cancel()
+        val gen = captureGen.incrementAndGet()
         photo = bitmap
         lines = emptyList()
         reading = true
+        readingRegion = false
         failed = null
         tookAutomatically = automatic
-        scope.launch {
+        ocrJob = scope.launch {
             val found = runCatching { recognize(bitmap) }.getOrElse { emptyList() }
+            if (captureGen.get() != gen || photo !== bitmap) return@launch
             lines = found
             reading = false
             if (found.isEmpty()) failed = noText
@@ -198,11 +206,13 @@ fun PhotoScanDialog(
      */
     fun readRegion(region: Rect, onFound: (List<Int>) -> Unit) {
         val current = photo ?: return
+        val gen = captureGen.get()
+        regionJob?.cancel()
         readingRegion = true
-        scope.launch {
+        regionJob = scope.launch {
             val found = runCatching { recognizeRegion(current, region) }.getOrElse { emptyList() }
+            if (captureGen.get() != gen || photo !== current) return@launch
             readingRegion = false
-            if (photo !== current) return@launch
             val merged = lines.toMutableList()
             val indices = found.map { line ->
                 merged.indexOfFirst { it.text == line.text && Rect.intersects(it.box, line.box) }
@@ -220,7 +230,14 @@ fun PhotoScanDialog(
         }
     }
     val choosePhoto = { pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
-    DisposableEffect(Unit) { onDispose { photo?.recycle() } }
+    DisposableEffect(Unit) {
+        onDispose {
+            ocrJob?.cancel()
+            regionJob?.cancel()
+            captureGen.incrementAndGet()
+            photo = null
+        }
+    }
 
     ScanWindow(onDismiss) {
         val current = photo
@@ -254,7 +271,17 @@ fun PhotoScanDialog(
                 tookAutomatically = tookAutomatically,
                 readingRegion = readingRegion,
                 onReadRegion = ::readRegion,
-                onRetake = { photo?.recycle(); photo = null; lines = emptyList(); failed = null; autoCapture = false },
+                onRetake = {
+                    ocrJob?.cancel()
+                    regionJob?.cancel()
+                    captureGen.incrementAndGet()
+                    photo = null
+                    lines = emptyList()
+                    reading = false
+                    readingRegion = false
+                    failed = null
+                    autoCapture = false
+                },
                 onCopy = onCopy,
                 onFill = { onFill(chosen.values.toList()) },
                 onDismiss = onDismiss,
@@ -289,26 +316,36 @@ private fun CaptureCamera(
             imageCaptureMode = ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY
         }
     }
+    val active = remember { AtomicBoolean(true) }
     DisposableEffect(lifecycleOwner) {
         controller.bindToLifecycle(lifecycleOwner)
-        onDispose { controller.unbind() }
+        onDispose {
+            active.set(false)
+            controller.unbind()
+        }
     }
     LaunchedEffect(torch) { controller.enableTorch(torch) }
 
     fun capture(automatic: Boolean = false) {
-        if (busy) return
+        if (busy || !active.get()) return
         busy = true
         captureError = null
         controller.takePicture(
             ContextCompat.getMainExecutor(context),
             object : ImageCapture.OnImageCapturedCallback() {
                 override fun onCaptureSuccess(image: ImageProxy) {
+                    if (!active.get()) {
+                        image.close()
+                        return
+                    }
                     val bitmap = runCatching { image.use { it.toUprightBitmap() } }.getOrNull()
                     busy = false
+                    if (!active.get()) return
                     if (bitmap != null) onCaptured(bitmap, automatic) else captureError = captureFailed
                 }
 
                 override fun onError(exception: ImageCaptureException) {
+                    if (!active.get()) return
                     busy = false
                     captureError = captureFailed
                 }
@@ -332,21 +369,26 @@ private fun CaptureCamera(
                 proxy.close()
                 return@setImageAnalysisAnalyzer
             }
-            recognizer.process(InputImage.fromMediaImage(media, proxy.imageInfo.rotationDegrees))
-                .addOnSuccessListener(main) { text ->
-                    if (!done.get() && readsCleanly(type, text.text.lines())) {
-                        if (hits.incrementAndGet() >= 2 && done.compareAndSet(false, true)) currentCapture()
-                    } else {
-                        hits.set(0)
+            try {
+                recognizer.process(InputImage.fromMediaImage(media, proxy.imageInfo.rotationDegrees))
+                    .addOnSuccessListener(main) { text ->
+                        if (!done.get() && readsCleanly(type, text.text.lines())) {
+                            if (hits.incrementAndGet() >= 2 && done.compareAndSet(false, true)) currentCapture()
+                        } else {
+                            hits.set(0)
+                        }
                     }
-                }
-                // Closing the frame lets the next one in; until then the camera drops frames.
-                .addOnCompleteListener(main) { proxy.close() }
+                    // Closing the frame lets the next one in; until then the camera drops frames.
+                    .addOnCompleteListener(main) { proxy.close() }
+            } catch (_: Throwable) {
+                proxy.close()
+            }
         }
         onDispose {
             done.set(true)
             controller.clearImageAnalysisAnalyzer()
-            recognizer.close()
+            // Close recognizer on the same single-thread executor so it never races recognizer.process().
+            frames.execute { runCatching { recognizer.close() } }
             frames.shutdown()
         }
     }
@@ -556,7 +598,9 @@ private fun Review(
     // Lines tapped, in the order tapped; their text joined is what gets used.
     val selected = remember(photo) { mutableStateListOf<Int>() }
     var draft by remember(photo) { mutableStateOf("") }
-    LaunchedEffect(selected.toList()) { draft = selected.joinToString(" ") { lines[it].text } }
+    LaunchedEffect(selected.toList(), lines) {
+        draft = selected.mapNotNull { lines.getOrNull(it)?.text }.joinToString(" ")
+    }
 
     val texts = lines.map { it.text }
     fun labelOf(sg: ScanParser.Suggestion): String = targets.firstOrNull { it.key == sg.key }?.label ?: sg.key
