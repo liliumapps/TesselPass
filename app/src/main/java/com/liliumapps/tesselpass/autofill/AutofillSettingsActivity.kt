@@ -7,7 +7,10 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.view.View
+import android.view.WindowManager
 import android.view.autofill.AutofillManager
+import com.liliumapps.tesselpass.BuildConfig
+import com.liliumapps.tesselpass.security.LockManager
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -86,6 +89,8 @@ class AutofillSettingsViewModel @Inject constructor(private val repository: Sett
 @AndroidEntryPoint
 class AutofillSettingsActivity : FragmentActivity() {
 
+    @Inject lateinit var lockManager: LockManager
+
     private val viewModel: AutofillSettingsViewModel by viewModels()
 
     // Before Android 13, the language chosen in Settings (Android applies it itself on 13 and later).
@@ -96,6 +101,8 @@ class AutofillSettingsActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         OverlayGuard.hideOverlays(this)
+        if (!BuildConfig.DEBUG) window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) setRecentsScreenshotEnabled(false)
         window.decorView.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
         WindowCompat.setDecorFitsSystemWindows(window, false)
         setContent {
@@ -109,6 +116,16 @@ class AutofillSettingsActivity : FragmentActivity() {
                 AutofillSettingsScreen(settings, viewModel, onBack = ::finish)
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        lockManager.onActivityStarted()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        lockManager.onActivityStopped(isChangingConfigurations)
     }
 
     companion object {
