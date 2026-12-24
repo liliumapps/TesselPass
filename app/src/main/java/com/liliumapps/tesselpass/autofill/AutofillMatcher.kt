@@ -23,8 +23,14 @@ object AutofillMatcher {
         targetPackage: String,
         webDomains: Set<String>,
         trustedWebClient: Boolean,
+        pageScheme: String? = null,
     ): Strength? {
         if (trustedWebClient && webDomains.isNotEmpty()) {
+            // Never downgrade an https (or scheme-less) credential onto a non-https page (e.g. http://).
+            if (pageScheme != null && !pageScheme.equals("https", ignoreCase = true)) {
+                val raw = savedUrl?.trim().orEmpty()
+                if (!raw.startsWith("$pageScheme://", ignoreCase = true)) return null
+            }
             val savedHost = normalizeHost(savedUrl) ?: return null
             val pageHosts = webDomains.mapNotNull(::normalizeHost)
             if (pageHosts.any { it == savedHost }) return Strength.HOST
@@ -43,7 +49,8 @@ object AutofillMatcher {
         targetPackage: String,
         webDomains: Set<String>,
         trustedWebClient: Boolean,
-    ): Boolean = strength(savedUrl, savedAppId, targetPackage, webDomains, trustedWebClient) != null
+        pageScheme: String? = null,
+    ): Boolean = strength(savedUrl, savedAppId, targetPackage, webDomains, trustedWebClient, pageScheme) != null
 
     /** The best [strength] over each saved URL (the main URL and KeePassXC's `KP2A_URL` extras). */
     fun bestStrength(
@@ -52,9 +59,10 @@ object AutofillMatcher {
         targetPackage: String,
         webDomains: Set<String>,
         trustedWebClient: Boolean,
+        pageScheme: String? = null,
     ): Strength? =
         (savedUrls.ifEmpty { listOf<String?>(null) })
-            .mapNotNull { url -> strength(url, savedAppId, targetPackage, webDomains, trustedWebClient) }
+            .mapNotNull { url -> strength(url, savedAppId, targetPackage, webDomains, trustedWebClient, pageScheme) }
             .maxOrNull()
 
     fun matchesAny(
@@ -63,13 +71,24 @@ object AutofillMatcher {
         targetPackage: String,
         webDomains: Set<String>,
         trustedWebClient: Boolean,
-    ): Boolean = bestStrength(savedUrls, savedAppId, targetPackage, webDomains, trustedWebClient) != null
+        pageScheme: String? = null,
+    ): Boolean = bestStrength(savedUrls, savedAppId, targetPackage, webDomains, trustedWebClient, pageScheme) != null
 
     fun normalizeHost(raw: String?): String? {
         val value = raw?.trim()?.takeIf(String::isNotEmpty) ?: return null
         if (value.startsWith("androidapp://", ignoreCase = true)) return null
-        val withScheme = if ("://" in value) value else "https://$value"
+        val withScheme = when {
+            "://" in value -> value
+            value.startsWith("[") -> "https://$value"
+            // Bare IPv6 literal like "::1" or "2001:db8::1"
+            value.count { it == ':' } >= 2 -> "https://[$value]"
+            else -> "https://$value"
+        }
         val host = runCatching { URI(withScheme).host }.getOrNull() ?: return null
+        // IPv6 literals are returned bracketed by URI.host; IDN.toASCII rejects brackets/colons.
+        if (host.startsWith("[") && host.endsWith("]")) {
+            return host.lowercase().takeIf { it.length > 2 }
+        }
         return runCatching {
             IDN.toASCII(host.trimEnd('.'), IDN.USE_STD3_ASCII_RULES).lowercase()
         }.getOrNull()?.takeIf(String::isNotEmpty)
@@ -77,22 +96,12 @@ object AutofillMatcher {
 
     /**
      * The part of a host a site owns, from the bundled Public Suffix List ([PublicSuffixes]):
-     * `example.co.uk` for `login.example.co.uk`, `alice.github.io` for `alice.github.io`. Null
-     * when the host is itself a public suffix. Before the list is loaded (unit tests that don't
-     * install it), falls back to [fallbackRegistrableDomain].
+     * `example.co.uk` for `login.example.co.uk`, `alice.github.io` for `alice.github.io`. Fails
+     * closed (returns null) if the host is a public suffix or the list is unavailable, so
+     * sibling sites under a public suffix never match each other.
      */
-    fun registrableDomain(host: String): String? {
-        val list = PublicSuffixes.current() ?: return fallbackRegistrableDomain(host)
-        return list.registrableDomain(host)
-    }
-
-    /** The last two labels, or three under common two-part suffixes (`example.co.uk`). */
-    fun fallbackRegistrableDomain(host: String): String {
-        val labels = host.split('.')
-        if (labels.size <= 2) return host
-        val lastTwo = labels.takeLast(2).joinToString(".")
-        return if (lastTwo in TWO_PART_SUFFIXES && labels.size >= 3) labels.takeLast(3).joinToString(".") else lastTwo
-    }
+    fun registrableDomain(host: String): String? =
+        PublicSuffixes.current()?.registrableDomain(host)
 
     private fun isIpAddress(host: String): Boolean =
         host.all { it.isDigit() || it == '.' } || host.contains(':')
@@ -105,18 +114,4 @@ object AutofillMatcher {
                 part.all { it.isLetterOrDigit() || it == '_' }
         }
     }
-
-    private val TWO_PART_SUFFIXES = setOf(
-        "co.uk", "org.uk", "ac.uk", "gov.uk", "me.uk", "ltd.uk", "plc.uk", "net.uk",
-        "com.au", "net.au", "org.au", "edu.au", "gov.au",
-        "co.in", "net.in", "org.in", "gov.in", "ac.in", "edu.in", "firm.in", "gen.in", "ind.in",
-        "co.jp", "ne.jp", "or.jp", "ac.jp", "go.jp",
-        "com.br", "net.br", "org.br", "gov.br",
-        "com.cn", "net.cn", "org.cn", "gov.cn",
-        "co.nz", "net.nz", "org.nz",
-        "co.za", "org.za", "gov.za",
-        "com.mx", "com.ar", "com.co", "com.pe", "com.ve", "com.ec",
-        "com.sg", "com.my", "com.ph", "com.vn", "com.hk", "com.tw", "com.tr", "com.sa", "com.eg", "com.pk", "com.bd", "com.ng",
-        "co.kr", "or.kr", "co.id", "co.il", "co.th", "ac.th",
-    )
 }

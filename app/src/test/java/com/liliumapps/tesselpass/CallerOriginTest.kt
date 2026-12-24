@@ -1,14 +1,23 @@
 package com.liliumapps.tesselpass
 
 import org.junit.Assert.assertEquals
+import org.junit.Before
 import org.junit.Test
 import com.liliumapps.tesselpass.autofill.AppLinks
+import com.liliumapps.tesselpass.autofill.PublicSuffixList
+import com.liliumapps.tesselpass.autofill.PublicSuffixes
 import com.liliumapps.tesselpass.credentials.Caller
 import com.liliumapps.tesselpass.credentials.CallerOrigin
 import com.liliumapps.tesselpass.domain.ItemType
 import com.liliumapps.tesselpass.domain.VaultItem
+import java.io.File
 
 class CallerOriginTest {
+
+    @Before
+    fun loadPublicSuffixList() {
+        PublicSuffixes.install(File("src/main/assets/${PublicSuffixList.ASSET}").inputStream().use(PublicSuffixList::parse))
+    }
 
     private fun login(title: String, url: String?, updated: Long = 1) = VaultItem(
         type = ItemType.LOGIN,

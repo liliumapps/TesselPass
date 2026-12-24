@@ -1,6 +1,10 @@
 package com.liliumapps.tesselpass.autofill
 
 import android.content.Context
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import java.io.InputStream
 import java.net.IDN
 
@@ -74,19 +78,30 @@ class PublicSuffixList private constructor(
 }
 
 /**
- * The bundled list, read on first use. [init] is called once at app start; tests [install] a list
- * read from the source tree. Until either happens, matching falls back to a short built-in list.
+ * The bundled list, preloaded off the main thread on app start ([init]) and read synchronously
+ * only as a fallback if needed before preloading completes. If unavailable, domain matching fails
+ * closed (exact host matches only).
  */
 object PublicSuffixes {
     @Volatile private var appContext: Context? = null
     @Volatile private var list: PublicSuffixList? = null
+    private val preloadScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO)
 
     fun init(context: Context) {
-        appContext = context.applicationContext
+        val app = context.applicationContext
+        appContext = app
+        if (list == null) {
+            preloadScope.launch { current() }
+        }
     }
 
     fun install(list: PublicSuffixList) {
         this.list = list
+    }
+
+    internal fun clearForTest() {
+        appContext = null
+        list = null
     }
 
     /** The list, or null if it isn't available (no context yet, or the asset can't be read). */
