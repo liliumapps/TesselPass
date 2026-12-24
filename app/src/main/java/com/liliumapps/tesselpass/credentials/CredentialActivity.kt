@@ -101,6 +101,7 @@ class CredentialActivity : FragmentActivity() {
     @Inject lateinit var repository: com.liliumapps.tesselpass.data.repository.VaultRepository
     @Inject lateinit var singleTap: SingleTapUnlock
     @Inject lateinit var appLockManager: AppLockManager
+    @Inject lateinit var recentSignIns: RecentSignIns
 
     /** Unlocking with the cipher the single-tap prompt authorised. */
     private var unlockingWithTap by mutableStateOf(false)
@@ -428,6 +429,11 @@ class CredentialActivity : FragmentActivity() {
         val item = CallerOrigin.logins(viewModel.items.value, who)
             .firstOrNull { it.id == intent.getStringExtra(EXTRA_ITEM_ID) }
             ?: return cancel(Mode.GET)
+        val username = item.fields["username"].orEmpty()
+        when (who) {
+            is Caller.Website -> recentSignIns.recordWeb(who.host, username)
+            is Caller.App -> recentSignIns.recordApp(who.packageName, who.signature, username)
+        }
         val result = Intent()
         PendingIntentHandler.setGetCredentialResponse(
             result,

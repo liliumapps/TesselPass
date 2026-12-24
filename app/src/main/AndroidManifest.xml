@@ -187,6 +187,14 @@
                 android:resource="@xml/credential_provider" />
         </service>
 
+        <!-- Credential Manager events (Android 14+ / 15+): passkey Signal API and conditional create. -->
+        <service
+            android:name=".credentials.TesselPassCredentialEventsService"
+            android:enabled="@bool/credential_provider_supported"
+            android:exported="true"
+            android:permission="android.permission.BIND_CREDENTIAL_PROVIDER_SERVICE"
+            tools:targetApi="34" />
+
         <!-- Credential Manager: unlock, pick and save screens opened by the system sheet. -->
         <activity
             android:name=".credentials.CredentialActivity"

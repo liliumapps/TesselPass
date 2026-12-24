@@ -53,6 +53,7 @@ class AutofillActivity : FragmentActivity() {
 
     @Inject lateinit var lockManager: LockManager
     @Inject lateinit var clipboard: SecureClipboard
+    @Inject lateinit var recentSignIns: com.liliumapps.tesselpass.credentials.RecentSignIns
 
     private val viewModel: AutofillViewModel by viewModels()
 
@@ -161,6 +162,15 @@ class AutofillActivity : FragmentActivity() {
         val responses = AutofillResponses(this)
         val now = System.currentTimeMillis()
         val dataset = responses.dataset(item, form, AutofillResponses.Inline(inlineRequest()), fillOtp, now) ?: return cancel()
+        val username = item.fields["username"].orEmpty()
+        if (username.isNotBlank() && !item.fields["password"].isNullOrEmpty()) {
+            val trustedDomain = form.webDomain?.takeIf { Browsers.isTrusted(this, form.packageName) }
+            if (trustedDomain != null) {
+                recentSignIns.recordWeb(trustedDomain, username)
+            } else if (form.packageName.isNotBlank()) {
+                recentSignIns.recordApp(form.packageName, AppLinks.signatureOf(this, form.packageName), username)
+            }
+        }
         if (copyCodeAfterSeconds != null && item.hasTotp) {
             runCatching { Totp.generate(responses.totpConfig(item), now) }
                 .getOrNull()

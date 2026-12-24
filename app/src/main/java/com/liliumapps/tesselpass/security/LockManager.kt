@@ -46,6 +46,7 @@ class LockManager @Inject constructor(
     private val scanHandoff: ScanHandoff,
     private val singleTap: com.liliumapps.tesselpass.credentials.SingleTapUnlock,
     private val autofillHandoff: AutofillHandoff,
+    private val recentSignIns: com.liliumapps.tesselpass.credentials.RecentSignIns,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -161,5 +162,6 @@ class LockManager @Inject constructor(
         scanHandoff.clear()
         singleTap.clear()
         autofillHandoff.clear()
+        recentSignIns.clear()
     }
 }
