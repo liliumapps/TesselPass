@@ -7,8 +7,8 @@
 [![Status: Early access](https://img.shields.io/badge/Status-Early%20access-7C4DFF.svg)](#-tessel-pass)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 [![Android](https://img.shields.io/badge/Android-11%2B-3DDC84?logo=android&logoColor=white)](https://developer.android.com)
-[![Network Permission](https://img.shields.io/badge/Internet%20Permission-None-brightgreen.svg)](#why-zero-internet-permission)
-[![Format](https://img.shields.io/badge/Format-KeePass%20KDBX%204.1-informational.svg)](#keepass-compatible)
+[![Network Permission](https://img.shields.io/badge/Internet%20Permission-None-brightgreen.svg)](#-offline-by-design)
+[![Format](https://img.shields.io/badge/Format-KeePass%20KDBX%204.1-informational.svg)](#-security-you-actually-own)
 
 [Website](https://tesselpass.liliumapps.com) · [Privacy Policy](https://tesselpass.liliumapps.com/privacy) · [Releases](https://github.com/liliumapps/TesselPass/releases) · [Report an Issue](https://github.com/liliumapps/TesselPass/issues)
 
@@ -18,7 +18,7 @@
 
 </div>
 
-> **Early access (beta):** Tessel Pass is still young: it may contain bugs and may change between releases. Keep a backup of your vault (Settings → Backup, or export a `.kdbx` copy), and please [report any bugs](https://github.com/liliumapps/TesselPass/issues) you find.
+> **Early access (beta):** Tessel Pass is still young: it may contain bugs and may change between releases. Keep a backup of your vault (Settings → Import & export, or automatic backups in Pro), and please [report any bugs](https://github.com/liliumapps/TesselPass/issues) you find.
 
 ---
 
@@ -54,13 +54,13 @@ Most importantly: **Tessel Pass has zero internet permission.** It literally can
 ### 🗂️ Built for more than just logins
 - **10 tailored item types** — Logins, Payment Cards, Identities, Bank Accounts, Wi-Fi Networks, Crypto Wallets, Servers / SSH Keys, Databases, API Keys, and Secure Notes.
 - **Built-in 2FA Authenticator** — RFC 6238 TOTP codes (plus Steam Guard) with a live countdown ring, an aggregated **Codes** tab, and automatic TOTP copy on autofill.
-- **Easy migration** — Import and merge `.kdbx` databases (KDBX 3.1 / 4.x) and import 2FA tokens from **Google Authenticator**, **Aegis**, and **2FAS**.
-- **Android Autofill** — Fill saved logins seamlessly in apps and browsers while your vault is unlocked.
+- **Easy migration** — Import and merge `.kdbx` databases (KDBX 3.1 / 4.x), transfer credentials between password managers on-device via **FIDO CXF**, and import 2FA tokens from **Google Authenticator**, **Aegis**, and **2FAS**.
+- **Android Autofill, Passkeys & Credential Manager** — Fill saved logins, payment cards, and passkeys across apps and browsers (including unlocking on demand), with Android 14+ Credential Manager and WebAuthn Signal API support.
 - **Security Health Dashboard** — Spot weak, reused, short, or aging passwords with an A–E vault health score and jump straight to fixing them.
 - **Password & Passphrase Generator** — Generate strong random passwords or memorable EFF-wordlist passphrases, backed by offline `zxcvbn` strength estimation.
 
 ### 🎨 Designed to feel good every day
-- Material 3 dark-first design with AMOLED mode, folders, tags, favorites, fast search, entry password history, and a 30-day trash.
+- Material 3 dark-first design with AMOLED mode, folders, tags, favorites, fast search, entry password history, and a KeePass-compatible recycle bin (trash).
 - Available in **12 languages**: English, Deutsch, Español, Français, Bahasa Indonesia, Italiano, Polski, Português (Brasil), Русский, Türkçe, Українська, and Tiếng Việt.
 
 ---
@@ -93,8 +93,9 @@ We believe **security should never be paywalled.** Encryption, YubiKey hardware 
 
 ## 🔒 Offline by Design
 
-Tessel Pass has **no internet permission by design** — your vaults stay on your device, and nothing is sent over the network. Because Tessel Pass never uploads your data to any server, we recommend backing up your encrypted `.kdbx` vault regularly (manually, via automatic backups in Pro, or by storing it in a folder you sync yourself).
+Tessel Pass has **no internet permission by design** — the app itself never opens a network socket, contacts any server, or sends telemetry.
 
+- **Optional Android encrypted backup:** Tessel Pass delegates optional backup to Android's system backup (`allowBackup="true"` with `data_extraction_rules.xml`), scoped strictly to your encrypted `.kdbx` files in `vaults/` when end-to-end backup encryption is available (`disableIfNoEncryptionCapabilities="true"`). Pre-unlock device keys and preferences are excluded, and you can also back up manually, use automatic rotating backups in Pro, or keep vaults in a folder you sync yourself. Note that wiping a vault locally (including self-destruct after failed attempts) does not delete copies already saved to Android Backup or an external AutoBackup folder.
 - **Offline Pro unlocker:** Tessel Pass Pro is shipped as a separate lightweight unlocker app (`com.liliumapps.tesselpass.pro`) with no permissions.
 - **On-device OCR:** *Scan to fill* runs locally on your phone; camera frames stay in memory and are not saved.
 
@@ -130,11 +131,14 @@ app/src/main/java/com/liliumapps/tesselpass/
 ├── domain/       Pure models — ItemType schema, VaultItem, Folder, AppSettings, SecurityAnalyzer, Pro
 ├── data/kdbx/    KDBX codec + KDF limits (Kdbx, KdbxKdf), entry/group mapping (KdbxMapper),
 │                 vault operations (VaultDocument), KeePassXC-style merge (KdbxMerge)
+├── data/backup/  Automatic rotating backups (AutoBackup, BackupStore, BackupRules)
 ├── data/         VaultRepository, SettingsRepository, ProAccess, ProUnlocker
 ├── di/           Hilt dependency injection modules
 ├── ui/           Material 3 theme, design system, screens (auth, vault, item, generator,
 │                 authenticator, security, settings, folders, trash, backup, about), navigation
-└── autofill/     Android Autofill Framework service
+├── autofill/     Android Autofill Framework service, parser, matcher, KeePassDX-compatible app links
+├── credentials/  Android 14+ Credential Manager service, Passkeys/WebAuthn, Signal API events service
+└── transfer/     FIDO CXF credential transfer & authenticator imports (Google, Aegis, 2FAS)
 
 pro/              Zero-permission, zero-dependency offline Pro unlocker app
 ```
