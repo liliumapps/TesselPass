@@ -53,7 +53,17 @@ sealed interface PasskeyCaller {
             val clean = origin.trim().trimEnd('/')
             val uri = runCatching { URI(clean) }.getOrNull() ?: return null
             if (!uri.scheme.equals("https", ignoreCase = true)) return null
-            val host = domain(uri.host ?: return null, allowLocalhost = true) ?: return null
+            val rawHost = uri.host ?: run {
+                val authority = uri.rawAuthority?.takeUnless { it.isBlank() || '@' in it || '[' in it } ?: return null
+                if (':' in authority) {
+                    val port = authority.substringAfter(':').toIntOrNull()
+                    if (port == null || port !in 1..65535) return null
+                    authority.substringBefore(':')
+                } else {
+                    authority
+                }
+            }
+            val host = domain(rawHost, allowLocalhost = true) ?: return null
             return Browser(clean, host, browserPackage)
         }
 
