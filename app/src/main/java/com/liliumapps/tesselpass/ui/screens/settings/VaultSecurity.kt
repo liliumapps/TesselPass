@@ -59,10 +59,9 @@ import kotlinx.coroutines.launch
 /**
  * Settings › Vault security: what the vault's KeePass composite key is made of, in one group. A
  * line says what it unlocks with; then the master password (change), the key file (add, change,
- * remove), the YubiKey (add or change with Pro, test, remove) and fingerprint unlock. The key file
- * and YubiKey say they're optional, for advanced users, and have ⓘ help. Removing a
- * part asks the person to confirm it's them first ([RemoveKeyPartDialog]), and the last part is
- * never offered.
+ * remove), the YubiKey (add, change, test, remove) and fingerprint unlock. The key file and
+ * YubiKey say they're optional, for advanced users, and have ⓘ help. Removing a part asks the
+ * person to confirm it's them first ([RemoveKeyPartDialog]), and the last part is never offered.
  */
 @Composable
 fun VaultSecurityGroup(viewModel: SettingsViewModel, onChangeMaster: () -> Unit) {
@@ -84,7 +83,7 @@ fun VaultSecurityGroup(viewModel: SettingsViewModel, onChangeMaster: () -> Unit)
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refreshKeyParts() }
 
     fun startRemoval(part: KeyPart) {
-        viewModel.startRemoval(part, fingerprintAvailable = activity != null && BiometricAuth.canAuthenticate(activity))
+        viewModel.startRemoval(part, deviceBiometricAvailable = activity != null && BiometricAuth.canAuthenticate(activity))
     }
 
     // Turning fingerprint unlock on wraps the vault's key material behind a new keystore key.
@@ -200,10 +199,13 @@ private fun RemoveKeyPartDialog(removal: KeyPartRemoval, vaultName: String, view
     val activity = context as? FragmentActivity
     val toast = LocalToast.current
     val uiToast = rememberUiToast()
+    val scope = rememberCoroutineScope()
     var password by remember { mutableStateOf("") }
     val busy = removal.busy
     val title = stringResource(if (removal.part == KeyPart.KEY_FILE) R.string.vault_security_remove_key_file else R.string.settings_yubikey_remove)
     val confirmTitle = stringResource(R.string.unlock_biometric_subtitle)
+    val cancelLabel = stringResource(R.string.action_cancel)
+    val fingerprintFailed = stringResource(R.string.settings_fingerprint_failed)
     val pickKeyFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) viewModel.confirmRemovalWithKeyFile(uri, uiToast)
     }
@@ -252,13 +254,23 @@ private fun RemoveKeyPartDialog(removal: KeyPartRemoval, vaultName: String, view
                         icon = Icons.Filled.Fingerprint,
                         enabled = !busy,
                         onClick = {
-                            BiometricAuth.confirm(
-                                activity = activity,
-                                title = confirmTitle,
-                                subtitle = title,
-                                onSuccess = { viewModel.confirmRemovalWithFingerprint(uiToast) },
-                                onError = { toast(it) },
-                            )
+                            scope.launch {
+                                val cipher = viewModel.biometricConfirmCipher()
+                                if (cipher == null) {
+                                    toast(fingerprintFailed)
+                                    return@launch
+                                }
+                                BiometricAuth.authenticate(
+                                    activity = activity,
+                                    cipher = cipher,
+                                    title = confirmTitle,
+                                    subtitle = title,
+                                    onSuccess = { authCipher -> viewModel.confirmRemovalWithFingerprint(authCipher, uiToast) },
+                                    onError = { toast(it) },
+                                    negativeButtonText = cancelLabel,
+                                    confirmationRequired = true,
+                                )
+                            }
                         },
                     )
                 }

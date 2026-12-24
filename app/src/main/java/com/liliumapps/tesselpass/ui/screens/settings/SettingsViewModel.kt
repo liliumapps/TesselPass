@@ -195,14 +195,21 @@ class SettingsViewModel @Inject constructor(
 
     /**
      * Ask to remove [part]: nothing changes until the person passed one of the removal's checks
-     * (the master password, the key file for a vault without one, or a fresh fingerprint when
-     * [fingerprintAvailable]). The last part, or one the vault code can't take out, isn't offered.
+     * (the master password, the key file for a vault without one, or the vault's own biometric
+     * keystore key when [deviceBiometricAvailable] and fingerprint unlock is active & valid).
      */
-    fun startRemoval(part: KeyPart, fingerprintAvailable: Boolean) {
+    fun startRemoval(part: KeyPart, deviceBiometricAvailable: Boolean) {
         val parts = crypto.keyParts() ?: return
         _keyParts.value = parts
-        _removal.value = KeyPartRemoval.start(parts, part, fingerprintAvailable, fingerprintOn = _biometric.value)
+        viewModelScope.launch {
+            val canConfirmBio = deviceBiometricAvailable && crypto.biometricConfirmCipher() != null
+            refreshBiometric()
+            _removal.value = KeyPartRemoval.start(parts, part, fingerprintAvailable = canConfirmBio, fingerprintOn = _biometric.value)
+        }
     }
+
+    /** Keystore-bound cipher to confirm removing a key part, or null if unavailable/invalidated. */
+    suspend fun biometricConfirmCipher(): Cipher? = crypto.biometricConfirmCipher()
 
     fun cancelRemoval() {
         if (_removal.value?.busy != true) _removal.value = null
@@ -220,10 +227,13 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { checked(PersonCheck.KEY_FILE, crypto.verifyKeyFile(uri), onResult) }
     }
 
-    /** The person passed a fresh fingerprint prompt ([com.liliumapps.tesselpass.security.BiometricAuth.confirm]). */
-    fun confirmRemovalWithFingerprint(onResult: (UiText) -> Unit) {
+    /** Confirm the removal using the BiometricPrompt-authorized cipher bound to the vault's biometric key. */
+    fun confirmRemovalWithFingerprint(authCipher: Cipher, onResult: (UiText) -> Unit) {
         if (_removal.value?.busy != false) return
-        viewModelScope.launch { checked(PersonCheck.FINGERPRINT, true, onResult) }
+        viewModelScope.launch {
+            val passed = crypto.verifyBiometricConfirmation(authCipher)
+            checked(PersonCheck.FINGERPRINT, passed, onResult)
+        }
     }
 
     private suspend fun checked(check: PersonCheck, passed: Boolean, onResult: (UiText) -> Unit) {

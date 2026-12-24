@@ -28,6 +28,8 @@ object BiometricAuth {
         onSuccess: (Cipher) -> Unit,
         onError: (String) -> Unit,
         onCancel: () -> Unit = {},
+        negativeButtonText: String = activity.getString(R.string.biometric_use_password),
+        confirmationRequired: Boolean = false,
     ) {
         val executor = ContextCompat.getMainExecutor(activity)
         val prompt = BiometricPrompt(
@@ -53,49 +55,10 @@ object BiometricAuth {
         val info = BiometricPrompt.PromptInfo.Builder()
             .setTitle(title)
             .setSubtitle(subtitle)
-            .setNegativeButtonText(activity.getString(R.string.biometric_use_password))
+            .setNegativeButtonText(negativeButtonText)
             .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
+            .setConfirmationRequired(confirmationRequired)
             .build()
         prompt.authenticate(info, BiometricPrompt.CryptoObject(cipher))
-    }
-
-    /**
-     * A fresh fingerprint (strong biometric) prompt with no key behind it, to confirm the person
-     * before a setting that weakens the vault (e.g. removing part of its key). Nothing is
-     * unlocked by it; [onSuccess] only says the person passed.
-     */
-    fun confirm(
-        activity: FragmentActivity,
-        title: String,
-        subtitle: String,
-        onSuccess: () -> Unit,
-        onError: (String) -> Unit,
-        onCancel: () -> Unit = {},
-    ) {
-        val prompt = BiometricPrompt(
-            activity,
-            ContextCompat.getMainExecutor(activity),
-            object : BiometricPrompt.AuthenticationCallback() {
-                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) = onSuccess()
-
-                override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
-                    when (errorCode) {
-                        BiometricPrompt.ERROR_USER_CANCELED,
-                        BiometricPrompt.ERROR_NEGATIVE_BUTTON,
-                        BiometricPrompt.ERROR_CANCELED,
-                        -> onCancel()
-                        else -> onError(errString.toString())
-                    }
-                }
-            },
-        )
-        val info = BiometricPrompt.PromptInfo.Builder()
-            .setTitle(title)
-            .setSubtitle(subtitle)
-            .setNegativeButtonText(activity.getString(R.string.action_cancel))
-            .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
-            .setConfirmationRequired(true)
-            .build()
-        prompt.authenticate(info)
     }
 }
