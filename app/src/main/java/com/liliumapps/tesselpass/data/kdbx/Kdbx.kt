@@ -150,8 +150,14 @@ object Kdbx {
      * the KeePassXC .keyx v2 format), 32 raw bytes, 64 hex characters, or else the SHA-256 of
      * the whole file.
      */
-    fun keyFileKey(keyFile: ByteArray): ByteArray =
-        requireNotNull(Credentials.from(keyFile.copyOf()).key).getBinary()
+    fun keyFileKey(keyFile: ByteArray): ByteArray {
+        val copy = keyFile.copyOf()
+        return try {
+            requireNotNull(Credentials.from(copy).key).getBinary()
+        } finally {
+            copy.fill(0)
+        }
+    }
 
     /** A new KeePassXC-style XML v2 key file (.keyx) holding 32 random bytes. */
     fun newKeyFile(random: java.security.SecureRandom = java.security.SecureRandom()): ByteArray {
