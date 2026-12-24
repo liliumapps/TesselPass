@@ -7,6 +7,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import com.liliumapps.tesselpass.KdbxTestSupport.at
 import com.liliumapps.tesselpass.KdbxTestSupport.newDatabase
+import com.liliumapps.tesselpass.autofill.AppLinks
+import com.liliumapps.tesselpass.credentials.Passkey
+import com.liliumapps.tesselpass.credentials.Passkeys
 import com.liliumapps.tesselpass.data.kdbx.VaultDocument
 import com.liliumapps.tesselpass.domain.CustomField
 import com.liliumapps.tesselpass.domain.Duplicates
@@ -94,6 +97,25 @@ class PasswordHygieneTest {
         assertTrue(merged.favorite)
         // Merging again changes nothing more.
         assertEquals(merged, Duplicates.merge(merged, listOf(other)))
+    }
+
+    @Test
+    fun mergingPreservesAppSignaturesAndDoesNotCorruptPasskeys() {
+        val sigA = "aa".repeat(32)
+        val sigB = "bb".repeat(32)
+        val keep = Passkeys.withPasskey(
+            AppLinks.withApp(login("GitHub", "octo", "https://github.com"), "com.app.a", sigA, now),
+            Passkey("github.com", "octo", "keep-cred-id", "user-a", "-----BEGIN PRIVATE KEY-----\nAAAA\n-----END PRIVATE KEY-----"),
+            now,
+        )
+        val other = AppLinks.withApp(login("GitHub", "octo", "https://github.com"), "com.app.b", sigB, now).copy(
+            customFields = AppLinks.withApp(login("GitHub", "octo", "https://github.com"), "com.app.b", sigB, now).customFields +
+                CustomField("KPEX_PASSKEY_GENERATED_USER_ID", "evil-override-id"),
+        )
+        val merged = Duplicates.merge(keep, listOf(other))
+        assertEquals(sigA, AppLinks.recordedSignature(merged, "com.app.a"))
+        assertEquals(sigB, AppLinks.recordedSignature(merged, "com.app.b"))
+        assertEquals("keep-cred-id", Passkeys.of(merged)?.credentialId)
     }
 
     @Test
