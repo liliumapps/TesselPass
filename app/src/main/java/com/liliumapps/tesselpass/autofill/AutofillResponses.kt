@@ -81,7 +81,14 @@ class AutofillResponses(private val context: Context) {
     private fun strengthFor(item: VaultItem, target: FillTarget, signature: String?): AutofillMatcher.Strength? {
         val domain = target.trustedDomain
         if (domain != null) {
-            return AutofillMatcher.bestStrength(item.allUrls, null, target.form.packageName, setOf(domain), trustedWebClient = true)
+            return AutofillMatcher.bestStrength(
+                item.allUrls,
+                null,
+                target.form.packageName,
+                setOf(domain),
+                trustedWebClient = true,
+                pageScheme = target.form.webScheme,
+            )
         }
         val pkg = target.form.packageName
         if (pkg !in AppLinks.appIds(item)) return null
@@ -105,7 +112,7 @@ class AutofillResponses(private val context: Context) {
             else -> item.fields["username"]?.takeIf { it.isNotBlank() } ?: item.subtitle.ifBlank { context.getString(R.string.type_login) }
         }
         val title = item.title.ifBlank { context.getString(R.string.autofill_untitled) }
-        val presentation = presentation(title, subtitle, if (item.type == ItemType.CARD) R.drawable.ic_autofill_key else R.drawable.ic_autofill_key)
+        val presentation = presentation(title, subtitle, R.drawable.ic_autofill_key)
         val inlinePresentation = inline.next { spec -> inlinePresentation(spec, title, subtitle, R.drawable.ic_autofill_key) }
         val builder = newDataset(presentation, inlinePresentation)
         if (viaCopy) {
@@ -164,7 +171,11 @@ class AutofillResponses(private val context: Context) {
     // ---- Values ----------------------------------------------------------------------
 
     private fun valuesFor(item: VaultItem, form: ParsedForm, fillOtp: Boolean, now: Long): List<Pair<AutofillId, String>> = buildList {
+        val activeDomain = form.webDomain
+        val activeScheme = form.webScheme
         form.fields.forEach { field ->
+            // Defense-in-depth: never fill a field belonging to a different origin than the active form.
+            if (field.webDomain != activeDomain || (activeDomain != null && field.webScheme != activeScheme)) return@forEach
             val value = when (field.kind) {
                 FieldKind.USERNAME -> item.fields["username"]
                 FieldKind.PASSWORD -> item.fields["password"]
@@ -270,18 +281,30 @@ class AutofillResponses(private val context: Context) {
     companion object {
         private const val REQUEST_ATTRIBUTION = 9_100
 
-        /** Logins already linked to the target's website or app (certificate checked), for saving. */
+        /** Logins already linked to the target's website or app (certificate checked), best match first. */
         fun linkedLogins(items: List<VaultItem>, target: FillTarget, signature: String?): List<VaultItem> =
-            items.filter { item ->
-                !item.deleted && item.type == ItemType.LOGIN && run {
+            items.asSequence()
+                .filter { !it.deleted && it.type == ItemType.LOGIN }
+                .mapNotNull { item ->
                     val domain = target.trustedDomain
-                    if (domain != null) {
-                        AutofillMatcher.bestStrength(item.allUrls, null, target.form.packageName, setOf(domain), trustedWebClient = true) != null
+                    val strength = if (domain != null) {
+                        AutofillMatcher.bestStrength(
+                            item.allUrls,
+                            null,
+                            target.form.packageName,
+                            setOf(domain),
+                            trustedWebClient = true,
+                            pageScheme = target.form.webScheme,
+                        )
                     } else {
-                        target.form.packageName in AppLinks.appIds(item) &&
+                        val matchesApp = target.form.packageName in AppLinks.appIds(item) &&
                             AppLinks.recordedSignature(item, target.form.packageName).let { it == null || it.equals(signature, ignoreCase = true) }
+                        if (matchesApp) AutofillMatcher.Strength.APP else null
                     }
+                    strength?.let { item to it }
                 }
-            }
+                .sortedWith(compareByDescending<Pair<VaultItem, AutofillMatcher.Strength>> { it.second }.thenByDescending { it.first.updatedAt })
+                .map { it.first }
+                .toList()
     }
 }
