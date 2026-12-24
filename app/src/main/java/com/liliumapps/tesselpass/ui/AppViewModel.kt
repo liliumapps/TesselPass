@@ -3,6 +3,8 @@ package com.liliumapps.tesselpass.ui
 import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
@@ -63,6 +65,21 @@ class AppViewModel @Inject constructor(
     private val setupStep = savedStateHandle.getStateFlow<String?>(KEY_SETUP_STEP, null)
     private val openFileUri = savedStateHandle.getStateFlow<Uri?>(KEY_OPEN_FILE_URI, null)
 
+    /** Scoped ViewModelStore for all post-unlock NavHost ViewModels; survives rotation, cleared on lock. */
+    private var unlockedStore: ViewModelStore? = null
+
+    fun unlockedViewModelStoreOwner(): ViewModelStoreOwner {
+        val store = unlockedStore ?: ViewModelStore().also { unlockedStore = it }
+        return object : ViewModelStoreOwner {
+            override val viewModelStore: ViewModelStore get() = store
+        }
+    }
+
+    fun clearUnlockedStore() {
+        unlockedStore?.clear()
+        unlockedStore = null
+    }
+
     val uiState: StateFlow<AppUiState> =
         combine(
             combine(settingsRepository.settings, crypto.unlocked, crypto.status, repository.loaded, addingVault) { settings, unlocked, status, loaded, adding ->
@@ -100,13 +117,15 @@ class AppViewModel @Inject constructor(
     )
 
     init {
-        // Leaving setup by unlocking a new vault ends "adding".
+        // Leaving setup by unlocking a new vault ends "adding"; locking clears all post-unlock ViewModels.
         viewModelScope.launch {
-            crypto.unlocked.collect {
-                if (it) {
+            crypto.unlocked.collect { unlocked ->
+                if (unlocked) {
                     savedStateHandle[KEY_ADDING_VAULT] = false
                     savedStateHandle[KEY_SETUP_STEP] = null
                     savedStateHandle[KEY_OPEN_FILE_URI] = null
+                } else {
+                    clearUnlockedStore()
                 }
             }
         }
@@ -234,5 +253,9 @@ class AppViewModel @Inject constructor(
             crypto.lock()
             appLockManager.eraseVault()
         }
+    }
+
+    override fun onCleared() {
+        clearUnlockedStore()
     }
 }

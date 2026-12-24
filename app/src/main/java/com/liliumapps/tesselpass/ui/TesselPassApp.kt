@@ -168,8 +168,15 @@ fun TesselPassApp(
                 } else {
                 AnimatedContent(
                     targetState = uiState.phase,
-                    // Under the loader, screens change at once; it does the moving.
-                    transitionSpec = { if (cover.visible) EnterTransition.None togetherWith ExitTransition.None else fadeIn() togetherWith fadeOut() },
+                    // Snap immediately when locking/recovering (no 220ms secret fade-out or lingering dialogs)
+                    // or while the unlock cover is visible.
+                    transitionSpec = {
+                        if (cover.visible || targetState == AppPhase.LOCKED || targetState == AppPhase.RECOVERY) {
+                            EnterTransition.None togetherWith ExitTransition.None
+                        } else {
+                            fadeIn() togetherWith fadeOut()
+                        }
+                    },
                     label = "phase",
                 ) { phase ->
                     when (phase) {
@@ -204,6 +211,7 @@ fun TesselPassApp(
                             onSettings = { preUnlockPage = LockedPage.SETTINGS },
                         )
                         AppPhase.UNLOCKED -> TesselPassNavHost(
+                            viewModelStoreOwner = remember(uiState.phase) { appViewModel.unlockedViewModelStoreOwner() },
                             onLockNow = {
                                 appViewModel.lockNow()
                                 // Optionally leave the app too; it opens on the unlock screen next time.

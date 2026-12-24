@@ -7,6 +7,9 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -27,19 +30,23 @@ import com.liliumapps.tesselpass.ui.screens.setup.HowItWorksScreen
 import com.liliumapps.tesselpass.ui.screens.templates.TemplatesScreen
 import com.liliumapps.tesselpass.ui.screens.trash.TrashScreen
 
-/** The navigation graph of an unlocked vault. */
+/** The navigation graph of an unlocked vault, scoped to [viewModelStoreOwner] so lock clears every ViewModel. */
 @Composable
-fun TesselPassNavHost(onLockNow: () -> Unit) {
-    val nav = rememberNavController()
-    val back: () -> Unit = { nav.popBackStack() }
-    NavHost(
-        navController = nav,
-        startDestination = Routes.HOME,
-        enterTransition = { slideInHorizontally(tween(260)) { it / 4 } + fadeIn(tween(260)) },
-        exitTransition = { fadeOut(tween(160)) },
-        popEnterTransition = { fadeIn(tween(200)) },
-        popExitTransition = { slideOutHorizontally(tween(260)) { it / 4 } + fadeOut(tween(200)) },
-    ) {
+fun TesselPassNavHost(
+    viewModelStoreOwner: ViewModelStoreOwner,
+    onLockNow: () -> Unit,
+) {
+    CompositionLocalProvider(LocalViewModelStoreOwner provides viewModelStoreOwner) {
+        val nav = rememberNavController()
+        val back: () -> Unit = { nav.popBackStack() }
+        NavHost(
+            navController = nav,
+            startDestination = Routes.HOME,
+            enterTransition = { slideInHorizontally(tween(260)) { it / 4 } + fadeIn(tween(260)) },
+            exitTransition = { fadeOut(tween(160)) },
+            popEnterTransition = { fadeIn(tween(200)) },
+            popExitTransition = { slideOutHorizontally(tween(260)) { it / 4 } + fadeOut(tween(200)) },
+        ) {
         composable(Routes.HOME) {
             HomeScreen(
                 onItem = { nav.navigate(Routes.itemDetail(it)) },
@@ -123,5 +130,6 @@ fun TesselPassNavHost(onLockNow: () -> Unit) {
         composable(Routes.CREDITS) { CreditsScreen(onBack = back) }
         composable(Routes.TEMPLATES) { TemplatesScreen(onBack = back) }
         composable(Routes.HOW_IT_WORKS) { HowItWorksScreen(onBack = back) }
+        }
     }
 }
