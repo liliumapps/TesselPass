@@ -58,16 +58,19 @@ data class BackupConfig(
     }.toString()
 
     internal companion object {
+        private fun JSONObject.optNonBlank(key: String): String? =
+            if (isNull(key)) null else optString(key).ifEmpty { null }
+
         fun fromJson(raw: String): BackupConfig = runCatching {
             val o = JSONObject(raw)
             val files = o.optJSONArray("files")
             BackupConfig(
-                folderUri = o.optString("folderUri").ifEmpty { null },
-                folderName = o.optString("folderName").ifEmpty { null },
+                folderUri = o.optNonBlank("folderUri"),
+                folderName = o.optNonBlank("folderName"),
                 keep = o.optInt("keep", BackupRules.DEFAULT_KEEP),
                 lastBackupAt = o.optLong("lastBackupAt", 0L).takeIf { it > 0 },
                 lastAttemptAt = o.optLong("lastAttemptAt", 0L).takeIf { it > 0 },
-                lastFailure = o.optString("lastFailure").let { name -> BackupFailure.entries.firstOrNull { it.name == name } },
+                lastFailure = o.optNonBlank("lastFailure")?.let { name -> BackupFailure.entries.firstOrNull { it.name == name } },
                 files = (0 until (files?.length() ?: 0)).map { files!!.getString(it) },
             )
         }.getOrDefault(BackupConfig())
@@ -97,6 +100,12 @@ class BackupStore @Inject constructor(
         context.backupStore.edit { prefs ->
             val current = prefs[key(vaultId)]?.let(BackupConfig::fromJson) ?: BackupConfig()
             prefs[key(vaultId)] = transform(current).toJson()
+        }
+    }
+
+    suspend fun remove(vaultId: String) {
+        context.backupStore.edit { prefs ->
+            prefs.remove(key(vaultId))
         }
     }
 }

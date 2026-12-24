@@ -98,7 +98,10 @@ class AutoBackup @Inject constructor(
         _busy.value = true
         val now = System.currentTimeMillis()
         try {
-            val profile = keyStore.readProfiles().firstOrNull { it.id == id } ?: return false
+            val allProfiles = keyStore.readProfiles()
+            val profile = allProfiles.firstOrNull { it.id == id } ?: return false
+            // Never rotate out any vault's live KDBX file sharing this folder.
+            val protect = allProfiles.mapNotNullTo(mutableSetOf()) { it.documentName }
             val files = BackupRules.backUp(
                 folder = SafBackupFolder(resolver, Uri.parse(folderUri)),
                 vaultName = profile.name,
@@ -107,7 +110,7 @@ class AutoBackup @Inject constructor(
                 keep = config.keep,
                 now = Instant.ofEpochMilli(now),
                 zone = ZoneId.systemDefault(),
-                protect = setOfNotNull(profile.documentName),
+                protect = protect,
             )
             store.update(id) { it.copy(files = files, lastBackupAt = now, lastAttemptAt = now, lastFailure = null) }
             true
@@ -127,20 +130,22 @@ class AutoBackup @Inject constructor(
 
     /** Back up the selected vault to [treeUri] from now on (an ACTION_OPEN_DOCUMENT_TREE result). */
     suspend fun setFolder(treeUri: Uri) = withContext(Dispatchers.IO) {
-        val id = keyStore.readActiveProfile()?.id ?: return@withContext
-        resolver.takePersistableUriPermission(treeUri, READ_WRITE)
-        val previous = store.read(id).folderUri
-        store.update(id) {
-            // A different folder starts a new rotation; copies in the old one are left alone.
-            val sameFolder = it.folderUri == treeUri.toString()
-            it.copy(
-                folderUri = treeUri.toString(),
-                folderName = folderName(treeUri),
-                files = if (sameFolder) it.files else emptyList(),
-                lastFailure = null,
-            )
+        running.withLock {
+            val id = keyStore.readActiveProfile()?.id ?: return@withLock
+            resolver.takePersistableUriPermission(treeUri, READ_WRITE)
+            val previous = store.read(id).folderUri
+            store.update(id) {
+                // A different folder starts a new rotation; copies in the old one are left alone.
+                val sameFolder = it.folderUri == treeUri.toString()
+                it.copy(
+                    folderUri = treeUri.toString(),
+                    folderName = folderName(treeUri),
+                    files = if (sameFolder) it.files else emptyList(),
+                    lastFailure = null,
+                )
+            }
+            previous?.takeIf { it != treeUri.toString() }?.let { releaseIfUnused(it) }
         }
-        previous?.takeIf { it != treeUri.toString() }?.let { releaseIfUnused(it) }
     }
 
     suspend fun setKeep(count: Int) {
@@ -150,16 +155,18 @@ class AutoBackup @Inject constructor(
 
     /** Stop backing up the selected vault. Backups already made stay in the folder. */
     suspend fun turnOff() = withContext(Dispatchers.IO) {
-        val id = keyStore.readActiveProfile()?.id ?: return@withContext
-        val previous = store.read(id).folderUri
-        store.update(id) { BackupConfig(keep = it.keep) }
-        previous?.let { releaseIfUnused(it) }
+        running.withLock {
+            val id = keyStore.readActiveProfile()?.id ?: return@withLock
+            val previous = store.read(id).folderUri
+            store.update(id) { BackupConfig(keep = it.keep) }
+            previous?.let { releaseIfUnused(it) }
+        }
     }
 
     /** Give up a folder grant unless a vault or another vault's backups still use it. */
     private suspend fun releaseIfUnused(uri: String) {
         val inUse = store.all.first().values.any { it.folderUri == uri } ||
-            keyStore.readProfiles().any { it.treeUri == uri || it.documentUri == uri }
+            keyStore.readProfiles().any { it.treeUri == uri || it.documentUri == uri || it.keyFileUri == uri }
         if (!inUse) runCatching { resolver.releasePersistableUriPermission(Uri.parse(uri), READ_WRITE) }
     }
 
