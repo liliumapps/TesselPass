@@ -81,6 +81,7 @@ import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.flow.drop
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.runtime.getValue
@@ -598,10 +599,15 @@ private fun PageList(
         )
 
         if (sections.size > 1) {
+            val activeSectionFromScroll by remember(sections, sectionOffsets) {
+                derivedStateOf {
+                    sectionOffsets.indexOfLast { it <= listState.firstVisibleItemIndex }.coerceAtLeast(0)
+                }
+            }
             GuidedSectionScrollbar(
                 sections = sections,
                 sectionOffsets = sectionOffsets,
-                firstVisibleItemIndex = listState.firstVisibleItemIndex,
+                activeSectionFromScroll = activeSectionFromScroll,
                 onJump = { targetIndex -> scope.launch { listState.scrollToItem(targetIndex) } },
                 modifier = Modifier
                     .align(Alignment.CenterEnd)
@@ -619,14 +625,13 @@ private fun PageList(
 private fun GuidedSectionScrollbar(
     sections: List<Section>,
     sectionOffsets: List<Int>,
-    firstVisibleItemIndex: Int,
+    activeSectionFromScroll: Int,
     onJump: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var railHeight by remember { mutableStateOf(1) }
     var scrubbingIndex by remember { mutableStateOf<Int?>(null) }
-    val activeSectionIndex = scrubbingIndex
-        ?: sectionOffsets.indexOfLast { it <= firstVisibleItemIndex }.coerceAtLeast(0)
+    val activeSectionIndex = scrubbingIndex ?: activeSectionFromScroll
 
     fun jumpForY(y: Float) {
         val fraction = (y / railHeight.coerceAtLeast(1)).coerceIn(0f, 1f)
