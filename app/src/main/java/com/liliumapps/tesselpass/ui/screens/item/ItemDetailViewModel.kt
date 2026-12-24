@@ -153,6 +153,7 @@ class ItemDetailViewModel @Inject constructor(
                     is VaultRepository.AttachResult.Added -> uiText(R.string.item_detail_attached, result.name)
                     is VaultRepository.AttachResult.TooLarge -> result.text
                     is VaultRepository.AttachResult.OverLimit -> null.also { limitReached = result.text }
+                    VaultRepository.AttachResult.ItemGone -> uiText(R.string.item_detail_gone)
                 }
             } catch (e: Exception) {
                 e.userMessage(uiText(R.string.item_detail_attach_failed))

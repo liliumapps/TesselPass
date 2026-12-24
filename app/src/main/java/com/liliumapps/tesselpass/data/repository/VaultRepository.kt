@@ -73,9 +73,11 @@ class VaultRepository @Inject constructor(
     init {
         // A save merged in changes made to a shared vault file elsewhere; show them.
         scope.launch {
-            crypto.externalMerges.collect { merged ->
+            crypto.externalMerges.collect {
                 mutex.withLock {
-                    if (crypto.isUnlocked && _loaded.value) runCatching { publish(crypto.currentDocument() ?: merged) }
+                    if (crypto.isUnlocked && _loaded.value) {
+                        crypto.currentDocument()?.let { current -> runCatching { publish(current) } }
+                    }
                 }
             }
         }
@@ -89,7 +91,7 @@ class VaultRepository @Inject constructor(
     private suspend fun publish(database: KeePassDatabase) {
         val projection = withContext(Dispatchers.Default) { VaultDocument.project(database) }
         synchronized(cacheLock) {
-            check(crypto.isUnlocked) { "Vault locked while loading" }
+            check(crypto.isUnlocked && crypto.currentDocument() === database) { "Vault locked or switched while loading" }
             _items.value = projection.items
             _folders.value = projection.folders
             _templates.value = projection.templates
@@ -98,9 +100,13 @@ class VaultRepository @Inject constructor(
         }
     }
 
-    private suspend fun mutate(transform: (KeePassDatabase) -> KeePassDatabase) = mutex.withLock {
+    private suspend fun mutateLocked(transform: (KeePassDatabase) -> KeePassDatabase) {
         val updated = crypto.update(transform)
         publish(updated)
+    }
+
+    private suspend fun mutate(transform: (KeePassDatabase) -> KeePassDatabase) = mutex.withLock {
+        mutateLocked(transform)
     }
 
     fun clear() {
@@ -132,9 +138,9 @@ class VaultRepository @Inject constructor(
     // Edits to existing entries push the previous version into the entry's KDBX history.
 
     /** Save an item; throws [OverLimitException] for a read-only folder or a tag past the limit. */
-    suspend fun upsert(item: VaultItem) {
+    suspend fun upsert(item: VaultItem) = mutex.withLock {
         enforce(limits().checkUpsert(getById(item.id), item))
-        mutate {
+        mutateLocked {
             VaultDocument.upsertItem(it, item, Instant.ofEpochMilli(item.updatedAt.takeIf { t -> t > 0 } ?: System.currentTimeMillis()))
         }
     }
@@ -157,9 +163,9 @@ class VaultRepository @Inject constructor(
         VaultDocument.emptyTrash(it, Instant.now())
     }
 
-    suspend fun toggleFavorite(id: String, now: Long) {
-        val item = getById(id) ?: return
-        mutate { VaultDocument.setFavorite(it, id, !item.favorite, Instant.ofEpochMilli(now)) }
+    suspend fun toggleFavorite(id: String, now: Long) = mutex.withLock {
+        val item = getById(id) ?: return@withLock
+        mutateLocked { VaultDocument.setFavorite(it, id, !item.favorite, Instant.ofEpochMilli(now)) }
     }
 
     // ---- Many items at once ---------------------------------------------------------
@@ -171,17 +177,17 @@ class VaultRepository @Inject constructor(
     }
 
     /** Move every item in [ids] to folder [folderId]; throws [OverLimitException] for a read-only folder. */
-    suspend fun moveToFolder(ids: Collection<String>, folderId: String?, now: Long) {
+    suspend fun moveToFolder(ids: Collection<String>, folderId: String?, now: Long) = mutex.withLock {
         val limits = limits()
         ids.forEach { id -> getById(id)?.let { enforce(limits.checkMove(folderId, it.folderId)) } }
-        mutate { db -> ids.fold(db) { acc, id -> VaultDocument.moveItem(acc, id, folderId, Instant.ofEpochMilli(now)) } }
+        mutateLocked { db -> ids.fold(db) { acc, id -> VaultDocument.moveItem(acc, id, folderId, Instant.ofEpochMilli(now)) } }
     }
 
     /**
      * Add [add] to and remove [remove] from the tags of every item in [ids], matching tags without
      * regard to case. Throws [OverLimitException] when a new tag is past the free limits.
      */
-    suspend fun changeTags(ids: Collection<String>, add: List<String>, remove: List<String>, now: Long) {
+    suspend fun changeTags(ids: Collection<String>, add: List<String>, remove: List<String>, now: Long) = mutex.withLock {
         val removeKeys = remove.map(VaultLimits::tagKey).toSet()
         val changed = ids.mapNotNull(::getById).mapNotNull { item ->
             val kept = item.tags.filter { VaultLimits.tagKey(it) !in removeKeys }
@@ -189,10 +195,10 @@ class VaultRepository @Inject constructor(
                 .distinctBy(VaultLimits::tagKey)
             if (tags == item.tags) null else item.copy(tags = tags, updatedAt = now)
         }
-        if (changed.isEmpty()) return
+        if (changed.isEmpty()) return@withLock
         val limits = limits()
         changed.forEach { after -> enforce(limits.checkTags(getById(after.id)?.tags.orEmpty(), after.tags)) }
-        mutate { db -> changed.fold(db) { acc, item -> VaultDocument.upsertItem(acc, item, Instant.ofEpochMilli(now)) } }
+        mutateLocked { db -> changed.fold(db) { acc, item -> VaultDocument.upsertItem(acc, item, Instant.ofEpochMilli(now)) } }
     }
 
     /** Move every item in [ids] to the trash (or delete them for good, without one: see [hasTrash]). */
@@ -205,16 +211,16 @@ class VaultRepository @Inject constructor(
      * one-time code, notes) is taken from [otherIds], newest first, and those go to the trash,
      * where their attachments and history stay. Returns false when [keepId] is gone.
      */
-    suspend fun mergeInto(keepId: String, otherIds: List<String>, now: Long): Boolean {
-        val keep = getById(keepId) ?: return false
+    suspend fun mergeInto(keepId: String, otherIds: List<String>, now: Long): Boolean = mutex.withLock {
+        val keep = getById(keepId) ?: return@withLock false
         val others = otherIds.filter { it != keepId }.mapNotNull(::getById).sortedByDescending { it.updatedAt }
         val merged = Duplicates.merge(keep, others).copy(updatedAt = now)
         enforce(limits().checkTags(keep.tags, merged.tags))
-        mutate { db ->
+        mutateLocked { db ->
             val withKept = if (merged.copy(updatedAt = keep.updatedAt) == keep) db else VaultDocument.upsertItem(db, merged, Instant.ofEpochMilli(now))
             others.fold(withKept) { acc, other -> VaultDocument.moveToTrash(acc, other.id, Instant.ofEpochMilli(now)) }
         }
-        return true
+        true
     }
 
     /** Remove old password [secret] from item [itemId]'s history; null clears all of it. */
@@ -236,6 +242,8 @@ class VaultRepository @Inject constructor(
         data class TooLarge(val text: UiText) : AttachResult
         /** Past the free limits but within Pro's; [text] says which, beside ProRequiredDialog. */
         data class OverLimit(val text: UiText) : AttachResult
+        /** The item was deleted before the attachment could be added. */
+        data object ItemGone : AttachResult
     }
 
     /**
@@ -243,12 +251,12 @@ class VaultRepository @Inject constructor(
      * vault is held in memory and re-encrypted on every save, so all attachments together are
      * also capped at [MAX_VAULT_ATTACHMENT_BYTES].
      */
-    suspend fun addAttachment(itemId: String, name: String, content: ByteArray): AttachResult {
-        val item = getById(itemId) ?: error("No such item")
+    suspend fun addAttachment(itemId: String, name: String, content: ByteArray): AttachResult = mutex.withLock {
+        val item = getById(itemId) ?: return@withLock AttachResult.ItemGone
         val size = content.size.toLong()
         limits().checkAttachment(item, size)?.let { block ->
             val proAllows = VaultLimits(Limits.Pro, emptyList(), emptyList()).checkAttachment(item, size) == null
-            return when {
+            return@withLock when {
                 proAllows -> AttachResult.OverLimit(block.text())
                 block is LimitBlock.ItemTooLarge -> AttachResult.TooLarge(uiText(R.string.limits_item_size_any, (Limits.Pro.attachmentBytesPerItem / MB).toInt()))
                 else -> AttachResult.TooLarge(uiText(R.string.vault_attachment_too_large, (Limits.Pro.attachmentBytes / MB).toInt()))
@@ -257,15 +265,15 @@ class VaultRepository @Inject constructor(
         val current = crypto.currentDocument() ?: error("Vault is locked")
         val total = withContext(Dispatchers.Default) { VaultDocument.attachmentBytes(current) }
         if (total + content.size > MAX_VAULT_ATTACHMENT_BYTES) {
-            return AttachResult.TooLarge(uiText(R.string.vault_attachments_total_too_large, MAX_VAULT_ATTACHMENT_BYTES / MB))
+            return@withLock AttachResult.TooLarge(uiText(R.string.vault_attachments_total_too_large, MAX_VAULT_ATTACHMENT_BYTES / MB))
         }
         var used = name
-        mutate { database ->
+        mutateLocked { database ->
             val (updated, unique) = VaultDocument.addAttachment(database, itemId, name, content, Instant.now())
             used = unique
             updated
         }
-        return AttachResult.Added(used)
+        AttachResult.Added(used)
     }
 
     suspend fun removeAttachment(itemId: String, name: String) = mutate {
@@ -290,13 +298,13 @@ class VaultRepository @Inject constructor(
      * Create or change a folder; throws [OverLimitException] for a new folder past the limit or
      * a change to a read-only one.
      */
-    suspend fun upsertFolder(folder: Folder) {
+    suspend fun upsertFolder(folder: Folder) = mutex.withLock {
         val existing = _folders.value.firstOrNull { it.id == folder.id }
         if (existing != folder) {
             val limits = limits()
             enforce(if (existing == null) limits.checkNewFolder() else limits.checkFolderChange(folder.id))
         }
-        mutate { VaultDocument.upsertFolder(it, folder, Instant.now()) }
+        mutateLocked { VaultDocument.upsertFolder(it, folder, Instant.now()) }
     }
 
     suspend fun deleteFolder(id: String) = mutate {
@@ -343,9 +351,10 @@ class VaultRepository @Inject constructor(
             } finally {
                 password.fill('\u0000')
             }
-            val fileKey = keyFile?.let(Kdbx::keyFileKey)
+            var fileKey: ByteArray? = null
             var result: ByteArray? = null
             try {
+                fileKey = keyFile?.let(Kdbx::keyFileKey)
                 if (yubiKey != null) {
                     val seed = try {
                         KdbxChallenge.seedOf(bytes).bytes
@@ -389,8 +398,12 @@ class VaultRepository @Inject constructor(
 
     /** The vault as a KDBX file protected by [password], and its key file with [keepKeyFile]. */
     suspend fun exportKdbx(password: CharArray, keepKeyFile: Boolean = false): ByteArray {
-        crypto.flush()
-        return crypto.exportCopy(password, keepKeyFile)
+        try {
+            crypto.flush()
+            return crypto.exportCopy(password, keepKeyFile)
+        } finally {
+            password.fill('\u0000')
+        }
     }
 
     private companion object {
