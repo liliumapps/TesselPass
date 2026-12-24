@@ -47,13 +47,13 @@ object FieldClassifier {
         val attrs = field.htmlAttributes.mapKeys { it.key.lowercase() }
         fromAutocomplete(attrs["autocomplete"])?.let { return it }
 
-        val words = listOfNotNull(field.idEntry, field.hint, field.contentDescription, attrs["name"], attrs["id"], attrs["placeholder"], attrs["aria-label"], attrs["label"])
-            .joinToString(" ")
-            .lowercase()
+        val rawParts = listOfNotNull(field.idEntry, field.hint, field.contentDescription, attrs["name"], attrs["id"], attrs["placeholder"], attrs["aria-label"], attrs["label"])
+        val words = rawParts.joinToString(" ").lowercase()
+        val tokens = tokenize(rawParts)
         if (SEARCH.any { it in words } || attrs["type"]?.lowercase() == "search") return null
 
         when (attrs["type"]?.lowercase()) {
-            "password" -> return if (NEW_PASSWORD.any { it in words }) FieldKind.NEW_PASSWORD else FieldKind.PASSWORD
+            "password" -> return if (matchesNewPassword(words, tokens)) FieldKind.NEW_PASSWORD else FieldKind.PASSWORD
             "email" -> return FieldKind.USERNAME
             "hidden", "submit", "button", "checkbox", "radio", "file", "image", "reset" -> return null
         }
@@ -63,7 +63,7 @@ object FieldClassifier {
         }
 
         if (isPasswordInput(field.inputType)) {
-            return if (NEW_PASSWORD.any { it in words }) FieldKind.NEW_PASSWORD else FieldKind.PASSWORD
+            return if (matchesNewPassword(words, tokens)) FieldKind.NEW_PASSWORD else FieldKind.PASSWORD
         }
         val variation = field.inputType and InputType.TYPE_MASK_VARIATION
         val textClass = field.inputType and InputType.TYPE_MASK_CLASS == InputType.TYPE_CLASS_TEXT
@@ -72,13 +72,27 @@ object FieldClassifier {
         }
 
         return when {
-            OTP.any { it in words } -> FieldKind.OTP
+            OTP.any { it in words } || OTP_TOKENS.any { it in tokens } -> FieldKind.OTP
             CARD_NUMBER.any { it in words } -> FieldKind.CARD_NUMBER
             CARD_CVC.any { it in words } -> FieldKind.CARD_CVC
             CARD_EXPIRY.any { it in words } -> FieldKind.CARD_EXPIRY
-            PASSWORD.any { it in words } -> if (NEW_PASSWORD.any { it in words }) FieldKind.NEW_PASSWORD else FieldKind.PASSWORD
-            USERNAME.any { it in words } -> FieldKind.USERNAME
+            PASSWORD.any { it in words } || PASSWORD_TOKENS.any { it in tokens } ->
+                if (matchesNewPassword(words, tokens)) FieldKind.NEW_PASSWORD else FieldKind.PASSWORD
+            USERNAME.any { it in words } || USERNAME_TOKENS.any { it in tokens } -> FieldKind.USERNAME
             else -> null
+        }
+    }
+
+    private fun matchesNewPassword(words: String, tokens: Set<String>): Boolean =
+        NEW_PASSWORD.any { it in words } || NEW_PASSWORD_TOKENS.any { it in tokens }
+
+    /** Split identifiers and labels on punctuation and camelCase boundaries for exact-word matching. */
+    private fun tokenize(parts: List<String>): Set<String> = buildSet {
+        for (part in parts) {
+            val splitCamel = part.replace(CAMEL_BOUNDARY, "$1 $2")
+            for (token in splitCamel.split(NON_WORD)) {
+                if (token.isNotEmpty()) add(token.lowercase())
+            }
         }
     }
 
@@ -151,18 +165,25 @@ object FieldClassifier {
         InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD,
     )
 
+    private val CAMEL_BOUNDARY = Regex("([a-z0-9])([A-Z])")
+    private val NON_WORD = Regex("[^\\p{L}\\p{N}]+")
+
     private val SEARCH = listOf("search", "query", "suche", "buscar", "recherche")
     private val PASSWORD = listOf(
-        "password", "passwd", "pwd", "pass", "passcode", "passwort", "kennwort", "contraseña", "contrasena",
+        "password", "passwd", "passcode", "passwort", "kennwort", "contraseña", "contrasena",
         "mot de passe", "motdepasse", "senha", "wachtwoord", "lösenord", "пароль", "パスワード", "密码", "密碼",
         "비밀번호", "पासवर्ड", "कूटशब्द", "şifre", "hasło", "haslo",
     )
-    private val NEW_PASSWORD = listOf("new", "confirm", "repeat", "retype", "neue", "nouveau", "nuevo", "novo")
+    private val PASSWORD_TOKENS = setOf("pass", "pwd")
+    private val NEW_PASSWORD = listOf("confirm", "repeat", "retype", "neue", "nouveau", "nuevo", "novo")
+    private val NEW_PASSWORD_TOKENS = setOf("new")
     private val USERNAME = listOf(
-        "user", "login", "email", "e-mail", "mail", "account", "identifier", "username", "benutzer",
+        "login", "email", "e-mail", "account", "identifier", "username", "benutzer",
         "usuario", "utilisateur", "nom d'utilisateur", "correo", "логин", "почта", "ユーザー", "用户名", "아이디", "उपयोगकर्ता",
     )
-    private val OTP = listOf("otp", "one-time", "onetime", "2fa", "totp", "verification code", "verificationcode", "auth code", "authcode", "security code")
+    private val USERNAME_TOKENS = setOf("user", "mail")
+    private val OTP = listOf("one-time", "onetime", "totp", "verification code", "verificationcode", "auth code", "authcode", "security code")
+    private val OTP_TOKENS = setOf("otp", "2fa")
     /** Exact web field names and ids used for one-time codes (from KeePassDX's list and common sites). */
     private val OTP_FIELD_NAMES = setOf(
         "2fa", "2fpin", "app_otp", "app_totp", "auth", "authcode", "challenge", "code", "idvpin", "mfa", "mfacode",
