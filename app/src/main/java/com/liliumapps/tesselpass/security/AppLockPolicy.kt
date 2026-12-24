@@ -41,8 +41,17 @@ object AppLockPolicy {
      *
      * With [startedElapsed] and [nowElapsed] (time since the phone started, which the device clock
      * doesn't move), the longer of the two is used, so moving the clock forward can't cut it short.
+     * When [rebooted] is true (the lockout started on a previous boot), [nowElapsed] since boot
+     * still bounds the cooldown so rebooting + advancing the wall clock cannot bypass it.
      */
-    fun remainingLockMs(failedAttempts: Int, lockoutStartedAt: Long, now: Long, startedElapsed: Long = 0L, nowElapsed: Long = 0L): Long {
+    fun remainingLockMs(
+        failedAttempts: Int,
+        lockoutStartedAt: Long,
+        now: Long,
+        startedElapsed: Long = 0L,
+        nowElapsed: Long = 0L,
+        rebooted: Boolean = false,
+    ): Long {
         val duration = lockoutDurationMs(failedAttempts)
         if (duration == 0L || lockoutStartedAt <= 0L) return 0L
         fun remaining(start: Long, at: Long): Long {
@@ -51,6 +60,9 @@ object AppLockPolicy {
             return (duration - elapsed).coerceAtLeast(0L)
         }
         val byClock = remaining(lockoutStartedAt, now)
+        if (rebooted && nowElapsed >= 0L) {
+            return maxOf(byClock, (duration - nowElapsed).coerceAtLeast(0L))
+        }
         if (startedElapsed <= 0L || nowElapsed < startedElapsed) return byClock
         return maxOf(byClock, remaining(startedElapsed, nowElapsed))
     }

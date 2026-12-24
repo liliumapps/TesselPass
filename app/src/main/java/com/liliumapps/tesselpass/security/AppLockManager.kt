@@ -26,7 +26,6 @@ class AppLockManager @Inject constructor(
     private val keyStore: VaultKeyStore,
     private val settingsRepository: SettingsRepository,
     private val repository: VaultRepository,
-    private val bioKeystore: BiometricKeystore,
 ) {
     /** Snapshot of everything the unlock UI needs to render lockout + wipe warnings. */
     data class Status(
@@ -34,9 +33,10 @@ class AppLockManager @Inject constructor(
         val lockoutStartedAt: Long,
         val eraseAfter: Int,
         val lockoutStartedElapsed: Long = 0L,
+        val rebooted: Boolean = false,
     ) {
         fun remainingLockMs(now: Long): Long =
-            AppLockPolicy.remainingLockMs(failedAttempts, lockoutStartedAt, now, lockoutStartedElapsed, SystemClock.elapsedRealtime())
+            AppLockPolicy.remainingLockMs(failedAttempts, lockoutStartedAt, now, lockoutStartedElapsed, SystemClock.elapsedRealtime(), rebooted)
 
         fun isLocked(now: Long): Boolean = remainingLockMs(now) > 0L
 
@@ -45,9 +45,12 @@ class AppLockManager @Inject constructor(
             get() = AppLockPolicy.attemptsUntilWipe(failedAttempts, eraseAfter)
     }
 
+    /** Returned by [beginAttempt] so [cancelAttempt] can undo only that attempt atomically. */
+    data class AttemptToken(val before: VaultKeyStore.LockState, val recordedAt: Long)
+
     val status: Flow<Status> =
         combine(keyStore.lockState, settingsRepository.settings) { lock, settings ->
-            Status(lock.failedAttempts, lock.lockoutStartedAt, settings.eraseAfterFailedAttempts, lock.lockoutStartedElapsed)
+            Status(lock.failedAttempts, lock.lockoutStartedAt, settings.eraseAfterFailedAttempts, lock.lockoutStartedElapsed, lock.rebooted)
         }
 
     /** Outcome of recording a wrong-password attempt. */
@@ -61,7 +64,7 @@ class AppLockManager @Inject constructor(
     suspend fun currentStatus(): Status {
         val lock = keyStore.readLockState()
         val eraseAfter = settingsRepository.settings.first().eraseAfterFailedAttempts
-        return Status(lock.failedAttempts, lock.lockoutStartedAt, eraseAfter, lock.lockoutStartedElapsed)
+        return Status(lock.failedAttempts, lock.lockoutStartedAt, eraseAfter, lock.lockoutStartedElapsed, lock.rebooted)
     }
 
     /** True if a cool-down is currently in effect. */
@@ -70,17 +73,17 @@ class AppLockManager @Inject constructor(
     /**
      * Count an unlock attempt before checking the password, so a guess can't go uncounted when
      * the check is cancelled or the app is killed before it ends. [recordSuccess] clears it, and
-     * [cancelAttempt] with the returned state undoes it when the password couldn't be checked.
+     * [cancelAttempt] with the returned token undoes it when the password couldn't be checked.
      */
-    suspend fun beginAttempt(now: Long): VaultKeyStore.LockState {
+    suspend fun beginAttempt(now: Long): AttemptToken {
         val before = keyStore.readLockState()
         keyStore.recordFailedAttempt(now)
-        return before
+        return AttemptToken(before, now)
     }
 
     /** The attempt never checked the password (a file or key error): don't count it. */
-    suspend fun cancelAttempt(before: VaultKeyStore.LockState) {
-        keyStore.restoreLockState(before)
+    suspend fun cancelAttempt(token: AttemptToken) {
+        keyStore.cancelFailedAttempt(token.before, token.recordedAt)
     }
 
     /**

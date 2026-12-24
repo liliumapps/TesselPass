@@ -76,19 +76,22 @@ data class VaultProfile(
     }
 
     internal companion object {
+        private fun JSONObject.optNonBlank(key: String): String? =
+            if (isNull(key)) null else optString(key).ifEmpty { null }
+
         fun fromJson(o: JSONObject) = VaultProfile(
             id = o.getString("id"),
-            name = o.optString("name", "Vault"),
-            documentUri = o.optString("documentUri").ifEmpty { null },
-            documentName = o.optString("documentName").ifEmpty { null },
-            treeUri = o.optString("treeUri").ifEmpty { null },
-            keyFileUri = o.optString("keyFileUri").ifEmpty { null },
-            keyFileName = o.optString("keyFileName").ifEmpty { null },
+            name = o.optNonBlank("name") ?: "Vault",
+            documentUri = o.optNonBlank("documentUri"),
+            documentName = o.optNonBlank("documentName"),
+            treeUri = o.optNonBlank("treeUri"),
+            keyFileUri = o.optNonBlank("keyFileUri"),
+            keyFileName = o.optNonBlank("keyFileName"),
             lastOpenedAt = o.optLong("lastOpenedAt"),
             // An older "yubiKeyAlways" is ignored (and dropped at the next write): fingerprint unlock of a
             // vault with a YubiKey is now always quick unlock (see QuickUnlockSession).
             yubiKeySlot = o.optInt("yubiKeySlot", 0).takeIf { it == 1 || it == 2 },
-            color = o.optString("color").ifEmpty { null },
+            color = o.optNonBlank("color"),
             favorite = o.optBoolean("favorite", false),
         )
     }
@@ -196,6 +199,8 @@ class VaultKeyStore @Inject constructor(
             prefs.remove(Keys.bioSeed(id))
             prefs.remove(Keys.failed(id))
             prefs.remove(Keys.lockout(id))
+            prefs.remove(Keys.lockoutElapsed(id))
+            prefs.remove(Keys.lockoutBoot(id))
             if (prefs[Keys.ACTIVE] == id) prefs.remove(Keys.ACTIVE)
         }
     }
@@ -261,19 +266,29 @@ class VaultKeyStore @Inject constructor(
     /**
      * Consecutive failed unlock attempts and when the current lockout began (0 = none): the
      * epoch-ms, and the [SystemClock.elapsedRealtime] if it began since the phone last started
-     * (0 otherwise), which moving the device clock can't change.
+     * (0 otherwise), which moving the device clock can't change. [rebooted] is true when the
+     * recorded lockout began on an earlier boot.
      */
-    data class LockState(val failedAttempts: Int, val lockoutStartedAt: Long, val lockoutStartedElapsed: Long = 0L)
+    data class LockState(
+        val failedAttempts: Int,
+        val lockoutStartedAt: Long,
+        val lockoutStartedElapsed: Long = 0L,
+        val rebooted: Boolean = false,
+    )
 
     private fun bootCount(): Int = Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, -1)
 
     val lockState: Flow<LockState> = store.data.map { prefs ->
         val id = prefs.activeId()
-        val sameBoot = id != null && prefs[Keys.lockoutBoot(id)]?.let { it != -1 && it == bootCount() } == true
+        val currentBoot = bootCount()
+        val savedBoot = id?.let { prefs[Keys.lockoutBoot(it)] }
+        val sameBoot = savedBoot != null && savedBoot != -1 && currentBoot != -1 && savedBoot == currentBoot
+        val rebooted = savedBoot != null && savedBoot != -1 && currentBoot != -1 && savedBoot != currentBoot
         LockState(
             failedAttempts = id?.let { prefs[Keys.failed(it)] } ?: 0,
             lockoutStartedAt = id?.let { prefs[Keys.lockout(it)] } ?: 0L,
             lockoutStartedElapsed = if (sameBoot) prefs[Keys.lockoutElapsed(id!!)] ?: 0L else 0L,
+            rebooted = rebooted,
         )
     }
 
@@ -295,18 +310,34 @@ class VaultKeyStore @Inject constructor(
         return result
     }
 
-    /** Put back [state] for the active vault (an attempt that couldn't check the password). */
-    suspend fun restoreLockState(state: LockState) {
+    /**
+     * Undo one failed attempt that turned out not to have checked the password (e.g. a damaged
+     * file error), without clobbering any newer concurrent failure recorded by another screen.
+     */
+    suspend fun cancelFailedAttempt(before: LockState, recordedAt: Long) {
         store.edit {
             val id = it.activeId() ?: return@edit
-            if (state.failedAttempts > 0) it[Keys.failed(id)] = state.failedAttempts else it.remove(Keys.failed(id))
-            if (state.lockoutStartedAt > 0L) it[Keys.lockout(id)] = state.lockoutStartedAt else it.remove(Keys.lockout(id))
-            if (state.lockoutStartedElapsed > 0L) {
-                it[Keys.lockoutElapsed(id)] = state.lockoutStartedElapsed
-                it[Keys.lockoutBoot(id)] = bootCount()
-            } else {
+            val current = it[Keys.failed(id)] ?: 0
+            if (current <= 0) return@edit
+            val next = (current - 1).coerceAtLeast(0)
+            if (next == 0) {
+                it.remove(Keys.failed(id))
+                it.remove(Keys.lockout(id))
                 it.remove(Keys.lockoutElapsed(id))
                 it.remove(Keys.lockoutBoot(id))
+                return@edit
+            }
+            it[Keys.failed(id)] = next
+            // Only roll back timestamps when no newer concurrent failure overwrote them.
+            if (it[Keys.lockout(id)] == recordedAt) {
+                if (before.lockoutStartedAt > 0L) it[Keys.lockout(id)] = before.lockoutStartedAt else it.remove(Keys.lockout(id))
+                if (before.lockoutStartedElapsed > 0L) {
+                    it[Keys.lockoutElapsed(id)] = before.lockoutStartedElapsed
+                    it[Keys.lockoutBoot(id)] = bootCount()
+                } else {
+                    it.remove(Keys.lockoutElapsed(id))
+                    if (!before.rebooted) it.remove(Keys.lockoutBoot(id))
+                }
             }
         }
     }

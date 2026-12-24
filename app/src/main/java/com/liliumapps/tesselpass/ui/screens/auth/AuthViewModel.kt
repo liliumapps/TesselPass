@@ -253,6 +253,7 @@ class AuthViewModel @Inject constructor(
      * left, the app goes back to setup.
      */
     fun removeVault(id: String) {
+        if (operating) return
         viewModelScope.launch {
             val back = crypto.activeVault.value?.id?.takeIf { it != id }
             crypto.selectVault(id)
@@ -323,9 +324,19 @@ class AuthViewModel @Inject constructor(
                 return@operate
             }
             _state.value = _state.value.copy(loading = true, step = uiText(R.string.unlock_step_checking), error = null)
-            val before = appLockManager.beginAttempt(now)
+            // Count the attempt right before the KDF runs, so cancelling a YubiKey prompt or
+            // hitting a key-file error never increments the lockout/self-destruct counter.
+            var attempt: AppLockManager.AttemptToken? = null
             val responder = crypto.activeVault.value?.yubiKeySlot?.let(yubiKey::responder)
-            when (val result = crypto.unlockWithPassword(password.toCharArray(), keyFile, responder, withoutKeyFile)) {
+            when (
+                val result = crypto.unlockWithPassword(
+                    password = password.toCharArray(),
+                    keyFile = keyFile,
+                    responder = responder,
+                    withoutKeyFile = withoutKeyFile,
+                    beforeKdf = { attempt = appLockManager.beginAttempt(now) },
+                )
+            ) {
                 VaultCrypto.UnlockResult.Success -> {
                     appLockManager.recordSuccess()
                     yubiKey.reset()
@@ -346,7 +357,7 @@ class AuthViewModel @Inject constructor(
                     )
                 }
                 is VaultCrypto.UnlockResult.Error -> {
-                    appLockManager.cancelAttempt(before)
+                    attempt?.let { appLockManager.cancelAttempt(it) }
                     _state.value = _state.value.copy(loading = false, error = result.text)
                 }
             }
