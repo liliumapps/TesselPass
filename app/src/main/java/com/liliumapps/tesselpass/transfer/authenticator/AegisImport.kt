@@ -15,6 +15,9 @@ import java.util.Base64
 object AegisImport {
 
     private const val PASSWORD_SLOT = 1
+    private const val MAX_PASSWORD_SLOTS = 8
+    private const val GCM_TAG_BYTES = 16
+    private const val MASTER_KEY_BYTES = 32
 
     fun read(json: String): OtpBackup {
         val root = try {
@@ -38,6 +41,7 @@ object AegisImport {
             .mapNotNull { slots.optJSONObject(it) }
             .filter { it.optInt("type", -1) == PASSWORD_SLOT }
         if (passwordSlots.isEmpty()) throw OtpFormatException("No password slot")
+        if (passwordSlots.size > MAX_PASSWORD_SLOTS) throw OtpFormatException("Too many password slots")
         // A hostile file could ask for gigabytes of scrypt memory; such slots are never tried.
         val usable = passwordSlots.filter { Scrypt.isAcceptable(it.optInt("n"), it.optInt("r"), it.optInt("p")) }
         if (usable.isEmpty()) throw OtpFormatException("Unsupported scrypt parameters")
@@ -46,18 +50,33 @@ object AegisImport {
         } catch (e: IllegalArgumentException) {
             throw OtpFormatException("Bad Base64", e)
         }
-        val nonce = OtpCrypto.hex(params.optString("nonce"))
-        val tag = OtpCrypto.hex(params.optString("tag"))
+        val nonce = OtpCrypto.hex(params.text("nonce"))
+        val tag = OtpCrypto.hex(params.text("tag"))
+        if (nonce.isEmpty() || tag.size != GCM_TAG_BYTES) throw OtpFormatException("Bad encryption parameters")
         return OtpBackup.Encrypted { password -> decrypt(usable, ciphertext, nonce, tag, password) }
     }
 
     private fun decrypt(slots: List<JSONObject>, ciphertext: ByteArray, nonce: ByteArray, tag: ByteArray, password: CharArray): OtpImportFile {
         val passwordBytes = OtpCrypto.utf8(password)
         try {
+            var triedValidSlot = false
             for (slot in slots) {
-                val masterKey = unwrap(slot, passwordBytes) ?: continue
+                if (Thread.currentThread().isInterrupted) throw OtpFormatException("Cancelled")
+                val masterKey = try {
+                    val unwrapped = unwrap(slot, passwordBytes)
+                    triedValidSlot = true
+                    unwrapped
+                } catch (_: OtpFormatException) {
+                    // One malformed slot must not prevent another valid slot from unlocking the backup.
+                    continue
+                } ?: continue
                 try {
-                    val plain = OtpCrypto.gcmDecrypt(masterKey, nonce, ciphertext + tag)
+                    val plain = try {
+                        OtpCrypto.gcmDecrypt(masterKey, nonce, ciphertext + tag)
+                    } catch (e: OtpWrongPasswordException) {
+                        // The password already unwrapped the master key, so a GCM failure here means the db is damaged.
+                        throw OtpFormatException("Corrupt vault content", e)
+                    }
                     try {
                         return entries(JSONObject(plain.toString(Charsets.UTF_8)))
                     } catch (e: JSONException) {
@@ -69,6 +88,7 @@ object AegisImport {
                     masterKey.fill(0)
                 }
             }
+            if (!triedValidSlot) throw OtpFormatException("Malformed password slot")
             throw OtpWrongPasswordException()
         } finally {
             passwordBytes.fill(0)
@@ -77,20 +97,27 @@ object AegisImport {
 
     /** The master key from [slot], or null when the password doesn't open it. */
     private fun unwrap(slot: JSONObject, password: ByteArray): ByteArray? {
-        val keyParams = slot.optJSONObject("key_params") ?: return null
+        val keyParams = slot.optJSONObject("key_params") ?: throw OtpFormatException("Missing key_params")
+        val salt = OtpCrypto.hex(slot.text("salt"))
+        val keyNonce = OtpCrypto.hex(keyParams.text("nonce"))
+        val wrappedKey = OtpCrypto.hex(slot.text("key"))
+        val keyTag = OtpCrypto.hex(keyParams.text("tag"))
+        if (salt.isEmpty() || keyNonce.isEmpty() || wrappedKey.size != MASTER_KEY_BYTES || keyTag.size != GCM_TAG_BYTES) {
+            throw OtpFormatException("Bad slot parameters")
+        }
         val derived = Scrypt.derive(
             password,
-            OtpCrypto.hex(slot.optString("salt")),
+            salt,
             slot.optInt("n"),
             slot.optInt("r"),
             slot.optInt("p"),
-            32,
+            MASTER_KEY_BYTES,
         )
         return try {
             OtpCrypto.gcmDecrypt(
                 derived,
-                OtpCrypto.hex(keyParams.optString("nonce")),
-                OtpCrypto.hex(slot.optString("key")) + OtpCrypto.hex(keyParams.optString("tag")),
+                keyNonce,
+                wrappedKey + keyTag,
             )
         } catch (e: OtpWrongPasswordException) {
             null

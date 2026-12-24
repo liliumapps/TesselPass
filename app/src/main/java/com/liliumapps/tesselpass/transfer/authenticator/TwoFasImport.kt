@@ -31,13 +31,17 @@ object TwoFasImport {
         } catch (e: IllegalArgumentException) {
             throw OtpFormatException("Bad Base64", e)
         }
+        if (iv.isEmpty() || data.size < 16) throw OtpFormatException("Bad encrypted services")
         return OtpBackup.Encrypted { password -> decrypt(data, salt, iv, password) }
     }
 
     private fun decrypt(data: ByteArray, salt: ByteArray, iv: ByteArray, password: CharArray): OtpImportFile {
         val passwordBytes = OtpCrypto.utf8(password)
-        val key = Pbkdf2.hmacSha256(passwordBytes, salt, ITERATIONS, 32)
-        passwordBytes.fill(0)
+        val key = try {
+            Pbkdf2.hmacSha256(passwordBytes, salt, ITERATIONS, 32)
+        } finally {
+            passwordBytes.fill(0)
+        }
         val plain = try {
             OtpCrypto.gcmDecrypt(key, iv, data)
         } finally {

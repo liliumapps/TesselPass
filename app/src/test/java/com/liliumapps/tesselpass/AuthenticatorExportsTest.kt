@@ -149,6 +149,33 @@ class AuthenticatorExportsTest {
     }
 
     @Test(expected = OtpFormatException::class)
+    fun aegisRefusesTooManyPasswordSlots() {
+        val dummy = JSONObject(JSONObject(aegisEncrypted("other")).getJSONObject("header").getJSONArray("slots").getJSONObject(1).toString())
+        AegisImport.read(aegisEncrypted("correct horse", extraSlots = List(8) { JSONObject(dummy.toString()) }))
+    }
+
+    @Test
+    fun aegisSkipsMalformedSlotAndOpensValidSlot() {
+        val malformed = JSONObject()
+            .put("type", 1)
+            .put("key", "not-valid-hex!")
+            .put("key_params", JSONObject().put("nonce", "00".repeat(12)).put("tag", "00".repeat(16)))
+            .put("n", 1024).put("r", 8).put("p", 1)
+            .put("salt", "00".repeat(32))
+        val file = open(AegisImport.read(aegisEncrypted("correct horse", extraSlots = listOf(malformed))), "correct horse")
+        assertEquals(5, file.tokens.size)
+    }
+
+    @Test(expected = OtpFormatException::class)
+    fun aegisCorruptDbAfterValidKeyIsFormatError() {
+        val json = JSONObject(aegisEncrypted("correct horse"))
+        // Flip the db ciphertext while leaving the password slot intact.
+        val corrupted = Base64.getDecoder().decode(json.getString("db")).also { it[0] = (it[0].toInt() xor 0xFF).toByte() }
+        json.put("db", Base64.getEncoder().encodeToString(corrupted))
+        open(AegisImport.read(json.toString()), "correct horse")
+    }
+
+    @Test(expected = OtpFormatException::class)
     fun aegisRejectsOtherJson() {
         AegisImport.read("""{"services": []}""")
     }

@@ -46,6 +46,7 @@ object GoogleMigration {
 
     /** MigrationPayload { repeated OtpParameters = 1; version = 2; batch_size = 3; batch_index = 4; batch_id = 5 }. */
     internal fun decode(payload: ByteArray): Batch {
+        if (payload.size > MAX_LINK_LENGTH) throw OtpFormatException("Payload too large")
         val reader = ProtoReader(payload, 0, payload.size)
         val tokens = mutableListOf<ImportedToken>()
         var unreadable = 0
@@ -83,47 +84,53 @@ object GoogleMigration {
         var algorithm = 0
         var digits = 0
         var type = 0
-        while (reader.hasMore()) {
-            val (field, wire) = reader.tag()
-            when {
-                field == 1 && wire == LENGTH -> secret = reader.bytes()
-                field == 2 && wire == LENGTH -> name = reader.bytes().toString(Charsets.UTF_8)
-                field == 3 && wire == LENGTH -> issuer = reader.bytes().toString(Charsets.UTF_8)
-                field == 4 && wire == VARINT -> algorithm = reader.varint().toInt()
-                field == 5 && wire == VARINT -> digits = reader.varint().toInt()
-                field == 6 && wire == VARINT -> type = reader.varint().toInt()
-                else -> reader.skip(wire)
+        try {
+            while (reader.hasMore()) {
+                val (field, wire) = reader.tag()
+                when {
+                    field == 1 && wire == LENGTH -> {
+                        secret.fill(0)
+                        secret = reader.bytes()
+                    }
+                    field == 2 && wire == LENGTH -> name = reader.bytes().toString(Charsets.UTF_8)
+                    field == 3 && wire == LENGTH -> issuer = reader.bytes().toString(Charsets.UTF_8)
+                    field == 4 && wire == VARINT -> algorithm = reader.varint().toInt()
+                    field == 5 && wire == VARINT -> digits = reader.varint().toInt()
+                    field == 6 && wire == VARINT -> type = reader.varint().toInt()
+                    else -> reader.skip(wire)
+                }
             }
-        }
-        if (secret.isEmpty()) return null
-        // The name is often "Issuer:account".
-        var account = name.trim()
-        if (account.contains(':')) {
-            val prefix = account.substringBefore(':').trim()
-            if (issuer.isBlank() || prefix.equals(issuer.trim(), ignoreCase = true)) {
-                if (issuer.isBlank()) issuer = prefix
-                account = account.substringAfter(':').trim()
+            if (secret.isEmpty()) return null
+            // The name is often "Issuer:account".
+            var account = name.trim()
+            if (account.contains(':')) {
+                val prefix = account.substringBefore(':').trim()
+                if (issuer.isBlank() || prefix.equals(issuer.trim(), ignoreCase = true)) {
+                    if (issuer.isBlank()) issuer = prefix
+                    account = account.substringAfter(':').trim()
+                }
             }
+            val algo = when (algorithm) {
+                0, 1 -> "SHA1"
+                2 -> "SHA256"
+                3 -> "SHA512"
+                else -> "MD5"
+            }
+            val kind = when (type) {
+                1 -> ImportedToken.Kind.HOTP
+                0, 2 -> ImportedToken.Kind.TOTP
+                else -> ImportedToken.Kind.UNSUPPORTED
+            }
+            val length = when (digits) {
+                0, 1 -> 6
+                2 -> 8
+                else -> -1
+            }
+            val base32 = Base32.encode(secret)
+            return ImportedToken(issuer = issuer.trim(), account = account, secretBase32 = base32, kind = kind, algorithm = algo, digits = length)
+        } finally {
+            secret.fill(0)
         }
-        val algo = when (algorithm) {
-            0, 1 -> "SHA1"
-            2 -> "SHA256"
-            3 -> "SHA512"
-            else -> "MD5"
-        }
-        val kind = when (type) {
-            1 -> ImportedToken.Kind.HOTP
-            0, 2 -> ImportedToken.Kind.TOTP
-            else -> ImportedToken.Kind.UNSUPPORTED
-        }
-        val length = when (digits) {
-            0, 1 -> 6
-            2 -> 8
-            else -> -1
-        }
-        val base32 = Base32.encode(secret)
-        secret.fill(0)
-        return ImportedToken(issuer = issuer.trim(), account = account, secretBase32 = base32, kind = kind, algorithm = algo, digits = length)
     }
 
     /** A bounded protobuf reader over `bytes[start, end)`. */
