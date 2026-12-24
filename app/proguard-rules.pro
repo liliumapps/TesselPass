@@ -21,13 +21,16 @@
 #-renamesourcefileattribute SourceFile
 # kotpass: Tessel Pass builds Credentials from stored key hashes through the private
 # constructor (see Kdbx.credentials), so keep it under its original signature.
--keepclassmembers class app.keemobile.kotpass.database.Credentials {
+-keep class app.keemobile.kotpass.database.Credentials {
     private <init>(app.keemobile.kotpass.cryptography.EncryptedValue, app.keemobile.kotpass.cryptography.EncryptedValue);
 }
 
 # kotpass: a vault protected by a YubiKey keeps its KDF seed between saves, so Tessel Pass calls
 # kotpass's private encodeAsBinary (encode without regenerating seeds) by reflection; see
-# KotpassInternals.encodeAsIs. Keep it under its original name and signature.
--keepclassmembers class app.keemobile.kotpass.database.EncoderKt {
+# KotpassInternals.encodeAsIs. Keep the file facade, method, and parameter types under their
+# original names and signatures under R8 Full Mode.
+-keep class app.keemobile.kotpass.xml.XmlContentParser
+-keep class app.keemobile.kotpass.cryptography.format.KdfProvider
+-keep class app.keemobile.kotpass.database.EncoderKt {
     private static app.keemobile.kotpass.database.KeePassDatabase encodeAsBinary(app.keemobile.kotpass.database.KeePassDatabase, java.io.OutputStream, app.keemobile.kotpass.xml.XmlContentParser, java.util.List, app.keemobile.kotpass.cryptography.format.KdfProvider);
 }
