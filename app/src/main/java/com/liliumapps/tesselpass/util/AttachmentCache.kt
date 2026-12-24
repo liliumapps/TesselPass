@@ -5,10 +5,15 @@ import android.net.Uri
 import android.webkit.MimeTypeMap
 import androidx.core.content.FileProvider
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -22,17 +27,34 @@ class AttachmentCache @Inject constructor(
     @ApplicationContext private val context: Context,
 ) {
     private val root get() = File(context.cacheDir, DIRECTORY)
+    private val ioLock = Any()
+    private val clearEpoch = AtomicLong(0L)
+    private val cleanupScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     /** Write [content] under its own name in a fresh directory and return a shareable URI. */
     suspend fun share(name: String, content: ByteArray): Uri = withContext(Dispatchers.IO) {
-        val dir = File(root, UUID.randomUUID().toString()).apply { mkdirs() }
-        val file = File(dir, safeName(name))
-        file.writeBytes(content)
+        val startedEpoch = clearEpoch.get()
+        val file = synchronized(ioLock) {
+            if (clearEpoch.get() != startedEpoch) throw CancellationException("Attachment cache cleared")
+            val dir = File(root, UUID.randomUUID().toString()).apply { mkdirs() }
+            val target = File(dir, safeName(name))
+            target.writeBytes(content)
+            target
+        }
         FileProvider.getUriForFile(context, "${context.packageName}.attachments", file)
     }
 
+    /**
+     * Invalidate any in-flight [share] and delete cached attachment files off the calling thread,
+     * so locking the vault never stalls the main thread and never races a concurrent export write.
+     */
     fun clear() {
-        root.deleteRecursively()
+        clearEpoch.incrementAndGet()
+        cleanupScope.launch {
+            synchronized(ioLock) {
+                root.deleteRecursively()
+            }
+        }
     }
 
     companion object {
