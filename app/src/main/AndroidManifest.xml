@@ -21,6 +21,10 @@
     <queries>
         <!-- Offline Pro unlocker app (no internet permission in either app). -->
         <package android:name="com.liliumapps.tesselpass.pro" />
+        <!-- Native apps so autofill and Credential Manager can pin signing certificates and show labels/icons. -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+        </intent>
         <intent>
             <action android:name="android.intent.action.VIEW" />
             <category android:name="android.intent.category.BROWSABLE" />
