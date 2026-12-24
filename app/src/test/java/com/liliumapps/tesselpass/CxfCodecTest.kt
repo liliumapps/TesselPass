@@ -110,16 +110,58 @@ class CxfCodecTest {
             {"version":{"major":1,"minor":0},"exporterRpId":"other.example","exporterDisplayName":"Other","timestamp":1,
              "accounts":[{"id":"AA","username":"","email":"","collections":[],"items":[
                {"id":"AQIDBAUGBwgJCgsMDQ4PEA","title":"Site","credentials":[
-                 {"type":"passkey","credentialId":"Y3JlZA","rpId":"site.example","username":"alice","userDisplayName":"Alice","userHandle":"dXNlcg","key":"MIIB"},
+                 {"type":"passkey","credentialId":"Y3JlZA","rpId":"site.example","userName":"alice","userDisplayName":"Alice","userHandle":"dXNlcg","key":"MIIB"},
                  {"type":"drivers-license","number":{"fieldType":"string","value":"X"}}
                ]}
              ]}]}
         """.trimIndent()
         val item = CxfCodec.import(json, nowMillis = 1).items.single()
         assertEquals("site.example", item.customFields.first { it.label == "KPEX_PASSKEY_RELYING_PARTY" }.value)
+        assertEquals("alice", item.customFields.first { it.label == "KPEX_PASSKEY_USERNAME" }.value)
         assertTrue(item.customFields.first { it.label == "KPEX_PASSKEY_PRIVATE_KEY_PEM" }.value.startsWith("-----BEGIN PRIVATE KEY-----"))
         assertTrue(item.customFields.first { it.label == "KPEX_PASSKEY_CREDENTIAL_ID" }.secret)
         assertEquals("alice", item.fields["username"])
+        assertTrue("Passkey" in item.tags)
+    }
+
+    @Test
+    fun invalidPasskeysAndNullJsonFieldsAreHandledSafely() {
+        val json = """
+            {"version":{"major":1,"minor":0},"exporterRpId":"x","exporterDisplayName":"X","timestamp":1,
+             "accounts":[{"id":"AA","username":"","email":"","collections":[
+               {"id":"C1","title":null,"items":[{"item":""},{"item":"AQIDBAUGBwgJCgsMDQ4PEA"}]}
+             ],"items":[
+               {"id":"AQIDBAUGBwgJCgsMDQ4PEA","title":null,"credentials":[
+                 {"type":"passkey","credentialId":"","rpId":"site.example","userName":"alice","key":"MIIB"},
+                 {"type":"basic-auth","username":{"fieldType":"string","value":"bob"},"password":{"fieldType":"concealed-string","value":"pw"}}
+               ]},
+               {"id":"BA","title":"Card","credentials":[
+                 {"type":"credit-card","number":{"fieldType":"concealed-string","value":"4111 1111 1111 1111"}},
+                 {"type":"basic-auth","username":{"fieldType":"string","value":"carduser"},"password":{"fieldType":"concealed-string","value":"cardpw"}}
+               ]}
+             ]}]}
+        """.trimIndent()
+        val result = CxfCodec.import(json, nowMillis = 1)
+        assertEquals(2, result.items.size)
+        val bob = result.items[0]
+        assertEquals("bob", bob.title)
+        assertTrue(bob.customFields.none { it.label.startsWith("KPEX_PASSKEY") })
+        val cardItem = result.items[1]
+        assertEquals("4111 1111 1111 1111", cardItem.fields["number"])
+        assertTrue(cardItem.customFields.any { it.label == "Username" && it.value == "carduser" })
+        assertTrue(cardItem.customFields.any { it.label == "Password" && it.value == "cardpw" && it.secret })
+    }
+
+    @Test
+    fun exportStripsAppLinkAndLegacyPasskeyFieldsAndSkipsSteamTotp() {
+        val item = login.copy(
+            totpSteam = true,
+            customFields = login.customFields + CustomField("KPXC_PASSKEY_USERNAME", "alice"),
+        )
+        val plan = CxfCodec.export(listOf(item), emptyList(), "v1", "Personal", CxfCodec.SUPPORTED_TYPES, 1)
+        assertFalse("KPXC_PASSKEY_USERNAME" in plan.json)
+        assertFalse("AndroidApp Signature" in plan.json)
+        assertFalse("\"type\":\"totp\"" in plan.json)
     }
 
     @Test

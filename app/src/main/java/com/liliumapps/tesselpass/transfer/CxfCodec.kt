@@ -3,14 +3,17 @@ package com.liliumapps.tesselpass.transfer
 import org.json.JSONArray
 import org.json.JSONObject
 import com.liliumapps.tesselpass.autofill.AppLinks
+import com.liliumapps.tesselpass.credentials.Passkeys
 import com.liliumapps.tesselpass.domain.CustomField
 import com.liliumapps.tesselpass.domain.Folder
 import com.liliumapps.tesselpass.domain.ItemType
 import com.liliumapps.tesselpass.domain.VaultItem
 import java.nio.ByteBuffer
 import java.security.KeyFactory
+import java.security.interfaces.ECPrivateKey
 import java.security.spec.PKCS8EncodedKeySpec
 import java.util.Base64
+import java.util.Locale
 import java.util.UUID
 
 /**
@@ -63,11 +66,15 @@ object CxfCodec {
                     .apply { if (item.tags.isNotEmpty()) put("tags", JSONArray(item.tags)) },
             )
         }
+        val byFolder = items.filter { !it.deleted && it.id in exportedIds }.groupBy { it.folderId }
         val collections = JSONArray()
         folders.forEach { folder ->
-            val linked = JSONArray()
-            items.filter { it.folderId == folder.id && it.id in exportedIds }.forEach { linked.put(JSONObject().put("item", itemId(it.id))) }
-            if (linked.length() > 0) collections.put(JSONObject().put("id", itemId(folder.id)).put("title", folder.name).put("items", linked))
+            val folderItems = byFolder[folder.id].orEmpty()
+            if (folderItems.isNotEmpty()) {
+                val linked = JSONArray()
+                folderItems.forEach { linked.put(JSONObject().put("item", itemId(it.id))) }
+                collections.put(JSONObject().put("id", itemId(folder.id)).put("title", folder.name).put("items", linked))
+            }
         }
         val account = JSONObject()
             .put("id", b64(sha256(vaultId.toByteArray()).copyOf(16)))
@@ -100,7 +107,7 @@ object CxfCodec {
             else -> {}
         }
         if (item.type != ItemType.WIFI && BASIC_AUTH in types && (!f["username"].isNullOrEmpty() || !f["password"].isNullOrEmpty())) return true
-        if (TOTP in types && !item.totpSecret.isNullOrBlank()) return true
+        if (TOTP in types && !item.totpSecret.isNullOrBlank() && !item.totpSteam) return true
         if (SSH_KEY in types && item.type == ItemType.SERVER && sshKey(f["privateKey"]) != null) return true
         if (NOTE in types && item.notes.isNotBlank()) return true
         if (CUSTOM_FIELDS in types) {
@@ -113,7 +120,7 @@ object CxfCodec {
             }
             if (hasSchemaExtra) return true
             val hasCustomExtra = item.customFields.any {
-                it.value.isNotBlank() && !VaultItem.EXTRA_URL_FIELD.matches(it.label) && it.label != AppLinks.SIGNATURE_FIELD && !it.label.startsWith(PASSKEY_PREFIX)
+                it.value.isNotBlank() && !VaultItem.EXTRA_URL_FIELD.matches(it.label) && !AppLinks.isAppLinkField(it.label) && !Passkeys.isPasskeyField(it.label)
             }
             if (hasCustomExtra) return true
         }
@@ -160,13 +167,14 @@ object CxfCodec {
             used += setOf("username", "password")
         }
         val secret = item.totpSecret
-        if (want(TOTP) && !secret.isNullOrBlank()) {
+        // CXF 1.0 TOTP has no Steam Guard flag; exporting Steam as 5-digit decimal TOTP would produce wrong codes.
+        if (want(TOTP) && !secret.isNullOrBlank() && !item.totpSteam) {
             out.put(
                 JSONObject().put("type", TOTP)
-                    .put("secret", secret.uppercase().filterNot(Char::isWhitespace))
+                    .put("secret", secret.uppercase(Locale.ROOT).filterNot(Char::isWhitespace))
                     .put("period", item.totpPeriod)
                     .put("digits", item.totpDigits)
-                    .put("algorithm", item.totpAlgorithm.lowercase())
+                    .put("algorithm", item.totpAlgorithm.lowercase(Locale.ROOT))
                     .apply { f["username"]?.takeIf { it.isNotBlank() }?.let { put("username", it) } }
                     .put("issuer", item.title),
             )
@@ -186,7 +194,7 @@ object CxfCodec {
                 f[spec.key]?.takeIf { it.isNotBlank() }?.let { extra.put(field(if (spec.isSecret) "concealed-string" else "string", it, spec.label)) }
             }
             item.customFields
-                .filter { it.value.isNotBlank() && !VaultItem.EXTRA_URL_FIELD.matches(it.label) && it.label != AppLinks.SIGNATURE_FIELD && !it.label.startsWith(PASSKEY_PREFIX) }
+                .filter { it.value.isNotBlank() && !VaultItem.EXTRA_URL_FIELD.matches(it.label) && !AppLinks.isAppLinkField(it.label) && !Passkeys.isPasskeyField(it.label) }
                 .forEach { extra.put(field(if (it.secret) "concealed-string" else "string", it.value, it.label)) }
             if (extra.length() > 0) out.put(JSONObject().put("type", CUSTOM_FIELDS).put("fields", extra))
         }
@@ -216,36 +224,48 @@ object CxfCodec {
      * item, since which copy is newer can't be trusted to decide what the person wants kept.
      */
     fun import(json: String, nowMillis: Long): ImportResult {
+        if (json.length > MAX_IMPORT_BYTES) throw IllegalArgumentException("CXF export too large")
         val root = JSONObject(json)
         val items = mutableListOf<VaultItem>()
         val folders = mutableListOf<Folder>()
         var skipped = 0
+        var processed = 0
         val ids = mutableSetOf<String>()
         val accounts = root.optJSONArray("accounts") ?: JSONArray()
         for (a in 0 until accounts.length()) {
-            val account = accounts.getJSONObject(a)
+            val account = accounts.optJSONObject(a) ?: continue
             // Collections become folders; remember which folder each item belongs to.
             val folderOf = mutableMapOf<String, String>()
             account.optJSONArray("collections")?.let { collections ->
                 for (c in 0 until collections.length()) {
-                    val collection = collections.getJSONObject(c)
-                    val folder = Folder(name = collection.optString("title").ifBlank { "Imported" }, sortOrder = folders.size)
+                    val collection = collections.optJSONObject(c) ?: continue
+                    val folder = Folder(name = collection.optText("title").ifBlank { "Imported" }, sortOrder = folders.size)
                     folders += folder
                     collection.optJSONArray("items")?.let { linked ->
-                        for (l in 0 until linked.length()) folderOf[linked.getJSONObject(l).optString("item")] = folder.id
+                        for (l in 0 until linked.length()) {
+                            val itemRef = linked.optJSONObject(l)?.optText("item")?.takeIf { it.isNotEmpty() } ?: continue
+                            folderOf[itemRef] = folder.id
+                        }
                     }
                 }
             }
             val accountItems = account.optJSONArray("items") ?: JSONArray()
             for (i in 0 until accountItems.length()) {
-                val raw = accountItems.getJSONObject(i)
-                val item = runCatching { itemFrom(raw, folderOf[raw.optString("id")], nowMillis) }.getOrNull()
+                if (++processed > MAX_IMPORT_ITEMS) throw IllegalArgumentException("Too many items in CXF export")
+                val raw = accountItems.optJSONObject(i)
+                if (raw == null) {
+                    skipped++
+                    continue
+                }
+                val rawId = raw.optText("id").takeIf { it.isNotEmpty() }
+                val item = runCatching { itemFrom(raw, rawId?.let(folderOf::get), nowMillis) }.getOrNull()
                     // An id seen earlier in the batch gets a fresh one, so neither item overwrites the other.
                     ?.let { if (ids.add(it.id)) it else it.copy(id = UUID.randomUUID().toString().also(ids::add)) }
                 if (item == null) skipped++ else items += item
             }
         }
-        return ImportResult(items, folders.filter { f -> items.any { it.folderId == f.id } }, skipped)
+        val usedFolderIds = items.mapNotNullTo(mutableSetOf()) { it.folderId }
+        return ImportResult(items, folders.filter { it.id in usedFolderIds }, skipped)
     }
 
     private fun itemFrom(raw: JSONObject, folderId: String?, now: Long): VaultItem? {
@@ -255,16 +275,17 @@ object CxfCodec {
         var notes = ""
         var type: ItemType? = null
         var totp: JSONObject? = null
+        var hasPasskey = false
         for (c in 0 until credentials.length()) {
-            val cred = credentials.getJSONObject(c)
-            when (cred.optString("type")) {
+            val cred = credentials.optJSONObject(c) ?: continue
+            when (cred.optText("type")) {
                 BASIC_AUTH -> {
                     if (type == null) type = ItemType.LOGIN
                     cred.value("username")?.let { fields["username"] = it }
                     cred.value("password")?.let { fields["password"] = it }
                 }
                 TOTP -> {
-                    val algorithm = cred.optString("algorithm", "sha1").lowercase()
+                    val algorithm = (cred.optStringOrNull("algorithm") ?: "sha1").lowercase(Locale.ROOT)
                     // Unknown algorithms must be ignored (CXF 1.0).
                     if (algorithm in setOf("sha1", "sha256", "sha512")) totp = cred
                     if (type == null) type = ItemType.LOGIN
@@ -281,7 +302,10 @@ object CxfCodec {
                 }
                 CREDIT_CARD -> {
                     type = ItemType.CARD
-                    cred.value("number")?.let { fields["number"] = it.chunked(4).joinToString(" ") }
+                    cred.value("number")?.let { rawNum ->
+                        val compact = rawNum.filter { !it.isWhitespace() && it != '-' }
+                        fields["number"] = compact.chunked(4).joinToString(" ")
+                    }
                     cred.value("fullName")?.let { fields["cardholder"] = it }
                     cred.value("cardType")?.let { fields["brand"] = it }
                     cred.value("verificationNumber")?.let { fields["cvv"] = it }
@@ -290,28 +314,34 @@ object CxfCodec {
                 }
                 SSH_KEY -> {
                     type = ItemType.SERVER
-                    val der = unb64(cred.optString("privateKey")) ?: continue
+                    val der = unb64(cred.optText("privateKey")) ?: continue
                     fields["privateKey"] = pem("PRIVATE KEY", der)
-                    cred.optString("keyType").takeIf { it.isNotBlank() }?.let { custom += CustomField("SSH key type", it) }
+                    cred.optText("keyType").takeIf { it.isNotBlank() }?.let { custom += CustomField("SSH key type", it) }
                 }
                 PASSKEY -> {
+                    val key = unb64(cred.optText("key")) ?: continue
+                    val credId = cred.optText("credentialId").trim().trimEnd('=')
+                    val rpId = cred.optText("rpId").trim()
+                    if (credId.isEmpty() || rpId.isEmpty()) continue
                     if (type == null) type = ItemType.LOGIN
-                    val key = unb64(cred.optString("key")) ?: continue
+                    // FIDO CXF 1.0 uses camelCase "userName"; accept lowercase "username" for compatibility.
+                    val userName = cred.optStringOrNull("userName") ?: cred.optText("username")
                     // KeePassXC's passkey attributes (it signs in with these on a computer).
-                    custom += CustomField("KPEX_PASSKEY_USERNAME", cred.optString("username"))
-                    custom += CustomField("KPEX_PASSKEY_CREDENTIAL_ID", cred.optString("credentialId").trimEnd('='), secret = true)
-                    custom += CustomField("KPEX_PASSKEY_PRIVATE_KEY_PEM", pem("PRIVATE KEY", key), secret = true)
-                    custom += CustomField("KPEX_PASSKEY_RELYING_PARTY", cred.optString("rpId"))
-                    custom += CustomField("KPEX_PASSKEY_USER_HANDLE", cred.optString("userHandle").trimEnd('='), secret = true)
-                    custom += CustomField("KPEX_PASSKEY_FLAG_BE", "1")
-                    custom += CustomField("KPEX_PASSKEY_FLAG_BS", "1")
-                    if (fields["username"].isNullOrEmpty()) cred.optString("username").takeIf { it.isNotBlank() }?.let { fields["username"] = it }
+                    custom += CustomField(Passkeys.USERNAME, userName)
+                    custom += CustomField(Passkeys.CREDENTIAL_ID, credId, secret = true)
+                    custom += CustomField(Passkeys.PRIVATE_KEY_PEM, pem("PRIVATE KEY", key), secret = true)
+                    custom += CustomField(Passkeys.RELYING_PARTY, rpId)
+                    custom += CustomField(Passkeys.USER_HANDLE, cred.optText("userHandle").trim().trimEnd('='), secret = true)
+                    custom += CustomField(Passkeys.FLAG_BE, "1")
+                    custom += CustomField(Passkeys.FLAG_BS, "1")
+                    hasPasskey = true
+                    if (fields["username"].isNullOrEmpty() && userName.isNotBlank()) fields["username"] = userName
                 }
                 CUSTOM_FIELDS -> cred.optJSONArray("fields")?.let { list ->
                     for (k in 0 until list.length()) {
-                        val field = list.getJSONObject(k)
-                        val value = field.optString("value").takeIf { it.isNotBlank() } ?: continue
-                        custom += CustomField(field.optString("label").ifBlank { "Field" }, value, secret = field.optString("fieldType") == "concealed-string")
+                        val field = list.optJSONObject(k) ?: continue
+                        val value = field.optText("value").takeIf { it.isNotBlank() } ?: continue
+                        custom += CustomField(field.optText("label").ifBlank { "Field" }, value, secret = field.optText("fieldType") == "concealed-string")
                     }
                 }
                 else -> {} // Types Tessel Pass has no place for (addresses, documents, files…).
@@ -319,36 +349,55 @@ object CxfCodec {
         }
         val itemType = type ?: if (custom.isNotEmpty()) ItemType.NOTE else return null
 
+        // Preserve any multi-credential fields that aren't in itemType.schema so KdbxMapper doesn't drop them.
+        val schemaKeys = itemType.schema.map { it.key }.toSet()
+        val schemaFields = linkedMapOf<String, String>()
+        for ((key, value) in fields) {
+            if (key in schemaKeys) {
+                schemaFields[key] = value
+            } else if (value.isNotEmpty()) {
+                val label = key.replaceFirstChar { it.uppercase(Locale.ROOT) }
+                custom += CustomField(label, value, secret = key in SECRET_FIELD_KEYS)
+            }
+        }
+
         // Websites and apps the login belongs to.
         val scope = raw.optJSONObject("scope")
-        val urls = scope?.optJSONArray("urls")?.let { a -> (0 until a.length()).map { a.getString(it) } }.orEmpty().filter { it.isNotBlank() }
-        if (itemType == ItemType.LOGIN) urls.firstOrNull()?.let { fields["url"] = it }
+        val urls = scope?.optJSONArray("urls")?.let { a -> (0 until a.length()).mapNotNull { a.optText(it) } }.orEmpty().filter { it.isNotBlank() }
+        if (itemType == ItemType.LOGIN) urls.firstOrNull()?.let { schemaFields["url"] = it }
         urls.drop(if (itemType == ItemType.LOGIN) 1 else 0).forEachIndexed { index, url -> custom += CustomField("KP2A_URL_${index + 1}", url) }
 
+        val rawTags = raw.optJSONArray("tags")?.let { a -> (0 until a.length()).mapNotNull { a.optText(it) } }.orEmpty().filter { it.isNotBlank() }
+        val tags = if (hasPasskey && rawTags.none { it.equals(Passkeys.TAG, ignoreCase = true) }) {
+            rawTags + Passkeys.TAG
+        } else {
+            rawTags
+        }
+
         var item = VaultItem(
-            id = uuidFrom(raw.optString("id")) ?: UUID.randomUUID().toString(),
+            id = uuidFrom(raw.optText("id")) ?: UUID.randomUUID().toString(),
             type = itemType,
-            title = raw.optString("title").ifBlank { fields["username"] ?: "Imported" },
+            title = raw.optText("title").ifBlank { schemaFields["username"] ?: fields["username"] ?: "Imported" },
             folderId = folderId,
             favorite = raw.optBoolean("favorite", false),
-            fields = fields,
+            fields = schemaFields,
             customFields = custom,
-            totpSecret = totp?.optString("secret")?.uppercase()?.filterNot(Char::isWhitespace)?.takeIf { it.isNotBlank() },
+            totpSecret = totp?.optText("secret")?.uppercase(Locale.ROOT)?.filterNot(Char::isWhitespace)?.takeIf { it.isNotBlank() },
             totpDigits = totp?.optInt("digits", 6) ?: 6,
             totpPeriod = totp?.optInt("period", 30) ?: 30,
-            totpAlgorithm = totp?.optString("algorithm", "sha1")?.uppercase() ?: "SHA1",
-            tags = raw.optJSONArray("tags")?.let { a -> (0 until a.length()).map { a.getString(it) } }.orEmpty(),
+            totpAlgorithm = (totp?.optStringOrNull("algorithm") ?: "sha1").uppercase(Locale.ROOT),
+            tags = tags,
             notes = notes,
             createdAt = raw.optLong("creationAt", now / 1000) * 1000,
             updatedAt = raw.optLong("modifiedAt", now / 1000) * 1000,
         )
         scope?.optJSONArray("androidApps")?.let { apps ->
             for (k in 0 until apps.length()) {
-                val app = apps.getJSONObject(k)
-                val pkg = app.optString("bundleId").takeIf(com.liliumapps.tesselpass.autofill.AutofillMatcher::isValidPackageId) ?: continue
+                val app = apps.optJSONObject(k) ?: continue
+                val pkg = app.optText("bundleId").takeIf(com.liliumapps.tesselpass.autofill.AutofillMatcher::isValidPackageId) ?: continue
                 val cert = app.optJSONObject("certificate")
-                    ?.takeIf { it.optString("hashAlg").equals("sha256", ignoreCase = true) }
-                    ?.let { unb64(it.optString("fingerprint")) }
+                    ?.takeIf { it.optText("hashAlg").equals("sha256", ignoreCase = true) }
+                    ?.let { unb64(it.optText("fingerprint")) }
                     ?.joinToString("") { "%02x".format(it) }
                 item = AppLinks.withApp(item, pkg, cert, item.updatedAt)
             }
@@ -361,7 +410,14 @@ object CxfCodec {
     private fun field(type: String, value: String, label: String? = null): JSONObject =
         JSONObject().put("fieldType", type).put("value", value).apply { if (label != null) put("label", label) }
 
-    private fun JSONObject.value(name: String): String? = optJSONObject(name)?.optString("value")?.takeIf { it.isNotEmpty() }
+    /** AOSP's org.json.JSONObject.optString returns literal "null" for JSON null; guard it explicitly. */
+    private fun JSONObject.optStringOrNull(key: String): String? = if (isNull(key)) null else optString(key)
+
+    private fun JSONObject.optText(key: String): String = optStringOrNull(key).orEmpty()
+
+    private fun JSONArray.optText(index: Int): String? = if (isNull(index)) null else optString(index)
+
+    private fun JSONObject.value(name: String): String? = optJSONObject(name)?.optStringOrNull("value")?.takeIf { it.isNotEmpty() }
 
     private fun b64(bytes: ByteArray): String = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
     private fun unb64(value: String?): ByteArray? = runCatching { Base64.getUrlDecoder().decode(value?.trim()?.trimEnd('=').orEmpty()) }.getOrNull()?.takeIf { it.isNotEmpty() }
@@ -392,17 +448,40 @@ object CxfCodec {
         val pem = text?.trim() ?: return null
         if (!pem.startsWith("-----BEGIN PRIVATE KEY-----")) return null
         val der = runCatching { Base64.getMimeDecoder().decode(pem.removePrefix("-----BEGIN PRIVATE KEY-----").substringBefore("-----END")) }.getOrNull() ?: return null
-        val keyType = listOf("Ed25519" to "ssh-ed25519", "RSA" to "ssh-rsa", "EC" to "ecdsa-sha2-nistp256").firstOrNull { (algorithm, _) ->
-            runCatching { KeyFactory.getInstance(algorithm).generatePrivate(PKCS8EncodedKeySpec(der)) }.isSuccess
-        }?.second ?: return null
-        return keyType to der
+        if (der.isEmpty()) return null
+        if (runCatching { KeyFactory.getInstance("Ed25519").generatePrivate(PKCS8EncodedKeySpec(der)) }.isSuccess || isEd25519Pkcs8(der)) {
+            return "ssh-ed25519" to der
+        }
+        if (runCatching { KeyFactory.getInstance("RSA").generatePrivate(PKCS8EncodedKeySpec(der)) }.isSuccess) {
+            return "ssh-rsa" to der
+        }
+        val ec = runCatching { KeyFactory.getInstance("EC").generatePrivate(PKCS8EncodedKeySpec(der)) as? ECPrivateKey }.getOrNull()
+        if (ec != null) {
+            val curve = when (ec.params?.curve?.field?.fieldSize) {
+                256 -> "ecdsa-sha2-nistp256"
+                384 -> "ecdsa-sha2-nistp384"
+                521 -> "ecdsa-sha2-nistp521"
+                else -> return null
+            }
+            return curve to der
+        }
+        return null
+    }
+
+    /** Fallback for Android API 30-32 where JCA lacks an "Ed25519" KeyFactory: match PKCS#8 OID 1.3.101.112. */
+    private fun isEd25519Pkcs8(der: ByteArray): Boolean {
+        if (der.size !in 40..128 || der[0] != 0x30.toByte()) return false
+        for (i in 0..der.size - ED25519_ALG_ID.size) {
+            if (ED25519_ALG_ID.indices.all { j -> der[i + j] == ED25519_ALG_ID[j] }) return true
+        }
+        return false
     }
 
     private fun yearMonth(expiry: String?): String? {
         val m = Regex("""^\s*(\d{1,2})\s*/\s*(\d{2}|\d{4})\s*$""").find(expiry ?: return null) ?: return null
         val month = m.groupValues[1].toInt().takeIf { it in 1..12 } ?: return null
         val year = m.groupValues[2].let { if (it.length == 2) "20$it" else it }
-        return "%s-%02d".format(year, month)
+        return "%s-%02d".format(Locale.ROOT, year, month)
     }
 
     private fun fromYearMonth(value: String): String {
@@ -439,7 +518,10 @@ object CxfCodec {
     const val SSH_KEY = "ssh-key"
     const val CUSTOM_FIELDS = "custom-fields"
     const val PASSKEY = "passkey"
-    private const val PASSKEY_PREFIX = "KPEX_PASSKEY_"
+    const val MAX_IMPORT_BYTES = 32 * 1024 * 1024
+    const val MAX_IMPORT_ITEMS = 25_000
+    private val SECRET_FIELD_KEYS = setOf("password", "cvv", "pin", "privateKey")
+    private val ED25519_ALG_ID = byteArrayOf(0x30, 0x05, 0x06, 0x03, 0x2B, 0x65, 0x70)
 
     /** Identifies Tessel Pass as the exporter (a domain-style ID, as CXF expects). */
     const val EXPORTER_RP_ID = "tesselpass.liliumapps.com"
