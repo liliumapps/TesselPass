@@ -206,7 +206,7 @@ fun VaultColorRow(chosen: AccentPalette?, isPro: Boolean, onPick: (AccentPalette
             }
         }
     }
-    if (explaining) ProRequiredDialog(ProFeature.EXTRA_THEMES) { explaining = false }
+    if (explaining) ProRequiredDialog(ProFeature.EXTRA_THEMES, R.string.settings_vault_color) { explaining = false }
 }
 
 /** Settings > Appearance: toggle full-height left-side notebook folder tabs (Tessel Pass Pro). */
@@ -228,5 +228,5 @@ fun SideFolderRailRow(enabled: Boolean, isPro: Boolean, onToggle: (Boolean) -> U
             onClick = { explaining = true },
         )
     }
-    if (explaining) ProRequiredDialog(ProFeature.EXTRA_THEMES) { explaining = false }
+    if (explaining) ProRequiredDialog(ProFeature.EXTRA_THEMES, R.string.settings_side_folders) { explaining = false }
 }

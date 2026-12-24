@@ -1100,7 +1100,7 @@
     <string name="pro_feature_templates">Modelos de item</string>
     <string name="pro_feature_icons">Ícones de item</string>
     <string name="pro_feature_themes">Temas extras</string>
-    <string name="pro_feature_limits">Mais pastas, tags e anexos</string>
+    <string name="pro_feature_limits">Mais cofres, pastas, tags e anexos</string>
     <string name="pro_status_free">Grátis · Desbloqueie com o app Pro offline</string>
     <string name="pro_status_pro">O Pro está ativado</string>
     <string name="pro_debug_switch">Pro (chave de desenvolvedor)</string>

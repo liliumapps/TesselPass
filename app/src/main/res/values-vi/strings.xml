@@ -980,7 +980,7 @@
     <string name="pro_feature_templates">Mẫu mục</string>
     <string name="pro_feature_icons">Biểu tượng mục</string>
     <string name="pro_feature_themes">Chủ đề bổ sung</string>
-    <string name="pro_feature_limits">Thêm thư mục, thẻ và tệp đính kèm</string>
+    <string name="pro_feature_limits">Thêm kho, thư mục, thẻ và tệp đính kèm</string>
     <string name="pro_status_free">Miễn phí · Mở khóa bằng ứng dụng Pro ngoại tuyến</string>
     <string name="pro_status_pro">Pro đang bật</string>
     <string name="pro_debug_switch">Pro (công tắc dành cho nhà phát triển)</string>

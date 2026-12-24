@@ -1064,7 +1064,7 @@
     <string name="pro_feature_templates">Modèles d\'éléments</string>
     <string name="pro_feature_icons">Icônes des éléments</string>
     <string name="pro_feature_themes">Thèmes supplémentaires</string>
-    <string name="pro_feature_limits">Plus de dossiers, de tags et de pièces jointes</string>
+    <string name="pro_feature_limits">Plus de coffres, de dossiers, de tags et de pièces jointes</string>
     <string name="pro_status_free">Gratuit · Débloquer avec l\'app Pro hors ligne</string>
     <string name="pro_status_pro">Pro est activé</string>
     <string name="pro_debug_switch">Pro (option de développement)</string>

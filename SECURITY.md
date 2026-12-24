@@ -80,8 +80,8 @@ as AppVerifier and Obtainium can also check it. GitHub releases are immutable
 and include `SHA256SUMS.txt`. Verify a release and a downloaded APK with:
 
 ```bash
-gh release verify <tag>
-gh release verify-asset <tag> <apk-file>
+gh release verify -R liliumapps/TesselPass <tag>
+gh release verify-asset -R liliumapps/TesselPass <tag> <apk-file>
 ```
 
 A build signed with a different certificate is not an official build. If you

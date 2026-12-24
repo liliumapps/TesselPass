@@ -1106,7 +1106,7 @@
     <string name="pro_feature_templates">Шаблоны записей</string>
     <string name="pro_feature_icons">Значки записей</string>
     <string name="pro_feature_themes">Дополнительные темы</string>
-    <string name="pro_feature_limits">Больше папок, меток и вложений</string>
+    <string name="pro_feature_limits">Больше хранилищ, папок, меток и вложений</string>
     <string name="pro_status_free">Бесплатная версия · Разблокируйте офлайн-приложением Pro</string>
     <string name="pro_status_pro">Pro включён</string>
     <string name="pro_debug_switch">Pro (переключатель для разработчиков)</string>

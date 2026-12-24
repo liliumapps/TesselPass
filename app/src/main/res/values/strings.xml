@@ -1296,7 +1296,7 @@
     <string name="pro_feature_templates">Item templates</string>
     <string name="pro_feature_icons">Item icons</string>
     <string name="pro_feature_themes">Extra themes</string>
-    <string name="pro_feature_limits">More folders, tags and attachments</string>
+    <string name="pro_feature_limits">More vaults, folders, tags and attachments</string>
     <!-- Settings: Pro status row subtitles. -->
     <string name="pro_status_free">Free · Unlock with the offline Pro app</string>
     <string name="pro_status_pro">Pro is on</string>

@@ -89,11 +89,15 @@ fun ProBenefitsBody(leadingReason: String? = null) {
  * unlocker app on Google Play.
  */
 @Composable
-fun ProRequiredDialog(feature: ProFeature, onDismiss: () -> Unit) {
+fun ProRequiredDialog(
+    feature: ProFeature,
+    @StringRes featureLabelRes: Int = feature.labelRes(),
+    onDismiss: () -> Unit,
+) {
     val context = LocalContext.current
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.pro_required_title, stringResource(feature.labelRes()))) },
+        title = { Text(stringResource(R.string.pro_required_title, stringResource(featureLabelRes))) },
         text = { ProBenefitsBody() },
         confirmButton = {
             TextButton(onClick = {
