@@ -208,12 +208,13 @@ private fun PickRow(item: VaultItem, onClick: () -> Unit) {
 @Composable
 fun SaveScreen(
     viewModel: AutofillViewModel,
+    saveToken: String? = null,
     appLabel: (String) -> String?,
     signatureOf: (String) -> String?,
     onDone: () -> Unit,
     onCancel: () -> Unit,
 ) {
-    val pending = remember { viewModel.handoff.peek() }
+    val pending = remember(saveToken) { viewModel.handoff.peek(saveToken) }
     if (pending == null) {
         LaunchedEffect(Unit) { onCancel() }
         return
@@ -222,31 +223,36 @@ fun SaveScreen(
     val label = appLabel(pending.packageName)
     val form = ParsedForm(pending.packageName, setOfNotNull(pending.webDomain), listOf(), null)
     val target = FillTarget(form, trustedBrowser = pending.webDomain != null)
-    val signature = remember { signatureOf(pending.packageName) }
+    val signature = remember(pending.packageName, pending.signature) { pending.signature ?: signatureOf(pending.packageName) }
     // Logins already linked to this site or app, matched like a fill would.
-    val linked = remember(items) {
+    val linked = remember(items, target, signature) {
         AutofillResponses.linkedLogins(items, target, signature)
     }
-    val sameUser = linked.firstOrNull { it.fields["username"].orEmpty().equals(pending.username, ignoreCase = true) }
+    val cleanPendingUser = pending.username.trim()
+    val sameUser = if (cleanPendingUser.isNotEmpty()) {
+        linked.firstOrNull { it.fields["username"].orEmpty().trim().equals(cleanPendingUser, ignoreCase = true) }
+    } else {
+        null
+    }
     val unchanged = sameUser?.fields?.get("password") == pending.password
 
     var title by rememberSaveable { mutableStateOf(pending.webDomain?.removePrefix("www.") ?: label ?: pending.packageName) }
     var username by rememberSaveable { mutableStateOf(pending.username) }
-    var password by rememberSaveable { mutableStateOf(pending.password) }
+    var password by remember { mutableStateOf(pending.password) }
     var asNew by rememberSaveable { mutableStateOf(false) }
 
     if (unchanged) {
         // Signed in with the saved password: nothing to save.
-        LaunchedEffect(Unit) { viewModel.handoff.clear(); onDone() }
+        LaunchedEffect(Unit) { viewModel.handoff.remove(saveToken); onDone() }
         return
     }
 
     val updating = sameUser != null && !asNew
     val save = {
         if (updating) {
-            viewModel.save(pending, sameUser!!.title, username, password, existing = sameUser, signature = signature, done = onDone)
+            viewModel.save(pending, saveToken, sameUser!!.title, username, password, existing = sameUser, signature = signature, done = onDone, onError = onCancel)
         } else {
-            viewModel.save(pending, title, username, password, existing = null, signature = signature, done = onDone)
+            viewModel.save(pending, saveToken, title, username, password, existing = null, signature = signature, done = onDone, onError = onCancel)
         }
     }
     Scaffold(
@@ -283,7 +289,7 @@ fun SaveScreen(
                 TextButton(onClick = { asNew = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.autofill_save_as_new)) }
             }
             TextButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.action_not_now)) }
-            TextButton(onClick = { viewModel.block(pending.webDomain ?: pending.packageName) { viewModel.handoff.clear(); onDone() } }, modifier = Modifier.fillMaxWidth()) {
+            TextButton(onClick = { viewModel.block(pending.webDomain ?: pending.packageName) { viewModel.handoff.remove(saveToken); onDone() } }, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.autofill_save_never, shortName(target, label)), color = MaterialTheme.ext.textMed)
             }
         }

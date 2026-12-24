@@ -71,17 +71,18 @@ class TesselPassAutofillService : AutofillService() {
 
         // One entry, locked or not: "Fill with Tessel Pass" opens the guided flow (unlock if
         // needed, then pick, suggestions first) and fills what's picked.
+        val unlockedAndLoaded = crypto.isUnlocked && repository.loaded.value
         val fillWith = { subtitle: String ->
             responses.authDataset(
                 form,
                 AutofillActivity.pendingIntent(this, AutofillActivity.Mode.PICK, inlineRequest),
                 title = getString(R.string.autofill_pick_title),
                 subtitle = subtitle,
-                icon = if (crypto.isUnlocked) R.drawable.ic_autofill_search else R.drawable.ic_autofill_lock,
+                icon = if (unlockedAndLoaded) R.drawable.ic_autofill_search else R.drawable.ic_autofill_lock,
                 inline = inline,
             )
         }
-        if (!crypto.isUnlocked) {
+        if (!unlockedAndLoaded) {
             val builder = FillResponse.Builder().addDataset(fillWith(getString(R.string.autofill_entry_unlock)))
             saveInfo?.let(builder::setSaveInfo)
             callback.onSuccess(builder.build())
@@ -113,18 +114,19 @@ class TesselPassAutofillService : AutofillService() {
         val forms = request.fillContexts.map { AutofillParser.parse(it.structure) }
         val last = forms.lastOrNull() ?: return callback.onSuccess()
         val password = last.valueOf(FieldKind.NEW_PASSWORD, FieldKind.PASSWORD)
-        if (password.isNullOrEmpty() || last.packageName == packageName) return callback.onSuccess()
+        if (password.isNullOrEmpty() || last.packageName.isBlank() || last.packageName == packageName) return callback.onSuccess()
         val username = forms.asReversed().firstNotNullOfOrNull { it.valueOf(FieldKind.USERNAME) }.orEmpty()
         val trusted = Browsers.isTrusted(this, last.packageName)
-        handoff.put(
+        val secureScheme = last.webScheme == null || last.webScheme.equals("https", ignoreCase = true)
+        val token = handoff.put(
             AutofillHandoff.PendingSave(
                 username = username,
                 password = password,
                 packageName = last.packageName,
-                webDomain = if (trusted) last.webDomain else null,
+                webDomain = if (trusted && secureScheme) last.webDomain else null,
             ),
         )
-        val intent = AutofillActivity.pendingIntent(this, AutofillActivity.Mode.SAVE)
+        val intent = AutofillActivity.pendingIntent(this, AutofillActivity.Mode.SAVE, saveToken = token)
         callback.onSuccess(intent.intentSender)
     }
 

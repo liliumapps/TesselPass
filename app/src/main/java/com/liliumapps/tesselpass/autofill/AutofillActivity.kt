@@ -72,12 +72,14 @@ class AutofillActivity : FragmentActivity() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
 
         val mode = Mode.entries.getOrNull(intent.getIntExtra(EXTRA_MODE, -1)) ?: return finish()
+        val saveToken = intent.getStringExtra(EXTRA_SAVE_TOKEN)
         val structure = assistStructure()
         val form = structure?.let(AutofillParser::parse)?.let { if (mode == Mode.PICK) it.forManualRequest() else it }
         if (mode != Mode.SAVE && (form == null || form.fields.isEmpty())) return finish()
 
         setContent {
-            val settings by viewModel.settings.collectAsStateWithLifecycle()
+            val loadedSettings by viewModel.loadedSettings.collectAsStateWithLifecycle()
+            val settings = loadedSettings ?: com.liliumapps.tesselpass.domain.AppSettings()
             val ready by viewModel.ready.collectAsStateWithLifecycle()
             val items by viewModel.items.collectAsStateWithLifecycle()
             val dark = when (settings.themeMode) {
@@ -86,32 +88,34 @@ class AutofillActivity : FragmentActivity() {
                 ThemeMode.DARK -> true
             }
             TesselPassTheme(darkTheme = dark, accent = settings.accent, amoled = settings.amoled) {
-                BackHandler { cancel() }
+                BackHandler { cancel(saveToken) }
                 val purpose = form?.let { f ->
                     val target = f.webDomain?.takeIf { Browsers.isTrusted(this, f.packageName) } ?: appLabel(f.packageName)
                     if (target != null) getString(R.string.autofill_purpose_fill, target) else getString(R.string.autofill_purpose_fill_this_app)
                 } ?: getString(R.string.autofill_purpose_save)
-                // A quick fill (code copy) needs no screen once unlocked.
+                // A quick fill (code copy) needs no screen once unlocked; wait until real settings load.
                 if (ready && mode == Mode.FILL_ITEM) {
+                    val realSettings = loadedSettings ?: return@TesselPassTheme
                     val target = FillTarget(form!!, trustedBrowser = Browsers.isTrusted(this, form.packageName))
-                    val matches = AutofillResponses(this).candidates(items, target, settings.autofillCards) { AppLinks.signatureOf(this, form.packageName) }
+                    val matches = AutofillResponses(this).candidates(items, target, realSettings.autofillCards) { AppLinks.signatureOf(this, form.packageName) }
                     // Only an item that still fits this app or site (it was offered for it).
                     val item = matches.firstOrNull { it.id == intent.getStringExtra(EXTRA_ITEM_ID) }
-                    LaunchedEffect(Unit) {
-                        if (item == null) cancel() else finishWithItem(mode, item, form, settings.autofillOtp, copyCodeAfterSeconds = settings.clipboardClearSeconds)
+                    LaunchedEffect(item?.id) {
+                        if (item == null) cancel(saveToken) else finishWithItem(mode, item, form, realSettings.autofillOtp, copyCodeAfterSeconds = realSettings.clipboardClearSeconds)
                     }
                     return@TesselPassTheme
                 }
                 // One sheet over the app: unlock in it if needed, then pick (or confirm a save).
-                AutofillSheet(tall = ready, onDismiss = ::cancel) {
+                AutofillSheet(tall = ready, onDismiss = { cancel(saveToken) }) {
                     when {
-                        !ready -> SheetUnlock(activity = this, accent = settings.accent, purpose = purpose, onCancel = ::cancel)
+                        !ready -> SheetUnlock(activity = this, accent = settings.accent, purpose = purpose, onCancel = { cancel(saveToken) })
                         mode == Mode.SAVE -> SaveScreen(
                             viewModel = viewModel,
+                            saveToken = saveToken,
                             appLabel = { appLabel(it) },
                             signatureOf = { AppLinks.signatureOf(this, it) },
                             onDone = { finishWith(null) },
-                            onCancel = ::cancel,
+                            onCancel = { cancel(saveToken) },
                         )
                         else -> {
                             val target = FillTarget(form!!, trustedBrowser = Browsers.isTrusted(this, form.packageName))
@@ -126,9 +130,9 @@ class AutofillActivity : FragmentActivity() {
                                     if (remember) viewModel.link(item, target, AppLinks.signatureOf(this, form.packageName), fill) else fill()
                                 },
                                 onBlock = {
-                                    viewModel.block(target.trustedDomain ?: form.packageName) { cancel() }
+                                    viewModel.block(target.trustedDomain ?: form.packageName) { cancel(saveToken) }
                                 },
-                                onCancel = ::cancel,
+                                onCancel = { cancel(saveToken) },
                             )
                         }
                     }
@@ -139,13 +143,13 @@ class AutofillActivity : FragmentActivity() {
 
     override fun onStart() {
         super.onStart()
-        lockManager.onForeground()
+        lockManager.onActivityStarted()
     }
 
     override fun onStop() {
         super.onStop()
-        // Back in the other app: the vault locks after the usual timeout.
-        lockManager.onBackground()
+        // Back in the other app: the vault locks after the usual timeout (config changes never lock).
+        lockManager.onActivityStopped(isChangingConfigurations)
     }
 
     /**
@@ -181,8 +185,8 @@ class AutofillActivity : FragmentActivity() {
         finish()
     }
 
-    private fun cancel() {
-        viewModel.handoff.clear()
+    private fun cancel(saveToken: String? = null) {
+        viewModel.handoff.remove(saveToken)
         setResult(Activity.RESULT_CANCELED)
         finish()
     }
@@ -210,23 +214,29 @@ class AutofillActivity : FragmentActivity() {
     companion object {
         private const val EXTRA_MODE = "com.liliumapps.tesselpass.autofill.MODE"
         private const val EXTRA_INLINE_REQUEST = "com.liliumapps.tesselpass.autofill.INLINE_REQUEST"
-        private const val EXTRA_FILL_DIALOG = "com.liliumapps.tesselpass.autofill.FILL_DIALOG"
         private const val EXTRA_ITEM_ID = "com.liliumapps.tesselpass.autofill.ITEM_ID"
+        private const val EXTRA_SAVE_TOKEN = "com.liliumapps.tesselpass.autofill.SAVE_TOKEN"
         private val requestCodes = AtomicInteger(7_000)
 
         /**
          * A fresh, mutable PendingIntent (the framework adds the screen's structure to it).
          * [inlineRequest] is the keyboard's suggestion request, so what this screen returns can be
-         * shown as keyboard chips; [fillDialog] says whether the app supports the fill sheet.
+         * shown as keyboard chips.
          */
-        fun pendingIntent(context: Context, mode: Mode, inlineRequest: InlineSuggestionsRequest? = null, fillDialog: Boolean = false, itemId: String? = null): PendingIntent =
+        fun pendingIntent(
+            context: Context,
+            mode: Mode,
+            inlineRequest: InlineSuggestionsRequest? = null,
+            itemId: String? = null,
+            saveToken: String? = null,
+        ): PendingIntent =
             TesselPassAutofillService.mutableActivityIntent(
                 context,
                 requestCodes.incrementAndGet(),
                 Intent(context, AutofillActivity::class.java)
                     .putExtra(EXTRA_MODE, mode.ordinal)
-                    .putExtra(EXTRA_FILL_DIALOG, fillDialog)
                     .apply { if (itemId != null) putExtra(EXTRA_ITEM_ID, itemId) }
+                    .apply { if (saveToken != null) putExtra(EXTRA_SAVE_TOKEN, saveToken) }
                     .apply { if (inlineRequest != null) putExtra(EXTRA_INLINE_REQUEST, inlineRequest) },
             )
     }

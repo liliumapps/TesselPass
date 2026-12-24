@@ -30,6 +30,8 @@ class AutofillViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.Eagerly, crypto.isUnlocked && repository.loaded.value)
 
     val items: StateFlow<List<VaultItem>> = repository.items
+    /** Null until DataStore emits the user's real preferences, avoiding frame-1 default races. */
+    val loadedSettings: StateFlow<AppSettings?> = settingsRepository.settings.stateIn(viewModelScope, SharingStarted.Eagerly, null)
     val settings: StateFlow<AppSettings> = settingsRepository.settings.stateIn(viewModelScope, SharingStarted.Eagerly, AppSettings())
 
     /** Remember that [item] belongs to the target's website or app (with its certificate). */
@@ -38,7 +40,12 @@ class AutofillViewModel @Inject constructor(
         val updated = target.trustedDomain?.let { AppLinks.withWebsite(item, it, now) }
             ?: AppLinks.withApp(item, target.form.packageName, signature, now)
         viewModelScope.launch {
-            if (updated != item) repository.upsert(updated)
+            if (updated != item) {
+                runCatching {
+                    repository.upsert(updated)
+                    crypto.flush()
+                }
+            }
             done()
         }
     }
@@ -46,12 +53,14 @@ class AutofillViewModel @Inject constructor(
     /** Save a login from the save prompt: a new item, or a new password for [existing]. */
     fun save(
         pending: AutofillHandoff.PendingSave,
+        saveToken: String?,
         title: String,
         username: String,
         password: String,
         existing: VaultItem?,
         signature: String?,
         done: () -> Unit,
+        onError: () -> Unit = done,
     ) {
         val now = System.currentTimeMillis()
         val base = existing?.copy(
@@ -67,9 +76,12 @@ class AutofillViewModel @Inject constructor(
         val linked = pending.webDomain?.let { AppLinks.withWebsite(base, it, now) }
             ?: AppLinks.withApp(base, pending.packageName, signature, now)
         viewModelScope.launch {
-            repository.upsert(linked)
-            handoff.clear()
-            done()
+            val saved = runCatching {
+                repository.upsert(linked)
+                crypto.flush()
+            }.isSuccess
+            handoff.remove(saveToken)
+            if (saved) done() else onError()
         }
     }
 
