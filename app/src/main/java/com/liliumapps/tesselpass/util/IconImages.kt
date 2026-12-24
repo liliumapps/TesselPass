@@ -16,23 +16,38 @@ import kotlin.math.min
 object IconImages {
 
     const val SIZE = 64
+    private const val MAX_DECODE_DIM = 1024
 
     /** The icon PNG for the image at [uri], or null when it can't be read as an image. */
     fun fromUri(context: Context, uri: Uri): ByteArray? = runCatching {
         val source = ImageDecoder.createSource(context.contentResolver, uri)
-        val decoded = ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
-            decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
-            // Decode near the final size so a large photo isn't held in memory at full resolution.
-            val shorter = min(info.size.width, info.size.height)
-            val scale = max(1, shorter / (SIZE * 2))
-            decoder.setTargetSize(max(1, info.size.width / scale), max(1, info.size.height / scale))
+        var decoded: Bitmap? = null
+        var square: Bitmap? = null
+        var scaled: Bitmap? = null
+        try {
+            decoded = ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
+                decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+                // Decode near the final size while capping the longer axis so extreme aspect-ratio
+                // images (e.g. 1x100000) cannot trigger an OOM allocation.
+                val w = info.size.width
+                val h = info.size.height
+                val shorter = min(w, h)
+                val longer = max(w, h)
+                val byShort = max(1, shorter / (SIZE * 2))
+                val byLong = max(1, (longer + MAX_DECODE_DIM - 1) / MAX_DECODE_DIM)
+                val scale = max(byShort, byLong)
+                decoder.setTargetSize(max(1, w / scale), max(1, h / scale))
+            }
+            val side = min(decoded.width, decoded.height)
+            square = Bitmap.createBitmap(decoded, (decoded.width - side) / 2, (decoded.height - side) / 2, side, side)
+            scaled = square.scale(SIZE, SIZE)
+            val out = ByteArrayOutputStream()
+            scaled.compress(Bitmap.CompressFormat.PNG, 100, out)
+            out.toByteArray()
+        } finally {
+            listOfNotNull(decoded, square, scaled).distinct().forEach {
+                if (!it.isRecycled) it.recycle()
+            }
         }
-        val side = min(decoded.width, decoded.height)
-        val square = Bitmap.createBitmap(decoded, (decoded.width - side) / 2, (decoded.height - side) / 2, side, side)
-        val scaled = square.scale(SIZE, SIZE)
-        val out = ByteArrayOutputStream()
-        scaled.compress(Bitmap.CompressFormat.PNG, 100, out)
-        listOf(decoded, square, scaled).distinct().forEach(Bitmap::recycle)
-        out.toByteArray()
     }.getOrNull()
 }
