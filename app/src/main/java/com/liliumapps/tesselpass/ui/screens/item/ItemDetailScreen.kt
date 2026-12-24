@@ -334,7 +334,7 @@ fun ItemDetailScreen(
                     item.notes,
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.ext.textHigh,
-                    modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).background(MaterialTheme.ext.card).padding(16.dp),
+                    modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).background(MaterialTheme.ext.card).padding(16.dp).sensitiveData(),
                 )
             }
 

@@ -80,7 +80,7 @@ fun PassphraseSuggestion(onUse: (String) -> Unit, modifier: Modifier = Modifier)
         }
         suggestion?.let {
             Spacer(Modifier.height(10.dp))
-            Text(it, style = SecretStyle.copy(color = MaterialTheme.ext.textHigh))
+            Text(it, style = SecretStyle.copy(color = MaterialTheme.ext.textHigh), modifier = Modifier.sensitiveData())
             Text(stringResource(R.string.passphrase_write_down), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.ext.textMed)
         }
         Row(Modifier.fillMaxWidth()) {

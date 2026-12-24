@@ -73,6 +73,7 @@ fun QpEditRow(
     isError: Boolean = false,
     supporting: String? = null,
     supportingColor: Color? = null,
+    supportingSensitive: Boolean = false,
     labelContent: (@Composable () -> Unit)? = null,
     trailing: (@Composable RowScope.() -> Unit)? = null,
     enabled: Boolean = true,
@@ -169,6 +170,7 @@ fun QpEditRow(
                     supporting,
                     style = MaterialTheme.typography.bodySmall,
                     color = supportingColor ?: if (isError) MaterialTheme.ext.danger else MaterialTheme.ext.textLow,
+                    modifier = if (supportingSensitive) Modifier.sensitiveData() else Modifier,
                 )
             }
         }

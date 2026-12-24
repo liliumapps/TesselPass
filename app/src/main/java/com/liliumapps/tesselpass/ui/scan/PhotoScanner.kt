@@ -116,6 +116,7 @@ import kotlinx.coroutines.withContext
 import com.liliumapps.tesselpass.domain.ItemType
 import com.liliumapps.tesselpass.domain.scan.ScanParser
 import com.liliumapps.tesselpass.ui.design.QpTextField
+import com.liliumapps.tesselpass.ui.design.sensitiveData
 import com.liliumapps.tesselpass.ui.theme.MonoFamily
 import com.liliumapps.tesselpass.ui.theme.ext
 import kotlin.coroutines.resume
@@ -632,7 +633,7 @@ private fun Review(
                 .padding(16.dp),
         ) {
             if (selected.isNotEmpty()) {
-                QpTextField(value = draft, onValueChange = { draft = it }, label = stringResource(R.string.scan_selected_text), mono = true)
+                QpTextField(value = draft, onValueChange = { draft = it }, label = stringResource(R.string.scan_selected_text), secret = true, masked = false, mono = true)
                 Spacer(Modifier.height(10.dp))
                 Text(stringResource(R.string.scan_put_it_in), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.ext.textMed)
                 Spacer(Modifier.height(4.dp))
@@ -699,6 +700,7 @@ private fun Review(
                                     color = MaterialTheme.ext.textHigh,
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.sensitiveData(),
                                 )
                                 // Never silently: say when this overwrites what the field holds now.
                                 if (sg.key in filled && sg.key != ScanParser.NOTES) {
@@ -730,6 +732,7 @@ private fun Review(
                                     color = MaterialTheme.ext.textMed,
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.sensitiveData(),
                                 )
                             }
                             TextButton(onClick = { chosen[sg.key] = sg; alsoFound.remove(sg.key) }) {

@@ -130,6 +130,7 @@ import com.liliumapps.tesselpass.ui.design.QpTopBar
 import com.liliumapps.tesselpass.ui.design.SearchBox
 import com.liliumapps.tesselpass.ui.design.SectionHeader
 import com.liliumapps.tesselpass.ui.design.icon
+import com.liliumapps.tesselpass.ui.design.sensitiveData
 import com.liliumapps.tesselpass.ui.screens.home.HomeBarClearance
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -1012,7 +1013,14 @@ private fun VaultRow(
                     }
                 }
                 if (item.subtitle.isNotBlank()) {
-                    Text(item.subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.ext.textMed, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        item.subtitle,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.ext.textMed,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = if (item.type == ItemType.NOTE) Modifier.sensitiveData() else Modifier,
+                    )
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {

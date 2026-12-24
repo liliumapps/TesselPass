@@ -46,6 +46,7 @@ import com.liliumapps.tesselpass.ui.design.QpRow
 import com.liliumapps.tesselpass.ui.design.QpSwitchRow
 import com.liliumapps.tesselpass.ui.design.SecondaryButton
 import com.liliumapps.tesselpass.ui.design.StrengthLine
+import com.liliumapps.tesselpass.ui.design.sensitiveData
 import com.liliumapps.tesselpass.ui.theme.SecretStyle
 import com.liliumapps.tesselpass.ui.theme.ext
 
@@ -89,7 +90,7 @@ fun GeneratorSheet(
                 Text(
                     state.output,
                     style = SecretStyle.copy(fontSize = 19.sp, lineHeight = 26.sp, color = MaterialTheme.ext.textHigh),
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).sensitiveData(),
                 )
                 IconButton(onClick = viewModel::regenerate) { Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.generator_regenerate)) }
             }

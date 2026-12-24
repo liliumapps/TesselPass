@@ -231,6 +231,7 @@ fun ItemEditScreen(
                         value = state.notes,
                         onValueChange = viewModel::setNotes,
                         placeholder = stringResource(R.string.item_edit_notes_placeholder),
+                        sensitive = true,
                         singleLine = false,
                         minLines = 3,
                         capitalization = KeyboardCapitalization.Sentences,
@@ -466,6 +467,7 @@ private fun OneTimeCodeRow(
         isError = error != null,
         supporting = error?.asString() ?: live?.let { (code, seconds) -> stringResource(R.string.item_edit_code_now, code, seconds) },
         supportingColor = if (live != null) MaterialTheme.colorScheme.primary else null,
+        supportingSensitive = live != null,
         trailing = { IconButton(onClick = onScan) { Icon(Icons.Filled.QrCodeScanner, contentDescription = stringResource(R.string.item_edit_scan_qr), tint = MaterialTheme.colorScheme.primary) } },
     )
 }

@@ -74,6 +74,7 @@ import com.liliumapps.tesselpass.ui.design.PrimaryButton
 import com.liliumapps.tesselpass.ui.design.QpTopBar
 import com.liliumapps.tesselpass.ui.design.SecondaryButton
 import com.liliumapps.tesselpass.ui.design.formatSize
+import com.liliumapps.tesselpass.ui.design.sensitiveData
 import com.liliumapps.tesselpass.ui.theme.SecretStyle
 import com.liliumapps.tesselpass.ui.theme.ext
 
@@ -211,7 +212,8 @@ private fun TextContent(content: AttachmentViewerViewModel.Content.Text, wrap: B
                     .clip(MaterialTheme.shapes.large)
                     .background(MaterialTheme.ext.card)
                     .then(horizontal)
-                    .padding(16.dp),
+                    .padding(16.dp)
+                    .sensitiveData(),
             )
         }
         if (content.truncated) {
