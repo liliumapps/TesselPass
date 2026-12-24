@@ -4,11 +4,8 @@ import com.liliumapps.tesselpass.domain.VaultItem
 
 /**
  * Credential Manager passkey requests turned into vault changes and WebAuthn responses. The
- * service uses it to decide what to offer, [CredentialActivity] to answer; both re-check the
- * caller and the RP ID each time.
- *
- * Out of scope for now (item C2): the Signal API (`CredentialProviderEventsService`, to hide or
- * rename passkeys a site no longer accepts) and conditional create (silent passkey upgrades).
+ * service uses it to decide what to offer, [CredentialActivity] and
+ * [TesselPassCredentialEventsService] to answer; all re-check the caller and the RP ID each time.
  */
 object PasskeyFlow {
 
@@ -38,7 +35,7 @@ object PasskeyFlow {
     }
 
     /** Creates the passkey: the item to save, and the registration response JSON. */
-    fun register(plan: CreatePlan, now: Long): Pair<VaultItem, String> {
+    fun register(plan: CreatePlan, now: Long, userVerified: Boolean = true): Pair<VaultItem, String> {
         val caller = plan.caller
         val registration = WebAuthn.register(
             options = plan.options,
@@ -46,6 +43,7 @@ object PasskeyFlow {
             origin = caller.origin,
             packageName = (caller as? PasskeyCaller.App)?.packageName,
             clientDataHash = plan.clientDataHash,
+            userVerified = userVerified,
         )
         val passkey = Passkey(
             rpId = plan.rpId,
@@ -75,14 +73,20 @@ object PasskeyFlow {
     fun planGet(caller: PasskeyCaller, requestJson: String, clientDataHash: ByteArray?, items: List<VaultItem>): GetPlan? {
         val options = runCatching { WebAuthn.parseGet(requestJson) }.getOrNull() ?: return null
         val rpId = PasskeyCaller.rpId(caller, options.rpId) ?: return null
-        return GetPlan(caller, options, rpId, trustedHash(caller, clientDataHash), PasskeyAccess.offers(items, caller, rpId, options.allowCredentials))
+        return GetPlan(
+            caller = caller,
+            options = options,
+            rpId = rpId,
+            clientDataHash = trustedHash(caller, clientDataHash),
+            offers = PasskeyAccess.offers(items, caller, rpId, options.allowCredentials, options.hasAllowCredentials),
+        )
     }
 
     /**
      * Signs in with [offer]: the authentication response JSON, and the item to save when the
      * person just allowed an app to use this passkey (it's linked to the app from now on).
      */
-    fun assert(plan: GetPlan, offer: PasskeyAccess.Offer, now: Long): Pair<VaultItem?, String> {
+    fun assert(plan: GetPlan, offer: PasskeyAccess.Offer, now: Long, userVerified: Boolean = true): Pair<VaultItem?, String> {
         val passkey = offer.passkey
         val caller = plan.caller
         val json = WebAuthn.assert(
@@ -96,6 +100,7 @@ object PasskeyFlow {
             privateKeyPem = passkey.privateKeyPem,
             backupEligible = passkey.backupEligible,
             backupState = passkey.backupState,
+            userVerified = userVerified,
         )
         val linked = if (offer.needsConfirmation && caller is PasskeyCaller.App) Passkeys.bindToApp(offer.item, caller, now) else null
         return linked to json

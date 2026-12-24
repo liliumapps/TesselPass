@@ -84,6 +84,11 @@ class PasskeysTest {
         assertEquals("login.example.com", PasskeyCaller.rpId(browser, "login.example.com"))
         assertEquals("example.com", PasskeyCaller.rpId(browser, "example.com"))
         assertEquals("example.com", PasskeyCaller.rpId(browser, "Example.COM"))
+        // Unicode IDN and browser localhost are accepted cleanly.
+        val idn = PasskeyCaller.browser("https://münchen.de", "b")!!
+        assertEquals("xn--mnchen-3ya.de", PasskeyCaller.rpId(idn, "münchen.de"))
+        val local = PasskeyCaller.browser("https://localhost:8443", "b")!!
+        assertEquals("localhost", PasskeyCaller.rpId(local, "localhost"))
         assertNull(PasskeyCaller.rpId(browser, "com"))
         assertNull(PasskeyCaller.rpId(browser, "other.com"))
         assertNull(PasskeyCaller.rpId(browser, "ample.com"))
@@ -179,6 +184,26 @@ class PasskeysTest {
     }
 
     @Test
+    fun appPasskeyCreateNeverHijacksUnlinkedWebsiteLoginOrAnotherAppsPasskey() {
+        val siteLogin = login("Example", "https://example.com", username = "alice")
+        val evilApp = PasskeyCaller.App("com.evil.hijacker", "ef".repeat(32))
+        // Creating a passkey from an unlinked native app must create a new separate item, never
+        // bind the unlinked website login (which would grant access to its password and TOTP).
+        val evilPlan = PasskeyFlow.planCreate(evilApp, createJson("example.com"), null, listOf(siteLogin))
+        assertNull(evilPlan.target)
+
+        // Blank username must never match another blank-username login.
+        val blankLogin = login("Blank", "https://example.com", username = "")
+        val blankPlan = PasskeyFlow.planCreate(browser, createJson("example.com").replace("\"alice\"", "\"\""), null, listOf(blankLogin))
+        assertNull(blankPlan.target)
+
+        // An app cannot overwrite a passkey belonging to a different app.
+        val legitimateAppPasskey = created(caller = app)
+        val overwritePlan = PasskeyFlow.planCreate(evilApp, createJson("example.com"), null, listOf(legitimateAppPasskey))
+        assertNull(overwritePlan.target)
+    }
+
+    @Test
     fun appsConfirmOnceBeforeUsingAPasskeyMadeElsewhere() {
         val item = created()
         val plan = PasskeyFlow.planGet(app, getJson(), null, listOf(item))!!
@@ -253,9 +278,9 @@ class PasskeysTest {
         val base = login("Site", "https://webauthn.io")
         val passkey = Passkey("webauthn.io", "bob", "yrzFJ5lwcpTwYMOdXSmxF5b5cYQlqBMzbbU_d-oFLO8", "dXNlcg", "-----BEGIN PRIVATE KEY-----\nAAAA\n-----END PRIVATE KEY-----\n", backupEligible = false)
         val item = Passkeys.withPasskey(base, passkey, 5)
-        assertEquals(passkey, Passkeys.of(item))
+        assertEquals(passkey.copy(backupState = false), Passkeys.of(item))
         val flags = item.customFields.filter { it.label == Passkeys.FLAG_BE || it.label == Passkeys.FLAG_BS }.map { it.value }
-        assertEquals(listOf("0", "1"), flags)
+        assertEquals(listOf("0", "0"), flags)
         assertTrue(Passkeys.isPasskeyField("KPEX_PASSKEY_GENERATED_USER_ID"))
         assertFalse(Passkeys.isPasskeyField("KP2A_URL_1"))
         // Removing the passkey keeps the login.

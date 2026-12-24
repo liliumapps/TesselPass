@@ -48,38 +48,46 @@ sealed interface PasskeyCaller {
             return App(info.packageName, signature)
         }
 
-        /** A browser's origin, when it's an https origin with a host name. */
+        /** A browser's origin, when it's an https origin with a host name (including `localhost`). */
         fun browser(origin: String, browserPackage: String): Browser? {
             val clean = origin.trim().trimEnd('/')
             val uri = runCatching { URI(clean) }.getOrNull() ?: return null
             if (!uri.scheme.equals("https", ignoreCase = true)) return null
-            val host = domain(uri.host ?: return null) ?: return null
+            val host = domain(uri.host ?: return null, allowLocalhost = true) ?: return null
             return Browser(clean, host, browserPackage)
         }
 
         /**
          * The RP ID to use for [requested] (null: the origin's host), or null when [caller] may
-         * not use it. For browsers, WebAuthn's rule: the host itself, or a suffix of it that is
-         * still a registrable domain (`example.com` for `login.example.com`, never `com` or
-         * `github.io`). For apps, any valid registrable domain name; the person confirms it.
+         * not use it. For browsers, WebAuthn's rule: the host itself (including `localhost`), or a
+         * suffix of it that is still a registrable domain (`example.com` for `login.example.com`,
+         * never `com` or `github.io`). Unicode IDN RP IDs are normalized via IDNA. For apps, any
+         * valid registrable domain name (not `localhost`); the person confirms it.
          */
         fun rpId(caller: PasskeyCaller, requested: String?): String? = when (caller) {
             is Browser -> {
-                val rpId = requested?.let(::domain) ?: caller.host
+                val rpId = if (requested == null) {
+                    caller.host
+                } else {
+                    domain(requested, allowLocalhost = true) ?: return null
+                }
                 when {
-                    requested != null && rpId != requested.lowercase() -> null
                     rpId == caller.host -> rpId
-                    caller.host.endsWith(".$rpId") && AutofillMatcher.registrableDomain(rpId) != null -> rpId
+                    rpId != "localhost" && caller.host.endsWith(".$rpId") && AutofillMatcher.registrableDomain(rpId) != null -> rpId
                     else -> null
                 }
             }
-            is App -> requested?.let(::domain)?.takeIf { it == requested.lowercase() && AutofillMatcher.registrableDomain(it) != null }
+            is App -> requested?.let { domain(it, allowLocalhost = false) }?.takeIf { AutofillMatcher.registrableDomain(it) != null }
         }
 
-        /** A lowercase ASCII DNS name with at least two labels, or null (IP addresses too). */
-        fun domain(value: String): String? {
-            val host = runCatching { IDN.toASCII(value.trim(), IDN.USE_STD3_ASCII_RULES).lowercase() }.getOrNull() ?: return null
-            if (host.isEmpty() || host.endsWith('.') || '.' !in host) return null
+        /** A lowercase ASCII DNS name with at least two labels (or `localhost` when allowed), or null. */
+        fun domain(value: String, allowLocalhost: Boolean = false): String? {
+            val trimmed = value.trim()
+            if (trimmed.isEmpty() || trimmed.endsWith('.')) return null
+            val host = runCatching { IDN.toASCII(trimmed, IDN.USE_STD3_ASCII_RULES).lowercase() }.getOrNull() ?: return null
+            if (host.isEmpty() || host.endsWith('.')) return null
+            if (allowLocalhost && host == "localhost") return host
+            if ('.' !in host) return null
             if (host.all { it.isDigit() || it == '.' } || ':' in host) return null
             return host
         }
@@ -98,8 +106,14 @@ object PasskeyAccess {
 
     data class Offer(val item: VaultItem, val passkey: Passkey, val needsConfirmation: Boolean)
 
-    fun offers(items: List<VaultItem>, caller: PasskeyCaller, rpId: String, allowCredentials: List<ByteArray>): List<Offer> =
-        Passkeys.allowed(Passkeys.forRp(items, rpId), allowCredentials).mapNotNull { (item, passkey) ->
+    fun offers(
+        items: List<VaultItem>,
+        caller: PasskeyCaller,
+        rpId: String,
+        allowCredentials: List<ByteArray>,
+        hasAllowCredentials: Boolean = allowCredentials.isNotEmpty(),
+    ): List<Offer> =
+        Passkeys.allowed(Passkeys.forRp(items, rpId), allowCredentials, hasAllowCredentials).mapNotNull { (item, passkey) ->
             when (caller) {
                 is PasskeyCaller.Browser -> Offer(item, passkey, needsConfirmation = false)
                 is PasskeyCaller.App -> when {

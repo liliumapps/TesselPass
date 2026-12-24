@@ -20,7 +20,10 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
@@ -58,6 +61,7 @@ fun PasskeyConfirmScreen(
     onCancel: () -> Unit,
     savedTo: String? = null,
 ) {
+    var submitted by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val icon = remember(packageName) {
         runCatching { context.packageManager.getApplicationIcon(packageName).toBitmap(96, 96).asImageBitmap() }.getOrNull()
@@ -96,8 +100,17 @@ fun PasskeyConfirmScreen(
                 )
             }
             Spacer(Modifier.height(20.dp))
-            PrimaryButton(text = confirm, onClick = onConfirm)
-            TextButton(onClick = onCancel, modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) { Text(stringResource(R.string.action_cancel)) }
+            PrimaryButton(
+                text = confirm,
+                enabled = !submitted,
+                onClick = {
+                    if (!submitted) {
+                        submitted = true
+                        onConfirm()
+                    }
+                },
+            )
+            TextButton(onClick = onCancel, enabled = !submitted, modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) { Text(stringResource(R.string.action_cancel)) }
         }
     }
 }
