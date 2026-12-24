@@ -1,6 +1,7 @@
 package com.liliumapps.tesselpass.transfer
 
 import android.app.Activity
+import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import android.view.WindowManager
@@ -89,7 +90,11 @@ class CredentialExportActivity : FragmentActivity() {
 
         val request = runCatching { IntentHandler.retrieveProviderImportCredentialsRequest(intent) }.getOrNull()
             ?: return run { setResult(Activity.RESULT_CANCELED); finish() }
-        if (callingPackage != CredentialTransfer.SELECTOR_PACKAGE) return fail(ImportCredentialsUnknownCallerException("Not started by Android's credential selector"))
+        if (callingPackage != CredentialTransfer.SELECTOR_PACKAGE) {
+            setResult(Activity.RESULT_CANCELED)
+            finish()
+            return
+        }
         lifecycleScope.launch {
             if (!transfer.isOurExport(request.credId)) return@launch fail(ImportCredentialsUnknownCallerException("Unknown export entry"))
             show(request)
@@ -157,18 +162,20 @@ class CredentialExportActivity : FragmentActivity() {
                 )
             }
             runCatching {
+                val result = Intent()
                 withContext(Dispatchers.IO) {
-                    IntentHandler.setImportCredentialsResponse(this@CredentialExportActivity, request.uri, intent, ImportCredentialsResponse(plan.json))
+                    IntentHandler.setImportCredentialsResponse(this@CredentialExportActivity, request.uri, result, ImportCredentialsResponse(plan.json))
                 }
-                setResult(Activity.RESULT_OK, intent)
+                setResult(Activity.RESULT_OK, result)
                 finish()
             }.onFailure { fail(ImportCredentialsCancellationException(it.message)) }
         }
     }
 
     private fun fail(error: ImportCredentialsException) {
-        IntentHandler.setImportCredentialsException(intent, error)
-        setResult(Activity.RESULT_OK, intent)
+        val result = Intent()
+        IntentHandler.setImportCredentialsException(result, error)
+        setResult(Activity.RESULT_OK, result)
         finish()
     }
 
