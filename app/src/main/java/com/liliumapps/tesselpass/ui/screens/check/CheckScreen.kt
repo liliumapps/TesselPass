@@ -175,7 +175,7 @@ fun CheckScreen(
     merging?.let { key ->
         val group = report.duplicates.firstOrNull { it.key == key }
         if (group == null) {
-            merging = null
+            LaunchedEffect(key) { merging = null }
         } else {
             MergeSheet(
                 group = group,
@@ -209,6 +209,7 @@ private fun MergeSheet(
     onDismiss: () -> Unit,
 ) {
     var keep by rememberSaveable(group.key) { mutableStateOf(group.items.first().itemId) }
+    val effectiveKeep = group.items.firstOrNull { it.itemId == keep }?.itemId ?: group.items.first().itemId
     var confirming by remember { mutableStateOf(false) }
     QpModalSheet(onDismiss = onDismiss) {
         Column(Modifier.padding(horizontal = 16.dp).navigationBarsPadding().padding(bottom = 16.dp).verticalScroll(rememberScrollState())) {
@@ -232,7 +233,7 @@ private fun MergeSheet(
                                 entry?.let { stringResource(R.string.check_merge_changed, formatDate(it.updatedAt)) },
                                 entry?.attachments?.size?.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.check_merge_attachments, it, it) },
                             ).joinToString(" · "),
-                            leading = { RadioButton(selected = keep == issue.itemId, onClick = { keep = issue.itemId }) },
+                            leading = { RadioButton(selected = effectiveKeep == issue.itemId, onClick = { keep = issue.itemId }) },
                             trailing = {
                                 IconButton(onClick = { onOpen(issue.itemId) }) {
                                     Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = stringResource(R.string.check_merge_open), tint = MaterialTheme.ext.textMed)
@@ -261,7 +262,7 @@ private fun MergeSheet(
                 )
             },
             confirmButton = {
-                TextButton(onClick = { confirming = false; onMerge(keep) }) {
+                TextButton(onClick = { confirming = false; onMerge(effectiveKeep) }) {
                     Text(stringResource(R.string.check_merge), color = if (hasTrash) MaterialTheme.colorScheme.primary else MaterialTheme.ext.danger)
                 }
             },

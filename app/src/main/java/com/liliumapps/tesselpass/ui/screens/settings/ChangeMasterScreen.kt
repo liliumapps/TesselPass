@@ -106,6 +106,13 @@ fun ChangeMasterScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltVi
                 imeAction = ImeAction.Done,
                 isError = confirm.isNotEmpty() && !matches,
                 supportingText = if (confirm.isNotEmpty() && !matches) stringResource(R.string.change_master_mismatch) else null,
+                onImeAction = {
+                    if (acceptable && matches && !loading) {
+                        failure = null
+                        wrongCurrent = false
+                        viewModel.changeMasterPassword(current, next)
+                    }
+                },
             )
             if (wrongCurrent) InfoNote(stringResource(R.string.change_master_wrong_current), tone = BadgeTone.Danger)
             failure?.let { InfoNote(it.asString(), tone = BadgeTone.Danger) }

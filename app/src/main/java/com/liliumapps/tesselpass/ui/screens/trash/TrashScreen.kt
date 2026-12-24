@@ -86,7 +86,7 @@ fun TrashScreen(onBack: () -> Unit, viewModel: TrashViewModel = hiltViewModel())
     deleting?.let { item ->
         AlertDialog(
             onDismissRequest = { deleting = null },
-            title = { Text(stringResource(R.string.trash_delete_title, item.title)) },
+            title = { Text(stringResource(R.string.trash_delete_title, item.title.ifBlank { stringResource(R.string.trash_untitled) })) },
             text = { Text(stringResource(R.string.trash_delete_text)) },
             confirmButton = { TextButton(onClick = { viewModel.deleteForever(item.id); deleting = null }) { Text(stringResource(R.string.action_delete), color = MaterialTheme.ext.danger) } },
             dismissButton = { TextButton(onClick = { deleting = null }) { Text(stringResource(R.string.action_cancel)) } },

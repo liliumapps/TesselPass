@@ -451,15 +451,16 @@ fun VaultScreen(
         )
     }
     if (showNewItem) {
+        val presetFolder = (state.tab as? FolderTab.In)?.folderId?.takeIf { it !in viewModel.readOnlyFolderIds() }
         NewItemSheet(
             onType = { type ->
                 onNewItemClosed()
-                onAdd(type, (state.tab as? FolderTab.In)?.folderId)
+                onAdd(type, presetFolder)
             },
             onDismiss = onNewItemClosed,
             onTemplate = { template ->
                 onNewItemClosed()
-                onAddFromTemplate(template.id, (state.tab as? FolderTab.In)?.folderId)
+                onAddFromTemplate(template.id, presetFolder)
             },
             onManageTemplates = {
                 onNewItemClosed()
@@ -721,8 +722,7 @@ private fun listSections(state: VaultListUiState, items: List<VaultItem>, showFa
     if (rest.isEmpty()) return@buildList
     if (state.sortOrder == SortOrder.TITLE_ASC || state.sortOrder == SortOrder.TITLE_DESC) {
         if (rest.size < SECTION_RUN_SIZE) {
-            val label = if (state.sortOrder == SortOrder.TITLE_DESC) "Z–A" else "A–Z"
-            add(Section("run-0", UiText.Raw(label), rest))
+            add(Section("run-0", uiText(state.sortOrder.labelRes()), rest))
         } else {
             val byLetter = rest.groupBy {
                 it.title.trim().firstOrNull()?.uppercaseChar()?.takeIf(Char::isLetter)?.toString() ?: "#"

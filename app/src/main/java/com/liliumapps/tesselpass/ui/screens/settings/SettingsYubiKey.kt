@@ -12,7 +12,6 @@ import androidx.compose.material.icons.filled.KeyOff
 import androidx.compose.material.icons.filled.VpnKey
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import com.liliumapps.tesselpass.ui.design.QpModalSheet
@@ -29,7 +28,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.liliumapps.tesselpass.R
-import com.liliumapps.tesselpass.domain.ProFeature
 import com.liliumapps.tesselpass.ui.design.BadgeTone
 import com.liliumapps.tesselpass.ui.design.InfoNote
 import com.liliumapps.tesselpass.ui.design.KeyHelp
@@ -38,8 +36,6 @@ import com.liliumapps.tesselpass.ui.design.KeyHelpContent
 import com.liliumapps.tesselpass.ui.design.KeyHelpSheet
 import com.liliumapps.tesselpass.ui.design.LeadingIcon
 import com.liliumapps.tesselpass.ui.design.PrimaryButton
-import com.liliumapps.tesselpass.ui.design.ProBadge
-import com.liliumapps.tesselpass.ui.design.ProRequiredDialog
 import com.liliumapps.tesselpass.ui.design.QpGroup
 import com.liliumapps.tesselpass.ui.design.QpRow
 import com.liliumapps.tesselpass.ui.design.SheetPageHeader

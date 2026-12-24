@@ -351,6 +351,9 @@ private fun CreateVaultScreen(
                 supportingText = if (confirm.isNotEmpty() && !matches) stringResource(R.string.setup_passwords_mismatch) else null,
                 revealed = confirmShown,
                 onRevealedChange = { confirmShown = it },
+                onImeAction = {
+                    if (canCreate && !state.awaitingKey) viewModel.createVault(name, password, folder, keyFile, yubiKeySlot)
+                },
             )
             // The one word on what forgetting it means, said once and calmly.
             InfoNote(stringResource(R.string.setup_password_note), icon = Icons.Outlined.Info)
@@ -487,6 +490,11 @@ private fun OpenVaultScreen(
                 secret = true,
                 imeAction = ImeAction.Done,
                 isError = state.error != null,
+                onImeAction = {
+                    if (file != null && (password.isNotEmpty() || keyFile != null || yubiKeySlot != null) && !state.awaitingKey && !state.loading) {
+                        viewModel.openExisting(file, password, keepInPlace, keyFile, yubiKeySlot)
+                    }
+                },
             )
             run {
                     KeyFileChoice(

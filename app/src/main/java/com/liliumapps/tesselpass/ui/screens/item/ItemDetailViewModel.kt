@@ -7,7 +7,6 @@ import com.liliumapps.tesselpass.ui.UiText
 import com.liliumapps.tesselpass.ui.uiText
 import com.liliumapps.tesselpass.ui.userMessage
 import android.content.Context
-import android.content.Intent
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.lifecycle.ViewModel
@@ -27,7 +26,6 @@ import com.liliumapps.tesselpass.data.repository.VaultRepository
 import com.liliumapps.tesselpass.data.repository.text
 import com.liliumapps.tesselpass.credentials.Passkeys
 import com.liliumapps.tesselpass.domain.VaultItem
-import com.liliumapps.tesselpass.util.AttachmentCache
 import com.liliumapps.tesselpass.util.SecureClipboard
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
@@ -67,7 +65,6 @@ class ItemDetailViewModel @Inject constructor(
     private val repository: VaultRepository,
     private val settingsRepository: SettingsRepository,
     private val clipboard: SecureClipboard,
-    private val attachmentCache: AttachmentCache,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(ItemDetailUiState())
@@ -160,24 +157,6 @@ class ItemDetailViewModel @Inject constructor(
                 e.userMessage(uiText(R.string.item_detail_attach_failed))
             }
             _state.value = _state.value.copy(busy = false, message = message, limitReached = limitReached)
-        }
-    }
-
-    /** Open an attachment in another app via a temporary decrypted copy (cleared on lock). */
-    fun openAttachment(name: String, launch: (Intent) -> Unit) {
-        val id = itemId ?: return
-        viewModelScope.launch {
-            val content = repository.attachmentContent(id, name)
-            if (content == null) {
-                _state.value = _state.value.copy(message = uiText(R.string.item_detail_attachment_missing))
-                return@launch
-            }
-            // A write failure (such as a full disk) leaves the attachment unopened, not a crash.
-            val uri = runCatching { attachmentCache.share(name, content) }.getOrNull() ?: return@launch
-            val view = Intent(Intent.ACTION_VIEW)
-                .setDataAndType(uri, AttachmentCache.mimeType(name))
-                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            launch(Intent.createChooser(view, context.getString(R.string.item_detail_open_with, name)))
         }
     }
 
