@@ -74,8 +74,8 @@ data class VaultItem(
     fun isExpired(now: Long): Boolean = expiresAt != null && expiresAt <= now
 
     /**
-     * Every URL saved on the item: the main one plus KeePassXC / Keepass2Android extra URLs
-     * (custom fields named `KP2A_URL`, `KP2A_URL_1`, …).
+     * Every URL saved on the item: the main one plus KeePassXC / Keepass2Android / KeePassDX extra
+     * URLs (custom fields named `KP2A_URL`, `KP2A_URL_1`, `URL_1`, …).
      */
     val allUrls: List<String>
         get() = listOfNotNull(url) + customFields
@@ -83,20 +83,24 @@ data class VaultItem(
             .map { it.value.trim() }
 
     /**
-     * The Android app the item belongs to: the app ID field, or an `androidapp://` URL as
-     * written by Keepass2Android and KeePassDX.
+     * The Android app the item belongs to: the app ID field, `AndroidApp` / `AndroidApp_n` custom
+     * fields, or an `androidapp://` URL as written by Keepass2Android and KeePassDX.
      */
     val androidAppId: String?
-        get() = fields["appId"]?.takeIf { it.isNotBlank() }
-            ?: allUrls.firstOrNull { it.startsWith(ANDROID_APP_SCHEME, ignoreCase = true) }
-                ?.substring(ANDROID_APP_SCHEME.length)
-                ?.trim('/')
+        get() = (fields["appId"]?.takeIf { it.isNotBlank() }
+            ?: customFields.firstOrNull { ANDROID_APP_FIELD.matches(it.label) && it.value.isNotBlank() }?.value
+            ?: allUrls.firstOrNull { it.startsWith(ANDROID_APP_SCHEME, ignoreCase = true) })
+            ?.trim()
+            ?.let { raw ->
+                if (raw.startsWith(ANDROID_APP_SCHEME, ignoreCase = true)) raw.substring(ANDROID_APP_SCHEME.length).trim('/') else raw
+            }
+            ?.takeIf { it.isNotBlank() }
 
     /** Secondary line shown under the title in lists, derived from a sensible field. */
     val subtitle: String
         get() = when (type) {
             ItemType.LOGIN -> fields["username"]
-            ItemType.CARD -> fields["number"]?.takeLast(4)?.let { "•••• $it" }
+            ItemType.CARD -> fields["number"]?.filter(Char::isDigit)?.takeIf { it.isNotEmpty() }?.let { "•••• ${it.takeLast(4)}" }
             ItemType.IDENTITY -> fields["email"]
             ItemType.WIFI -> fields["ssid"]
             ItemType.CRYPTO -> fields["coin"]
@@ -108,7 +112,8 @@ data class VaultItem(
         }.orEmpty()
 
     companion object {
-        val EXTRA_URL_FIELD = Regex("KP2A_URL(_\\d+)?")
+        val EXTRA_URL_FIELD = Regex("(?:KP2A_URL|URL)(_\\d+)?")
+        val ANDROID_APP_FIELD = Regex("AndroidApp(_\\d+)?")
         const val ANDROID_APP_SCHEME = "androidapp://"
     }
 }
