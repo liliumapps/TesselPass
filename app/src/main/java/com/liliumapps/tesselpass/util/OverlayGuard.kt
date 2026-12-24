@@ -2,14 +2,20 @@ package com.liliumapps.tesselpass.util
 
 import android.app.Activity
 import android.os.Build
+import android.view.Window
 
 /**
- * Hides other apps' overlay windows while a Tessel Pass screen is shown (Android 12+), so an
- * overlay can't cover a button such as "Send whole vault" and trick someone into tapping it.
- * System windows (the keyboard, notifications) stay.
+ * Protects Tessel Pass windows against tapjacking: hides non-system overlay windows on Android 12+
+ * (`setHideOverlayWindows`) and blocks obscured touches on all versions (`filterTouchesWhenObscured`,
+ * which covers Android 11 as well). System windows (the keyboard, notifications) stay.
  */
 object OverlayGuard {
-    fun hideOverlays(activity: Activity) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) activity.window.setHideOverlayWindows(true)
+    fun hideOverlays(activity: Activity) = hideOverlays(activity.window)
+
+    fun hideOverlays(window: Window) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            window.setHideOverlayWindows(true)
+        }
+        window.decorView.filterTouchesWhenObscured = true
     }
 }
