@@ -11,10 +11,12 @@ import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import com.liliumapps.tesselpass.data.backup.BackupStore
 import com.liliumapps.tesselpass.data.repository.OverLimitException
 import com.liliumapps.tesselpass.data.repository.ProAccess
 import com.liliumapps.tesselpass.data.repository.SettingsRepository
 import com.liliumapps.tesselpass.data.repository.VaultRepository
+import com.liliumapps.tesselpass.transfer.CredentialTransfer
 import com.liliumapps.tesselpass.domain.Folder
 import com.liliumapps.tesselpass.domain.LimitBlock
 import com.liliumapps.tesselpass.domain.VaultItem
@@ -42,12 +44,13 @@ class VaultLimitsInstrumentedTest {
 
     @Before
     fun setUp() = runBlocking {
+        val settings = SettingsRepository(context)
         keyStore = VaultKeyStore(context)
-        crypto = VaultCrypto(keyStore, BiometricKeystore(), VaultStorage(context, keyStore))
-        pro = ProAccess(SettingsRepository(context))
+        crypto = VaultCrypto(keyStore, BiometricKeystore(), VaultStorage(context, keyStore, BackupStore(context)))
+        pro = ProAccess(settings)
         pro.setDebugPro(false)
         pro.isPro.first { !it }
-        repository = VaultRepository(crypto, pro)
+        repository = VaultRepository(crypto, pro, CredentialTransfer(context, settings))
         removeAllVaults()
         crypto.createVault("Limits", "Vault!Fjord-Cobalt-72".toCharArray())
         repository.loadIntoMemory()

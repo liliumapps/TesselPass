@@ -11,10 +11,12 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import com.liliumapps.tesselpass.data.backup.BackupStore
 import com.liliumapps.tesselpass.data.kdbx.Kdbx
 import com.liliumapps.tesselpass.data.repository.ProAccess
 import com.liliumapps.tesselpass.data.repository.SettingsRepository
 import com.liliumapps.tesselpass.data.repository.VaultRepository
+import com.liliumapps.tesselpass.transfer.CredentialTransfer
 import com.liliumapps.tesselpass.domain.ItemType
 import com.liliumapps.tesselpass.domain.VaultItem
 import com.liliumapps.tesselpass.security.BiometricKeystore
@@ -51,9 +53,10 @@ class VaultRepositoryInstrumentedTest {
 
     @Before
     fun setUp() = runBlocking {
+        val settings = SettingsRepository(context)
         keyStore = VaultKeyStore(context)
-        crypto = VaultCrypto(keyStore, BiometricKeystore(), VaultStorage(context, keyStore))
-        repository = VaultRepository(crypto, ProAccess(SettingsRepository(context)))
+        crypto = VaultCrypto(keyStore, BiometricKeystore(), VaultStorage(context, keyStore, BackupStore(context)))
+        repository = VaultRepository(crypto, ProAccess(settings), CredentialTransfer(context, settings))
         removeAllVaults()
     }
 
@@ -130,7 +133,7 @@ class VaultRepositoryInstrumentedTest {
         keyStore.removeProfile(id)
         assertTrue(vaultFile(id).exists())
 
-        VaultStorage(context, keyStore).adoptRestoredVaults()
+        VaultStorage(context, keyStore, BackupStore(context)).adoptRestoredVaults()
         assertEquals(id, keyStore.readActiveProfile()!!.id)
         assertEquals("Restored vault", keyStore.readActiveProfile()!!.name)
         assertTrue(crypto.unlockWithPassword(password.toCharArray()) is VaultCrypto.UnlockResult.Success)

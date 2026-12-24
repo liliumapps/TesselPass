@@ -57,7 +57,7 @@ class TesselPassFlowInstrumentedTest {
 
         waitForText(title)
         composeRule.onNodeWithContentDescription("Lock vault").performClick()
-        waitForText("Welcome back")
+        waitForText("Master password")
 
         composeRule.onAllNodes(hasSetTextAction())[0].performTextInput(masterPassword)
         composeRule.onNodeWithText("Unlock").performClick()

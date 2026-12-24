@@ -2,11 +2,13 @@ package com.liliumapps.tesselpass
 
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.liliumapps.tesselpass.data.backup.BackupStore
 import com.liliumapps.tesselpass.data.kdbx.ChallengeResponder
 import com.liliumapps.tesselpass.data.kdbx.KdbxChallenge
 import com.liliumapps.tesselpass.data.repository.ProAccess
 import com.liliumapps.tesselpass.data.repository.SettingsRepository
 import com.liliumapps.tesselpass.data.repository.VaultRepository
+import com.liliumapps.tesselpass.transfer.CredentialTransfer
 import com.liliumapps.tesselpass.domain.ItemType
 import com.liliumapps.tesselpass.domain.VaultItem
 import com.liliumapps.tesselpass.security.BiometricKeystore
@@ -70,9 +72,10 @@ class YubiKeyVaultInstrumentedTest {
 
     @Before
     fun setUp() = runBlocking {
+        val settings = SettingsRepository(context)
         keyStore = VaultKeyStore(context)
-        crypto = VaultCrypto(keyStore, BiometricKeystore(), VaultStorage(context, keyStore))
-        repository = VaultRepository(crypto, ProAccess(SettingsRepository(context)))
+        crypto = VaultCrypto(keyStore, BiometricKeystore(), VaultStorage(context, keyStore, BackupStore(context)))
+        repository = VaultRepository(crypto, ProAccess(settings), CredentialTransfer(context, settings))
         removeAllVaults()
     }
 

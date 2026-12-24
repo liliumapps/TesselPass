@@ -23,9 +23,11 @@ import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import com.liliumapps.tesselpass.autofill.AppLinks
+import com.liliumapps.tesselpass.data.backup.BackupStore
 import com.liliumapps.tesselpass.data.repository.ProAccess
 import com.liliumapps.tesselpass.data.repository.SettingsRepository
 import com.liliumapps.tesselpass.data.repository.VaultRepository
+import com.liliumapps.tesselpass.transfer.CredentialTransfer
 import com.liliumapps.tesselpass.domain.CustomField
 import com.liliumapps.tesselpass.domain.Folder
 import com.liliumapps.tesselpass.domain.ItemType
@@ -84,9 +86,10 @@ class ScreenTourTest {
     // ---- Data --------------------------------------------------------------------------
 
     private fun seed() = runBlocking {
+        val settings = SettingsRepository(context)
         val keyStore = VaultKeyStore(context)
-        val crypto = VaultCrypto(keyStore, BiometricKeystore(), VaultStorage(context, keyStore))
-        val repository = VaultRepository(crypto, ProAccess(SettingsRepository(context)))
+        val crypto = VaultCrypto(keyStore, BiometricKeystore(), VaultStorage(context, keyStore, BackupStore(context)))
+        val repository = VaultRepository(crypto, ProAccess(settings), CredentialTransfer(context, settings))
         crypto.lock()
         keyStore.readProfiles().forEach { crypto.selectVault(it.id); crypto.wipe() }
         crypto.createVault("Personal", PASSWORD.toCharArray())
@@ -146,7 +149,7 @@ class ScreenTourTest {
     // ---- Screens -----------------------------------------------------------------------
 
     private fun unlockScreens() {
-        waitFor(By.text("Welcome back"))
+        waitFor(By.text("Unlock options"))
         shot("unlock", "Unlock screen for the Personal vault")
         typeInto(By.clazz("android.widget.EditText"), "wrong password")
         click(By.text("Unlock"))
@@ -171,11 +174,11 @@ class ScreenTourTest {
         shot("setup-open", "Open an existing KeePass database: the system file picker")
         // Back out of the picker and setup, one step at a time, without leaving the app.
         repeat(4) {
-            if (exists(By.text("Welcome back"))) return@repeat
+            if (exists(By.text("Unlock options"))) return@repeat
             device.pressBack(); SystemClock.sleep(900)
             if (!exists(By.pkg(pkg))) launchApp()
         }
-        waitFor(By.text("Welcome back"))
+        waitFor(By.text("Unlock options"))
         typeInto(By.clazz("android.widget.EditText"), PASSWORD, replace = true)
         click(By.text("Unlock"))
         SystemClock.sleep(700)
@@ -362,7 +365,7 @@ class ScreenTourTest {
 
     private fun lockScreens() {
         click(By.desc("Lock vault"))
-        waitFor(By.text("Welcome back"))
+        waitFor(By.text("Unlock options"))
         shot("locked", "Locked again")
         device.pressHome()
     }
@@ -441,7 +444,7 @@ class ScreenTourTest {
             return
         }
         launchApp()
-        if (device.wait(Until.hasObject(By.text("Welcome back")), 8_000)) {
+        if (device.wait(Until.hasObject(By.text("Unlock options")), 8_000)) {
             typeInto(By.clazz("android.widget.EditText"), PASSWORD, replace = true)
             click(By.text("Unlock"))
         }

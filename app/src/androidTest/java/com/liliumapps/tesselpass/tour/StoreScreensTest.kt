@@ -17,9 +17,11 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import com.liliumapps.tesselpass.data.backup.BackupStore
 import com.liliumapps.tesselpass.data.repository.ProAccess
 import com.liliumapps.tesselpass.data.repository.SettingsRepository
 import com.liliumapps.tesselpass.data.repository.VaultRepository
+import com.liliumapps.tesselpass.transfer.CredentialTransfer
 import com.liliumapps.tesselpass.domain.CustomField
 import com.liliumapps.tesselpass.domain.Folder
 import com.liliumapps.tesselpass.domain.ItemType
@@ -117,8 +119,8 @@ class StoreScreensTest {
         settings.setSideFolderRail(false)
         settings.setDebugPro(true)
         val keyStore = VaultKeyStore(context)
-        val crypto = VaultCrypto(keyStore, BiometricKeystore(), VaultStorage(context, keyStore))
-        val repository = VaultRepository(crypto, ProAccess(settings))
+        val crypto = VaultCrypto(keyStore, BiometricKeystore(), VaultStorage(context, keyStore, BackupStore(context)))
+        val repository = VaultRepository(crypto, ProAccess(settings), CredentialTransfer(context, settings))
         crypto.lock()
         keyStore.readProfiles().forEach { crypto.selectVault(it.id); crypto.wipe() }
         crypto.createVault("Personal", PASSWORD.toCharArray())

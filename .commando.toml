@@ -52,6 +52,6 @@ tags  = ["tessel", "android", "test", "lint"]
 id    = "tessel/store-screens"
 title = "Tessel Pass: Run StoreScreensTest on emulator"
 desc  = "Capture fresh demo-vault screenshots for Play Store listing."
-tmpl  = "[ANDROID_SERIAL=<device> ]./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.liliumapps.tesselpass.StoreScreensTest"
+tmpl  = "[ANDROID_SERIAL=<device> ]./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.liliumapps.tesselpass.tour.StoreScreensTest -Pandroid.testInstrumentationRunnerArguments.store=true"
 tags  = ["tessel", "android", "screenshots", "play"]
 use   = ["usb"]
