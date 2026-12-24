@@ -99,4 +99,11 @@ class ProUnlockerTest {
     fun proAccessUnlocksWhenUnlockerInstalled() {
         assertTrue(ProAccess.isPro(debugPro = false, unlockerInstalled = true))
     }
+
+    @Test
+    fun releaseBuildConfigPinsProCertAndBlocksDebugToggle() {
+        val pinned = ProUnlocker.parseAllowedDigests(BuildConfig.PRO_SIGNING_CERT_SHA256)
+        assertTrue("Expected non-empty pinned Pro signing cert SHA-256", pinned.isNotEmpty())
+        assertEquals(BuildConfig.DEV_CHANNEL, ProAccess.isPro(debugPro = true, unlockerInstalled = false))
+    }
 }

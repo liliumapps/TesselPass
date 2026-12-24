@@ -316,4 +316,20 @@ class YubiKeyProtocolTest {
         assertEquals(YubiKeyException.Reason.FAILED, OtpApduProtocol.statusError(0x6A80).reason)
         assertEquals(YubiKeyException.Reason.UNSUPPORTED, OtpApduProtocol.statusError(0x6D00).reason)
     }
+
+    @Test
+    fun nfc_rogueInfiniteContinuationLoop_failsBounded() {
+        var calls = 0
+        val protocol = OtpApduProtocol { apdu ->
+            calls++
+            // First SELECT Management fails cleanly, second SELECT OTP returns endless 61 FF continuations.
+            if (calls == 1) byteArrayOf(0x6A, 0x82.toByte())
+            else ByteArray(32) + byteArrayOf(0x61, 0xFF.toByte())
+        }
+        val error = runCatching {
+            protocol.challengeResponse(OtpHidProtocol.SLOT_CHAL_HMAC2, challenge)
+        }.exceptionOrNull() as YubiKeyException
+        assertEquals(YubiKeyException.Reason.FAILED, error.reason)
+        assertTrue("Expected bounded APDU exchange, got $calls calls", calls <= 25)
+    }
 }

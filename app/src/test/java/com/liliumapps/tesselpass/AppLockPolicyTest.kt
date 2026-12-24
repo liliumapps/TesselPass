@@ -85,4 +85,20 @@ class AppLockPolicyTest {
         val attempts = AppLockPolicy.FREE_ATTEMPTS + 1
         assertEquals(0L, AppLockPolicy.remainingLockMs(attempts, lockoutStartedAt = 1_000L, now = 86_400_000L))
     }
+
+    @Test
+    fun rebootAndAdvancingWallClockDoesNotBypassCooldown() {
+        val attempts = AppLockPolicy.FREE_ATTEMPTS + 1
+        val duration = AppLockPolicy.lockoutDurationMs(attempts)
+        // Device rebooted and wall clock jumped a day ahead, but only 2s have elapsed since boot.
+        val remaining = AppLockPolicy.remainingLockMs(
+            failedAttempts = attempts,
+            lockoutStartedAt = 1_000L,
+            now = 86_400_000L,
+            startedElapsed = 0L,
+            nowElapsed = 2_000L,
+            rebooted = true,
+        )
+        assertEquals(duration - 2_000L, remaining)
+    }
 }

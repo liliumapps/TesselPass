@@ -45,8 +45,11 @@ class AccentPaletteTest {
         val settings = AppSettings(accent = chosen.shownWith(ProAccess.isPro(debugPro = false)), chosenAccent = chosen)
         assertEquals(AccentPalette.Default, settings.accent)
         assertEquals(AccentPalette.Forest, settings.chosenAccent)
-        // Unit tests run the debug build, where the developer switch turns Pro on.
-        assertEquals(AccentPalette.Forest, chosen.shownWith(ProAccess.isPro(debugPro = true)))
+        // Installing the Pro unlocker restores the remembered accent in all builds; the debug
+        // developer switch only applies in DEV_CHANNEL builds.
+        assertEquals(AccentPalette.Forest, chosen.shownWith(ProAccess.isPro(debugPro = false, unlockerInstalled = true)))
+        val expectedWithDebugSwitch = if (BuildConfig.DEV_CHANNEL) AccentPalette.Forest else AccentPalette.Default
+        assertEquals(expectedWithDebugSwitch, chosen.shownWith(ProAccess.isPro(debugPro = true, unlockerInstalled = false)))
     }
 
     @Test

@@ -28,6 +28,7 @@ jobs:
         run: >
           ./gradlew
           :app:testDebugUnitTest
+          :app:testReleaseUnitTest
           :app:verifyNoNetworkPermissionsDebug
           :app:verifyNoNetworkPermissionsRelease
           :app:verifyTranslationsRelease

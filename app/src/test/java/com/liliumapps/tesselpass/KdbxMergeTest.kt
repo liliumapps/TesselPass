@@ -78,6 +78,19 @@ class KdbxMergeTest {
     }
 
     @Test
+    fun differingSameSecondEdits_preserveIncomingInHistory() {
+        val base = VaultDocument.upsertItem(newDatabase(), item, at(0))
+        val local = VaultDocument.upsertItem(base, item.copy(fields = item.fields + ("password" to "local-pw")), at(10))
+        val desktop = VaultDocument.upsertItem(reopen(base), item.copy(fields = item.fields + ("password" to "desktop-pw")), at(10))
+
+        val result = KdbxMerge.merge(local, reopen(desktop), at(20))
+        assertEquals(1, result.updated)
+        assertEquals("local-pw", VaultDocument.project(result.database).items.single().fields["password"])
+        val historyPasswords = VaultDocument.passwordHistory(result.database, item.id).map { it.first }
+        assertTrue("Expected desktop edit preserved in history, got $historyPasswords", "desktop-pw" in historyPasswords)
+    }
+
+    @Test
     fun deletionsRecordedElsewhere_apply() {
         val local = VaultDocument.upsertItem(newDatabase(), item, at(0))
         val desktop = VaultDocument.deleteForever(reopen(local), item.id, at(10))

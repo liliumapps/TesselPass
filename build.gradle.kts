@@ -23,8 +23,8 @@ val forbiddenNetworkPermissions = setOf(
 )
 
 // All Android apps in this repo ship these locales in production.
-// `verifyTranslationsRelease` runs on `assembleRelease` and `bundleRelease` so release builds
-// cannot ship with missing, orphaned, or format-mismatched translations (while debug stays fast).
+// `verifyTranslationsRelease` runs on `check`, `assembleRelease`, and `bundleRelease` so
+// builds cannot ship with missing, orphaned, or format-mismatched translations.
 val requiredTranslationLocales = listOf(
     "values-de",
     "values-es",
@@ -43,11 +43,18 @@ val printfSpecifierRegex = Regex("""%(?:(\d+)\$)?[-#+0,(]*\d*(?:\.\d+)?[bBhHsScC
 fun extractFormatSpecifiers(text: String): List<String> =
     printfSpecifierRegex.findAll(text).map { it.value }.sorted().toList()
 
-fun parseStringsXml(file: java.io.File): Pair<Map<String, String>, Map<String, Map<String, String>>> {
+data class ParsedStringsXml(
+    val strings: Map<String, String>,
+    val plurals: Map<String, Map<String, String>>,
+    val stringArrays: Map<String, List<String>>,
+)
+
+fun parseStringsXml(file: java.io.File): ParsedStringsXml {
     val doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file)
     val root = doc.documentElement
     val strings = linkedMapOf<String, String>()
     val plurals = linkedMapOf<String, Map<String, String>>()
+    val stringArrays = linkedMapOf<String, List<String>>()
     val children = root.childNodes
     for (i in 0 until children.length) {
         val node = children.item(i) as? org.w3c.dom.Element ?: continue
@@ -64,9 +71,17 @@ fun parseStringsXml(file: java.io.File): Pair<Map<String, String>, Map<String, M
                 }
                 plurals[name] = items
             }
+            "string-array" -> {
+                val items = mutableListOf<String>()
+                val itemNodes = node.getElementsByTagName("item")
+                for (j in 0 until itemNodes.length) {
+                    items += itemNodes.item(j).textContent
+                }
+                stringArrays[name] = items
+            }
         }
     }
-    return strings to plurals
+    return ParsedStringsXml(strings, plurals, stringArrays)
 }
 
 subprojects {
@@ -83,7 +98,7 @@ subprojects {
                 if (!baseFile.isFile) {
                     throw GradleException("Missing base strings.xml at ${baseFile.path}")
                 }
-                val (baseStrings, basePlurals) = parseStringsXml(baseFile)
+                val (baseStrings, basePlurals, baseArrays) = parseStringsXml(baseFile)
                 val problems = mutableListOf<String>()
                 for (localeDir in requiredTranslationLocales) {
                     val locFile = resDir.file("$localeDir/strings.xml").asFile
@@ -91,9 +106,13 @@ subprojects {
                         problems += "$localeDir: missing strings.xml"
                         continue
                     }
-                    val (locStrings, locPlurals) = parseStringsXml(locFile)
-                    val missing = (baseStrings.keys - locStrings.keys) + (basePlurals.keys - locPlurals.keys)
-                    val extra = (locStrings.keys - baseStrings.keys) + (locPlurals.keys - basePlurals.keys)
+                    val (locStrings, locPlurals, locArrays) = parseStringsXml(locFile)
+                    val missing = (baseStrings.keys - locStrings.keys) +
+                        (basePlurals.keys - locPlurals.keys) +
+                        (baseArrays.keys - locArrays.keys)
+                    val extra = (locStrings.keys - baseStrings.keys) +
+                        (locPlurals.keys - basePlurals.keys) +
+                        (locArrays.keys - baseArrays.keys)
                     if (missing.isNotEmpty()) {
                         problems += "$localeDir: missing ${missing.size} key(s): ${missing.sorted().joinToString()}"
                     }
@@ -124,6 +143,23 @@ subprojects {
                             }
                         }
                     }
+                    for ((key, baseItems) in baseArrays) {
+                        val locItems = locArrays[key] ?: continue
+                        if (locItems.size != baseItems.size) {
+                            problems += "$localeDir: string-array '$key' has ${locItems.size} item(s), expected ${baseItems.size}"
+                        } else {
+                            for (idx in baseItems.indices) {
+                                if (locItems[idx].isBlank()) {
+                                    problems += "$localeDir: string-array '$key[$idx]' is blank"
+                                }
+                                val baseSpecs = extractFormatSpecifiers(baseItems[idx])
+                                val locSpecs = extractFormatSpecifiers(locItems[idx])
+                                if (baseSpecs != locSpecs) {
+                                    problems += "$localeDir: format mismatch for string-array '$key[$idx]' (base=$baseSpecs, $localeDir=$locSpecs)"
+                                }
+                            }
+                        }
+                    }
                 }
                 if (problems.isNotEmpty()) {
                     throw GradleException(
@@ -133,12 +169,15 @@ subprojects {
                 }
                 outFile.get().asFile.apply {
                     parentFile.mkdirs()
-                    writeText("OK: ${requiredTranslationLocales.size} locales verified (${baseStrings.size} strings, ${basePlurals.size} plurals)\n")
+                    writeText(
+                        "OK: ${requiredTranslationLocales.size} locales verified " +
+                            "(${baseStrings.size} strings, ${basePlurals.size} plurals, ${baseArrays.size} string-arrays)\n"
+                    )
                 }
             }
         }
         tasks.matching {
-            it.name == "assembleRelease" || it.name == "bundleRelease"
+            it.name == "check" || it.name == "assembleRelease" || it.name == "bundleRelease"
         }.configureEach {
             dependsOn(verifyTranslationsTask)
         }

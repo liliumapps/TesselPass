@@ -54,6 +54,15 @@ class BackupRulesTest {
     }
 
     @Test
+    fun name_capsLongMultiByteVaultNamesTo255Utf8Bytes() {
+        val longName = "🔐".repeat(100)
+        val generated = BackupRules.fileName(longName, t0, utc)
+        assertTrue(generated.toByteArray(Charsets.UTF_8).size <= 255)
+        assertTrue(generated.endsWith(" 2026-11-01 0930.kdbx"))
+        assertTrue(BackupRules.isBackupName(generated))
+    }
+
+    @Test
     fun backupNames_areRecognised() {
         assertTrue(BackupRules.isBackupName("Personal 2026-11-01 0930.kdbx"))
         assertTrue(BackupRules.isBackupName("Personal 2026-11-01 0930 (2).kdbx"))
