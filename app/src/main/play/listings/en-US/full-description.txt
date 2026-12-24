@@ -6,7 +6,7 @@ Tessel Pass has no internet permission by design, and its source code is open on
 <b>Standard KeePass (KDBX 4.1) vaults you own</b>
 • Encrypted with AES-256 and Argon2id, compatible with KeePassXC and other KeePass apps
 • Store vaults in private app storage or any folder you choose (works with Syncthing, Nextcloud, or Drive)
-• Hold up to 3 vaults free (unlimited with Pro), each with its own key and settings
+• Hold up to 2 vaults free (unlimited with Pro), each with its own key and settings
 • Full .kdbx import, export, and KeePassXC-style merge
 
 <b>Hardware security stays 100% free</b>
@@ -19,7 +19,7 @@ Tessel Pass has no internet permission by design, and its source code is open on
 • 10 tailored item types: Logins, Payment Cards, Identities, Bank Accounts, Wi-Fi, Crypto Wallets, Servers / SSH, Databases, API Keys, and Secure Notes
 • Built-in 2FA Authenticator (TOTP & Steam Guard) with live countdown rings, aggregated Codes tab, and auto-copy TOTP on autofill
 • Import 2FA tokens from Google Authenticator, Aegis, and 2FAS
-• Android Autofill for apps and browsers while unlocked
+• Android Autofill, Passkeys (Credential Manager on Android 14+), and on-device FIDO CXF credential transfer
 • Security Health Dashboard (A–E score) to find and fix weak, reused, short, or aging passwords
 • Offline password and passphrase generator with zxcvbn strength checks
 
