@@ -109,11 +109,37 @@ class ImportExportViewModel @Inject constructor(
     /** Whether the open vault needs a key file (offered as an export option). */
     val vaultUsesKeyFile: Boolean get() = repository.usesKeyFile()
 
+    /** Held across Activity recreation while the SAF CreateDocument picker is open; zeroed on finish/clear. */
+    private var pendingExportPassword: CharArray? = null
+    private var pendingExportKeepKeyFile: Boolean = false
+
+    fun prepareExport(password: String, keepKeyFile: Boolean) {
+        pendingExportPassword?.fill('\u0000')
+        pendingExportPassword = password.toCharArray()
+        pendingExportKeepKeyFile = keepKeyFile
+    }
+
+    fun completePreparedExport(uri: Uri?) {
+        val password = pendingExportPassword
+        val keepKeyFile = pendingExportKeepKeyFile
+        pendingExportPassword = null
+        pendingExportKeepKeyFile = false
+        if (uri == null || password == null) {
+            password?.fill('\u0000')
+            return
+        }
+        exportChars(uri, password, keepKeyFile)
+    }
+
     fun export(uri: Uri, password: String, keepKeyFile: Boolean = false) {
+        exportChars(uri, password.toCharArray(), keepKeyFile)
+    }
+
+    private fun exportChars(uri: Uri, password: CharArray, keepKeyFile: Boolean) {
         viewModelScope.launch {
             _state.value = ImportExportUiState(busy = true)
             try {
-                val bytes = repository.exportKdbx(password.toCharArray(), keepKeyFile)
+                val bytes = repository.exportKdbx(password, keepKeyFile)
                 withContext(Dispatchers.IO) {
                     context.contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
                         ?: throw LocalizedException(uiText(R.string.backup_could_not_open_file), "Could not open file")
@@ -122,6 +148,8 @@ class ImportExportViewModel @Inject constructor(
                 _state.value = ImportExportUiState(message = uiPlural(R.plurals.backup_exported, count))
             } catch (e: Exception) {
                 _state.value = ImportExportUiState(error = e.userMessage(uiText(R.string.backup_export_failed)))
+            } finally {
+                password.fill('\u0000')
             }
         }
     }
@@ -145,6 +173,8 @@ class ImportExportViewModel @Inject constructor(
     }
 
     override fun onCleared() {
+        pendingExportPassword?.fill('\u0000')
+        pendingExportPassword = null
         yubiKey.reset()
     }
 

@@ -128,7 +128,7 @@ fun ItemDetailScreen(
     val context = LocalContext.current
     var confirmTrash by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf<String?>(null) }
-    var saving by remember { mutableStateOf<String?>(null) }
+    var saving by rememberSaveable { mutableStateOf<String?>(null) }
 
     LaunchedEffect(itemId) { viewModel.load(itemId) }
     LaunchedEffect(state.deleted) { if (state.deleted) onBack() }

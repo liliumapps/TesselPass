@@ -360,6 +360,7 @@ class SettingsViewModel @Inject constructor(
         yubiKeyJob?.cancel()
         yubiKeyJob = null
         _yubiKeyBusy.value = false
+        _passwordChangeBusy.value = false
         yubiKey.reset()
     }
 
@@ -368,16 +369,35 @@ class SettingsViewModel @Inject constructor(
     /** Whether the open vault needs a YubiKey, so changing the password asks for it. */
     val usesYubiKey: Boolean get() = crypto.usesChallenge()
 
+    private val _passwordChangeBusy = MutableStateFlow(false)
+    val passwordChangeBusy: StateFlow<Boolean> = _passwordChangeBusy.asStateFlow()
+
+    private val _passwordChangeResult = MutableStateFlow<VaultCrypto.PasswordChange?>(null)
+    val passwordChangeResult: StateFlow<VaultCrypto.PasswordChange?> = _passwordChangeResult.asStateFlow()
+
+    fun consumePasswordChangeResult() {
+        _passwordChangeResult.value = null
+    }
+
     /** Change the master password; a vault with a YubiKey asks the key through [yubiKey]. */
-    fun changeMasterPassword(current: String, next: String, onResult: (VaultCrypto.PasswordChange) -> Unit) {
+    fun changeMasterPassword(current: String, next: String) {
+        if (_passwordChangeBusy.value) return
         yubiKeyJob?.cancel()
         yubiKeyJob = viewModelScope.launch {
-            val slot = vault.value?.yubiKeySlot
-            val result = crypto.changeMasterPassword(current.toCharArray(), next.toCharArray(), slot?.let(yubiKey::responder))
-            yubiKey.reset()
-            refreshBiometric()
-            refreshKeyParts()
-            onResult(result)
+            _passwordChangeBusy.value = true
+            _passwordChangeResult.value = null
+            try {
+                val slot = vault.value?.yubiKeySlot
+                val result = crypto.changeMasterPassword(current.toCharArray(), next.toCharArray(), slot?.let(yubiKey::responder))
+                yubiKey.reset()
+                refreshBiometric()
+                refreshKeyParts()
+                _passwordChangeResult.value = result
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } finally {
+                _passwordChangeBusy.value = false
+            }
         }
     }
 }

@@ -26,6 +26,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -71,12 +72,16 @@ fun ImportExportScreen(onBack: () -> Unit, viewModel: ImportExportViewModel = hi
     val exportEnabled by viewModel.exportEnabled.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val toast = rememberUiToast()
-    var exporting by remember { mutableStateOf(false) }
-    var importing by remember { mutableStateOf<Uri?>(null) }
+    var exporting by rememberSaveable { mutableStateOf(false) }
+    var importing by rememberSaveable { mutableStateOf<Uri?>(null) }
     LaunchedEffect(state.message, state.error) {
         (state.message ?: state.error)?.let { toast(it); viewModel.clearMessage() }
     }
     val pickImport = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { if (it != null) importing = it }
+    val createExport = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
+        exporting = false
+        viewModel.completePreparedExport(uri)
+    }
     val keyWanted by viewModel.keyWanted.collectAsStateWithLifecycle()
     val keyState by viewModel.yubiKey.state.collectAsStateWithLifecycle()
     YubiKeyListener(viewModel.yubiKey, enabled = keyWanted)
@@ -143,7 +148,14 @@ fun ImportExportScreen(onBack: () -> Unit, viewModel: ImportExportViewModel = hi
         }
     }
 
-    if (exporting) ExportSheet(viewModel, onDone = { exporting = false })
+    if (exporting) ExportSheet(
+        viewModel = viewModel,
+        onChooseWhere = { password, keepKeyFile ->
+            viewModel.prepareExport(password, keepKeyFile && viewModel.vaultUsesKeyFile)
+            createExport.launch("Tessel Pass-${System.currentTimeMillis() / 1000}.kdbx")
+        },
+        onDone = { exporting = false },
+    )
     importing?.let { uri -> ImportSheet(uri, viewModel, onDone = { importing = null }) }
     AuthenticatorImport(otpImport)
     state.transfer?.let { preview ->
@@ -177,13 +189,13 @@ fun ImportExportScreen(onBack: () -> Unit, viewModel: ImportExportViewModel = hi
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ExportSheet(viewModel: ImportExportViewModel, onDone: () -> Unit) {
+private fun ExportSheet(
+    viewModel: ImportExportViewModel,
+    onChooseWhere: (password: String, keepKeyFile: Boolean) -> Unit,
+    onDone: () -> Unit,
+) {
     var password by remember { mutableStateOf("") }
-    var keepKeyFile by remember { mutableStateOf(true) }
-    val create = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
-        if (uri != null) viewModel.export(uri, password, keepKeyFile && viewModel.vaultUsesKeyFile)
-        onDone()
-    }
+    var keepKeyFile by rememberSaveable { mutableStateOf(true) }
     QpModalSheet(onDismiss = onDone) {
         Column(Modifier.padding(horizontal = 16.dp).navigationBarsPadding().padding(bottom = 16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(stringResource(R.string.backup_export_password), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(horizontal = 6.dp))
@@ -217,7 +229,7 @@ private fun ExportSheet(viewModel: ImportExportViewModel, onDone: () -> Unit) {
             PrimaryButton(
                 text = stringResource(R.string.backup_choose_where),
                 enabled = PasswordPolicy.isAcceptable(password),
-                onClick = { create.launch("Tessel Pass-${System.currentTimeMillis() / 1000}.kdbx") },
+                onClick = { onChooseWhere(password, keepKeyFile) },
             )
         }
     }

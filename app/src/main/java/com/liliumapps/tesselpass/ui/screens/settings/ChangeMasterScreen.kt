@@ -12,6 +12,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -51,8 +52,21 @@ fun ChangeMasterScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltVi
     var next by remember { mutableStateOf("") }
     var confirm by remember { mutableStateOf("") }
     var wrongCurrent by rememberSaveable { mutableStateOf(false) }
-    var loading by rememberSaveable { mutableStateOf(false) }
+    val loading by viewModel.passwordChangeBusy.collectAsStateWithLifecycle()
+    val passwordChangeResult by viewModel.passwordChangeResult.collectAsStateWithLifecycle()
     var failure by remember { mutableStateOf<UiText?>(null) }
+    LaunchedEffect(passwordChangeResult) {
+        val result = passwordChangeResult ?: return@LaunchedEffect
+        viewModel.consumePasswordChangeResult()
+        when (result) {
+            VaultCrypto.PasswordChange.Done -> {
+                toast(changed)
+                onBack()
+            }
+            VaultCrypto.PasswordChange.WrongCurrent -> wrongCurrent = true
+            is VaultCrypto.PasswordChange.Failed -> failure = result.text
+        }
+    }
     // A vault with a YubiKey asks it for the new password's fresh key derivation seed.
     val usesYubiKey = remember { viewModel.usesYubiKey }
     val keyState by viewModel.yubiKey.state.collectAsStateWithLifecycle()
@@ -100,7 +114,7 @@ fun ChangeMasterScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltVi
                 YubiKeyPrompt(
                     state = keyState,
                     active = waiting,
-                    onCancel = if (waiting) { { viewModel.cancelYubiKey(); loading = false } } else null,
+                    onCancel = if (waiting) viewModel::cancelYubiKey else null,
                 )
             }
             PrimaryButton(
@@ -108,19 +122,9 @@ fun ChangeMasterScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltVi
                 loading = loading,
                 enabled = acceptable && matches,
                 onClick = {
-                    loading = true
                     failure = null
-                    viewModel.changeMasterPassword(current, next) { result ->
-                        loading = false
-                        when (result) {
-                            VaultCrypto.PasswordChange.Done -> {
-                                toast(changed)
-                                onBack()
-                            }
-                            VaultCrypto.PasswordChange.WrongCurrent -> wrongCurrent = true
-                            is VaultCrypto.PasswordChange.Failed -> failure = result.text
-                        }
-                    }
+                    wrongCurrent = false
+                    viewModel.changeMasterPassword(current, next)
                 },
             )
             Text(

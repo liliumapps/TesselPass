@@ -250,7 +250,11 @@ private fun CreateVaultScreen(
     var passwordShown by rememberSaveable { mutableStateOf(false) }
     var confirmShown by rememberSaveable { mutableStateOf(false) }
     var folder by rememberSaveable { mutableStateOf<Uri?>(null) }
-    var keyFile by remember { mutableStateOf<VaultCrypto.KeyFileSource?>(null) }
+    var keyFileUri by rememberSaveable { mutableStateOf<Uri?>(null) }
+    var keyFileIsNew by rememberSaveable { mutableStateOf(false) }
+    val keyFile = remember(keyFileUri, keyFileIsNew) {
+        keyFileUri?.let { if (keyFileIsNew) VaultCrypto.KeyFileSource.New(it) else VaultCrypto.KeyFileSource.Existing(it) }
+    }
     val keyFileName = remember(keyFile) { keyFile?.let { fileLabel(context, it.uri) } }
     var yubiKeySlot by rememberSaveable { mutableStateOf<Int?>(null) }
     val extra = ExtraProtection(keyFileName = keyFileName, yubiKeySlot = yubiKeySlot)
@@ -377,9 +381,9 @@ private fun CreateVaultScreen(
                         InfoNote(stringResource(R.string.setup_extra_warning), tone = BadgeTone.Warn)
                         KeyFileChoice(
                             selectedName = keyFileName,
-                            onNone = { keyFile = null },
-                            onPickExisting = { keyFile = VaultCrypto.KeyFileSource.Existing(it) },
-                            onCreateNew = { keyFile = VaultCrypto.KeyFileSource.New(it) },
+                            onNone = { keyFileUri = null; keyFileIsNew = false },
+                            onPickExisting = { keyFileUri = it; keyFileIsNew = false },
+                            onCreateNew = { keyFileUri = it; keyFileIsNew = true },
                             createdNew = keyFile is VaultCrypto.KeyFileSource.New,
                             onHelp = { page = KeyPage.KEY_FILE_HELP },
                             enabled = !state.loading && !state.awaitingKey,
