@@ -18,7 +18,7 @@
     <compatibility-package android:name="org.chromium.chrome" android:maxLongVersionCode="10000000000" />
     <compatibility-package android:name="com.google.android.apps.chrome" android:maxLongVersionCode="10000000000" />
     <compatibility-package android:name="org.mozilla.fenix" android:maxLongVersionCode="10000000000" />
-    <compatibility-package android:name="org.mozilla.fenix.nightly" android:maxLongVersionCode="10000000000" />
+    <compatibility-package android:name="org.mozilla.fennec_aurora" android:maxLongVersionCode="10000000000" />
     <compatibility-package android:name="org.mozilla.focus" android:maxLongVersionCode="10000000000" />
     <compatibility-package android:name="org.mozilla.klar" android:maxLongVersionCode="10000000000" />
     <compatibility-package android:name="org.mozilla.fennec_fdroid" android:maxLongVersionCode="10000000000" />
@@ -52,5 +52,4 @@
     <compatibility-package android:name="com.stoutner.privacybrowser.standard" android:maxLongVersionCode="10000000000" />
     <compatibility-package android:name="mark.via.gp" android:maxLongVersionCode="10000000000" />
     <compatibility-package android:name="com.mmbox.xbrowser" android:maxLongVersionCode="10000000000" />
-    <compatibility-package android:name="com.google.android.captiveportallogin" android:maxLongVersionCode="10000000000" />
 </autofill-service>
