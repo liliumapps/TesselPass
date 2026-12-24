@@ -128,7 +128,7 @@ object KdbxMerge {
                 val content = when {
                     theirs.modified > ours.modified -> withMergedHistory(theirs, ours, history)
                     theirs.modified < ours.modified -> withMergedHistory(ours, theirs, history)
-                    else -> ours
+                    else -> mergeSameSecond(ours, theirs, history)
                 }
                 val target = when {
                     theirs.moved <= ours.moved -> located.parent
@@ -237,8 +237,41 @@ object KdbxMerge {
     private fun withMergedHistory(newer: Entry, older: Entry, limits: KdbxHistory.Limits): Entry {
         val versions = (newer.history + older.history + older.copy(history = emptyList()))
             .filter { it.modified < newer.modified }
-            .distinctBy { it.modified }
+            .distinctBy { it.modified to contentKey(it) }
             .sortedBy { it.modified }
         return newer.copy(history = KdbxHistory.trim(newer, versions, limits))
     }
+
+    /**
+     * When both copies were edited in the exact same second, keep [ours] as current but preserve
+     * [theirs] in history if its content differs (and merge any distinct history versions), so
+     * conflicting same-second edits are never silently lost while re-importing the same file stays
+     * a no-op.
+     */
+    private fun mergeSameSecond(ours: Entry, theirs: Entry, limits: KdbxHistory.Limits): Entry {
+        val oursKey = contentKey(ours)
+        val theirsKey = contentKey(theirs)
+        val sameContent = oursKey == theirsKey
+        val extra = if (sameContent) emptyList() else listOf(theirs.copy(history = emptyList()))
+        val combined = (ours.history + theirs.history + extra)
+            .filter { it.modified < ours.modified || (it.modified == ours.modified && contentKey(it) != oursKey) }
+            .distinctBy { it.modified to contentKey(it) }
+            .sortedBy { it.modified }
+        if (sameContent && combined.map { it.modified to contentKey(it) } == ours.history.map { it.modified to contentKey(it) }) {
+            return ours
+        }
+        return ours.copy(history = KdbxHistory.trim(ours, combined, limits))
+    }
+
+    private fun contentKey(entry: Entry): List<Any?> = listOf(
+        entry.fields.entries.sortedBy { it.key }.map { (k, v) -> k to v.content },
+        entry.binaries.map { it.name to it.hash },
+        entry.tags,
+        entry.customData.entries.sortedBy { it.key }.map { (k, v) -> k to v.value },
+        entry.overrideUrl,
+        entry.icon,
+        entry.customIconUuid,
+        entry.foregroundColor,
+        entry.backgroundColor,
+    )
 }
