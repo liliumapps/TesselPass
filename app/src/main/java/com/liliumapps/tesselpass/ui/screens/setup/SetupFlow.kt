@@ -243,8 +243,8 @@ private fun CreateVaultScreen(
     val context = LocalContext.current
     val defaultName = stringResource(R.string.setup_default_vault_name)
     var name by rememberSaveable { mutableStateOf(if (firstVault) defaultName else "") }
-    var password by rememberSaveable { mutableStateOf("") }
-    var confirm by rememberSaveable { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var confirm by remember { mutableStateOf("") }
     // A suggested password is shown in both fields, so it can be written down.
     var passwordShown by rememberSaveable { mutableStateOf(false) }
     var confirmShown by rememberSaveable { mutableStateOf(false) }
@@ -432,7 +432,7 @@ private fun OpenVaultScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    var password by rememberSaveable { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
     var keyFile by rememberSaveable { mutableStateOf<Uri?>(null) }
     var keepInPlace by rememberSaveable { mutableStateOf(true) }
     // Opening a database that needs a YubiKey is free: nobody is kept from their data.

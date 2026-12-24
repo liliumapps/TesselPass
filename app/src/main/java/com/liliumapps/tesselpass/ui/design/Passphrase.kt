@@ -30,6 +30,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -63,7 +64,7 @@ object MasterPassphrase {
  */
 @Composable
 fun PassphraseSuggestion(onUse: (String) -> Unit, modifier: Modifier = Modifier) {
-    var suggestion by rememberSaveable { mutableStateOf<String?>(null) }
+    var suggestion by remember { mutableStateOf<String?>(null) }
     Column(
         modifier.fillMaxWidth().background(MaterialTheme.ext.accentSoft, MaterialTheme.shapes.medium).padding(start = 14.dp, end = 6.dp, top = 12.dp, bottom = 4.dp),
     ) {
@@ -112,7 +113,7 @@ fun PassphraseSuggestButton(onUse: (String) -> Unit) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PassphraseSheet(onUse: (String) -> Unit, onDismiss: () -> Unit) {
-    var suggestion by rememberSaveable { mutableStateOf(MasterPassphrase.suggest()) }
+    var suggestion by remember { mutableStateOf(MasterPassphrase.suggest()) }
     QpModalSheet(onDismiss = onDismiss) {
         Column(
             Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).navigationBarsPadding().padding(bottom = 16.dp),

@@ -167,7 +167,7 @@ fun UnlockScreen(
     val multiVault = sortedVaults.size > 1
     val vaultLimitReached = !isPro && vaults.size >= Limits.Free.vaults
 
-    var password by rememberSaveable(active?.id) { mutableStateOf("") }
+    var password by remember(active?.id) { mutableStateOf("") }
     // A key file picked for this unlock, or none (Unlock options); remembered once the vault opens.
     var keyFileOverride by remember(active?.id) { mutableStateOf<Uri?>(null) }
     var withoutKeyFile by remember(active?.id) { mutableStateOf(false) }

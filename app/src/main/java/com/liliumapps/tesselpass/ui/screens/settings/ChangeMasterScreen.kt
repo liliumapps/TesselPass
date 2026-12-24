@@ -47,9 +47,9 @@ import com.liliumapps.tesselpass.ui.design.YubiKeyPrompt
 fun ChangeMasterScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltViewModel()) {
     val toast = LocalToast.current
     val changed = stringResource(R.string.change_master_done)
-    var current by rememberSaveable { mutableStateOf("") }
-    var next by rememberSaveable { mutableStateOf("") }
-    var confirm by rememberSaveable { mutableStateOf("") }
+    var current by remember { mutableStateOf("") }
+    var next by remember { mutableStateOf("") }
+    var confirm by remember { mutableStateOf("") }
     var wrongCurrent by rememberSaveable { mutableStateOf(false) }
     var loading by rememberSaveable { mutableStateOf(false) }
     var failure by remember { mutableStateOf<UiText?>(null) }
