@@ -10,6 +10,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -191,6 +192,9 @@ class AppViewModel @Inject constructor(
     /** Handle a `.kdbx` file opened via ACTION_VIEW or shared via ACTION_SEND. */
     fun handleExternalFile(uri: Uri) {
         viewModelScope.launch {
+            // Wait until the vault list has loaded from DataStore on cold start so existing vaults
+            // are recognized and free vault limits cannot be bypassed.
+            crypto.status.first { it != null }
             val existing = crypto.vaults.value.firstOrNull { it.documentUri == uri.toString() }
             if (existing != null) {
                 if (crypto.isUnlocked && crypto.activeVault.value?.id == existing.id) return@launch

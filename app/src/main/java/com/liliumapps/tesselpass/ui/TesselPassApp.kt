@@ -86,12 +86,6 @@ fun TesselPassApp(
     val effectiveAccent = if (isPro) AccentPalette.fromKdbxColor(activeVaultColor) ?: settings.accent else settings.accent
     val context = LocalContext.current
 
-    LaunchedEffect(pendingExternalFile) {
-        val uri = pendingExternalFile ?: return@LaunchedEffect
-        appViewModel.handleExternalFile(uri)
-        onIncomingFileConsumed()
-    }
-
     val darkTheme = when (settings.themeMode) {
         ThemeMode.SYSTEM -> isSystemInDarkTheme()
         ThemeMode.LIGHT -> false
@@ -141,6 +135,14 @@ fun TesselPassApp(
         }
         // Minimal app-wide settings reachable from both the opening/unlock screen and setup pages.
         var preUnlockPage by rememberSaveable { mutableStateOf(LockedPage.UNLOCK) }
+        val vaultsLoaded = uiState.phase != AppPhase.LOADING || uiState.opening
+        LaunchedEffect(pendingExternalFile, vaultsLoaded) {
+            val uri = pendingExternalFile ?: return@LaunchedEffect
+            if (!vaultsLoaded) return@LaunchedEffect
+            preUnlockPage = LockedPage.UNLOCK
+            appViewModel.handleExternalFile(uri)
+            onIncomingFileConsumed()
+        }
         LaunchedEffect(uiState.phase) {
             if (uiState.phase != AppPhase.LOCKED && uiState.phase != AppPhase.SETUP) {
                 preUnlockPage = LockedPage.UNLOCK
