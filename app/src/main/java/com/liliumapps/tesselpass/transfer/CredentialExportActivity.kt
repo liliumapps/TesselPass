@@ -23,6 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -120,10 +121,12 @@ class CredentialExportActivity : FragmentActivity() {
                     if (!ready) {
                         SheetUnlock(activity = this, accent = settings.accent, purpose = stringResource(R.string.transfer_unlock_purpose, importerName), onCancel = { fail(ImportCredentialsCancellationException()) })
                     } else {
-                        val wanted = request.request.credentialTypes.intersect(transfer.types)
-                        // How many items have something of the asked types (what will be sent).
-                        val count = remember(items, wanted) {
-                            CxfCodec.export(items, emptyList(), "", "", wanted, 0).itemCount
+                        val wanted = remember(request) { request.request.credentialTypes.intersect(transfer.types) }
+                        // How many items have something of the asked types (computed off the main thread).
+                        val count by produceState(initialValue = 0, items, wanted) {
+                            value = if (wanted.isEmpty()) 0 else withContext(Dispatchers.Default) {
+                                CxfCodec.countExportable(items, wanted)
+                            }
                         }
                         var sending by remember { mutableStateOf(false) }
                         Column(
@@ -141,10 +144,15 @@ class CredentialExportActivity : FragmentActivity() {
                                 icon = Icons.Filled.SwapHoriz,
                             )
                             InfoNote(stringResource(R.string.transfer_send_trust), icon = Icons.Filled.Lock)
-                            PrimaryButton(text = stringResource(R.string.transfer_send), loading = sending, onClick = {
-                                sending = true
-                                send(request)
-                            })
+                            PrimaryButton(
+                                text = stringResource(R.string.transfer_send),
+                                enabled = wanted.isNotEmpty() && count > 0,
+                                loading = sending,
+                                onClick = {
+                                    sending = true
+                                    send(request)
+                                },
+                            )
                             TextButton(onClick = { fail(ImportCredentialsCancellationException()) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.action_cancel)) }
                         }
                     }
@@ -155,15 +163,28 @@ class CredentialExportActivity : FragmentActivity() {
 
     private fun send(request: ProviderImportCredentialsRequest) {
         lifecycleScope.launch {
+            if (!crypto.isUnlocked || !repository.loaded.value) {
+                fail(ImportCredentialsCancellationException("Vault is locked"))
+                return@launch
+            }
+            val wanted = request.request.credentialTypes.intersect(transfer.types)
+            if (wanted.isEmpty()) {
+                fail(ImportCredentialsCancellationException("No supported credential types requested"))
+                return@launch
+            }
             val plan = withContext(Dispatchers.Default) {
                 CxfCodec.export(
                     items = repository.items.value,
                     folders = repository.folders.value,
                     vaultId = crypto.activeVault.value?.id.orEmpty(),
                     vaultName = crypto.activeVault.value?.name ?: "Tessel Pass",
-                    requestedTypes = request.request.credentialTypes.intersect(transfer.types),
+                    requestedTypes = wanted,
                     nowSeconds = System.currentTimeMillis() / 1000,
                 )
+            }
+            if (plan.itemCount == 0) {
+                fail(ImportCredentialsCancellationException("No matching credentials to export"))
+                return@launch
             }
             runCatching {
                 val result = Intent()

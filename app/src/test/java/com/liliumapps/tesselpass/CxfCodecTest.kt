@@ -38,7 +38,7 @@ class CxfCodecTest {
     private val wifi = VaultItem(type = ItemType.WIFI, title = "Home", fields = mapOf("ssid" to "Fjord", "password" to "river-otter", "security" to "WPA2"), createdAt = 1, updatedAt = 1)
     private val card = VaultItem(type = ItemType.CARD, title = "Visa", fields = mapOf("number" to "4111 1111 1111 1111", "cardholder" to "ALICE", "expiry" to "09/28", "cvv" to "123"), createdAt = 1, updatedAt = 1)
 
-    private fun export(types: Set<String> = emptySet()) =
+    private fun export(types: Set<String> = CxfCodec.SUPPORTED_TYPES) =
         CxfCodec.export(listOf(login, wifi, card), listOf(folder), "vault-1", "Personal", types, nowSeconds = 1_800_000_000)
 
     @Test
@@ -64,8 +64,18 @@ class CxfCodecTest {
     fun onlyRequestedTypesAreSent() {
         val plan = export(setOf(CxfCodec.WIFI))
         assertEquals(1, plan.itemCount)
+        assertEquals(1, CxfCodec.countExportable(listOf(login, wifi, card), setOf(CxfCodec.WIFI)))
         assertTrue("river-otter" in plan.json)
         assertFalse("correct-horse" in plan.json)
+    }
+
+    @Test
+    fun emptyRequestedTypesExportsNothing() {
+        val plan = export(emptySet())
+        assertEquals(0, plan.itemCount)
+        assertEquals(0, CxfCodec.countExportable(listOf(login, wifi, card), emptySet()))
+        assertFalse("correct-horse" in plan.json)
+        assertFalse("river-otter" in plan.json)
     }
 
     @Test

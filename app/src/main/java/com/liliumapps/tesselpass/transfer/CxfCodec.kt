@@ -40,10 +40,10 @@ object CxfCodec {
         folders: List<Folder>,
         vaultId: String,
         vaultName: String,
-        requestedTypes: Set<String>,
+        requestedTypes: Set<String> = SUPPORTED_TYPES,
         nowSeconds: Long,
     ): ExportPlan {
-        val types = requestedTypes.ifEmpty { SUPPORTED_TYPES }
+        val types = requestedTypes
         val exported = JSONArray()
         val exportedIds = mutableSetOf<String>()
         items.filter { !it.deleted }.forEach { item ->
@@ -83,6 +83,41 @@ object CxfCodec {
             .put("timestamp", nowSeconds)
             .put("accounts", JSONArray().put(account))
         return ExportPlan(header.toString(), exported.length())
+    }
+
+    /** Count how many non-deleted items have at least one credential in [requestedTypes]. */
+    fun countExportable(items: List<VaultItem>, requestedTypes: Set<String>): Int {
+        if (requestedTypes.isEmpty()) return 0
+        return items.count { !it.deleted && hasExportableCredential(it, requestedTypes) }
+    }
+
+    private fun hasExportableCredential(item: VaultItem, types: Set<String>): Boolean {
+        val f = item.fields
+        val used = mutableSetOf<String>()
+        when (item.type) {
+            ItemType.WIFI -> if (WIFI in types) return true
+            ItemType.CARD -> if (CREDIT_CARD in types) return true
+            else -> {}
+        }
+        if (item.type != ItemType.WIFI && BASIC_AUTH in types && (!f["username"].isNullOrEmpty() || !f["password"].isNullOrEmpty())) return true
+        if (TOTP in types && !item.totpSecret.isNullOrBlank()) return true
+        if (SSH_KEY in types && item.type == ItemType.SERVER && sshKey(f["privateKey"]) != null) return true
+        if (NOTE in types && item.notes.isNotBlank()) return true
+        if (CUSTOM_FIELDS in types) {
+            if (item.type == ItemType.WIFI && WIFI in types) used += setOf("ssid", "password", "security")
+            if (item.type == ItemType.CARD && CREDIT_CARD in types) used += setOf("number", "cardholder", "brand", "cvv", "pin", "expiry")
+            if (item.type != ItemType.WIFI && BASIC_AUTH in types) used += setOf("username", "password")
+            if (SSH_KEY in types && item.type == ItemType.SERVER && sshKey(f["privateKey"]) != null) used += "privateKey"
+            val hasSchemaExtra = item.type.schema.any { spec ->
+                spec.key !in used && spec.key != "url" && spec.key != "appId" && !f[spec.key].isNullOrBlank()
+            }
+            if (hasSchemaExtra) return true
+            val hasCustomExtra = item.customFields.any {
+                it.value.isNotBlank() && !VaultItem.EXTRA_URL_FIELD.matches(it.label) && it.label != AppLinks.SIGNATURE_FIELD && !it.label.startsWith(PASSKEY_PREFIX)
+            }
+            if (hasCustomExtra) return true
+        }
+        return false
     }
 
     private fun credentialsFor(item: VaultItem, types: Set<String>): JSONArray {
