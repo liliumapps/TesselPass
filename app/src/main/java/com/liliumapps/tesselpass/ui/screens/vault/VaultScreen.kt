@@ -221,7 +221,12 @@ fun VaultScreen(
             favoritesActive = state.filter == VaultFilter.Favorites,
             onSelectTab = viewModel::setTab,
             onToggleFavorites = {
-                viewModel.setFilter(if (state.filter == VaultFilter.Favorites) VaultFilter.All else VaultFilter.Favorites)
+                if (state.filter == VaultFilter.Favorites) {
+                    viewModel.setFilter(VaultFilter.All)
+                } else {
+                    viewModel.setTab(FolderTab.All)
+                    viewModel.setFilter(VaultFilter.Favorites)
+                }
             },
             onLongPressFolder = { editingFolder = it },
         )
