@@ -11,7 +11,8 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import com.liliumapps.tesselpass.domain.AppSettings
 import com.liliumapps.tesselpass.domain.SortOrder
 import com.liliumapps.tesselpass.domain.VaultView
@@ -30,6 +31,11 @@ class SettingsRepository @Inject constructor(
     @ApplicationContext private val context: Context,
 ) {
     internal val appContext: Context get() = context
+    internal val unlockerInstalled: MutableStateFlow<Boolean> = MutableStateFlow(ProUnlocker.isInstalledAndVerified(context))
+
+    internal fun refreshUnlocker() {
+        unlockerInstalled.value = ProUnlocker.isInstalledAndVerified(context)
+    }
     private object Keys {
         val THEME = stringPreferencesKey("theme_mode")
         val ACCENT = stringPreferencesKey("accent")
@@ -58,11 +64,11 @@ class SettingsRepository @Inject constructor(
         val DEBUG_PRO = booleanPreferencesKey("debug_pro")
     }
 
-    val settings: Flow<AppSettings> = context.settingsDataStore.data.map { p ->
+    val settings: Flow<AppSettings> = combine(context.settingsDataStore.data, unlockerInstalled) { p, unlocked ->
         val accent = AccentPalette.fromName(p[Keys.ACCENT])
         // One default for the developer switch, shared by the Pro check below and `debugPro`.
         val debugPro = p[Keys.DEBUG_PRO] ?: true
-        val pro = ProAccess.isPro(debugPro, ProUnlocker.isInstalledAndVerified(context))
+        val pro = ProAccess.isPro(debugPro, unlocked)
         AppSettings(
             themeMode = runCatching { ThemeMode.valueOf(p[Keys.THEME] ?: "SYSTEM") }.getOrDefault(ThemeMode.SYSTEM),
             accent = accent.shownWith(pro),

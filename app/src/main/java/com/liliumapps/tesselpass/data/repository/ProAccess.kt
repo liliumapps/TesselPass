@@ -7,7 +7,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -30,17 +29,15 @@ class ProAccess @Inject constructor(
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
-    private val unlockerInstalled = MutableStateFlow(ProUnlocker.isInstalledAndVerified(settings.appContext))
-
-    val isPro: StateFlow<Boolean> = combine(settings.settings, unlockerInstalled) { appSettings, unlocked ->
+    val isPro: StateFlow<Boolean> = combine(settings.settings, settings.unlockerInstalled) { appSettings, unlocked ->
         isPro(debugPro = appSettings.debugPro, unlockerInstalled = unlocked)
-    }.stateIn(scope, SharingStarted.Eagerly, unlockerInstalled.value)
+    }.stateIn(scope, SharingStarted.Eagerly, settings.unlockerInstalled.value)
 
     val limits: Flow<Limits> = isPro.map(Limits::of)
 
     /** Re-checks whether the Pro unlocker app is installed (e.g. when returning to the app). */
     fun refresh() {
-        unlockerInstalled.value = ProUnlocker.isInstalledAndVerified(settings.appContext)
+        settings.refreshUnlocker()
     }
 
     /** Whether [feature] is available right now. */
