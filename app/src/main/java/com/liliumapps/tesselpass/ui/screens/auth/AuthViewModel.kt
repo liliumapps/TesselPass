@@ -47,6 +47,8 @@ data class AuthUiState(
     val fingerprintNeedsKey: Boolean = false,
     /** Fingerprint is on for the selected vault with a YubiKey, but its quick-unlock session ended. */
     val fingerprintSessionEnded: Boolean = false,
+    /** Vault ID for which biometric and file-access flags have settled (prevents stale switch effects). */
+    val settledVaultId: String? = null,
 )
 
 /** Setup (create or open a vault) and unlocking the selected vault. */
@@ -95,7 +97,7 @@ class AuthViewModel @Inject constructor(
 
     init {
         refreshBiometric()
-        viewModelScope.launch { crypto.activeVault.collect { checkFileAccess() } }
+        viewModelScope.launch { crypto.activeVault.collect { refreshForActiveVault() } }
         viewModelScope.launch { crypto.vaults.collect { refreshBiometric() } }
         // Locking may leave a quick-unlock session behind (a vault with a YubiKey): offer fingerprint then.
         // Also clear any lingering loading state so the unlock cover can never get stuck after locking.
@@ -196,7 +198,33 @@ class AuthViewModel @Inject constructor(
 
     /** Check again, e.g. when the screen comes back (access may have been restored meanwhile). */
     fun checkFileAccess() {
-        viewModelScope.launch { _fileAccessLost.value = !crypto.hasFileAccess() }
+        viewModelScope.launch {
+            val targetId = crypto.activeVault.value?.id
+            val lost = !crypto.hasFileAccess()
+            if (crypto.activeVault.value?.id == targetId) {
+                _fileAccessLost.value = lost
+            }
+        }
+    }
+
+    private fun refreshForActiveVault() {
+        viewModelScope.launch {
+            val targetId = crypto.activeVault.value?.id
+            val lost = !crypto.hasFileAccess()
+            val available = crypto.fingerprintAvailable()
+            val needsKey = available && crypto.fingerprintNeedsYubiKey()
+            val sessionEnded = crypto.fingerprintSessionEnded()
+            val bioIds = crypto.fingerprintAvailableVaultIds()
+            if (crypto.activeVault.value?.id != targetId) return@launch
+            _fileAccessLost.value = lost
+            _biometricVaultIds.value = bioIds
+            _state.value = _state.value.copy(
+                biometricAvailable = available,
+                fingerprintNeedsKey = needsKey,
+                fingerprintSessionEnded = sessionEnded,
+                settledVaultId = targetId,
+            )
+        }
     }
 
     /** Point the vault at its file again (picked with the system file picker). */
@@ -211,12 +239,18 @@ class AuthViewModel @Inject constructor(
 
     private fun refreshBiometric() {
         viewModelScope.launch {
+            val targetId = crypto.activeVault.value?.id
             val available = crypto.fingerprintAvailable()
-            _biometricVaultIds.value = crypto.fingerprintAvailableVaultIds()
+            val needsKey = available && crypto.fingerprintNeedsYubiKey()
+            val sessionEnded = crypto.fingerprintSessionEnded()
+            val bioIds = crypto.fingerprintAvailableVaultIds()
+            if (crypto.activeVault.value?.id != targetId) return@launch
+            _biometricVaultIds.value = bioIds
             _state.value = _state.value.copy(
                 biometricAvailable = available,
-                fingerprintNeedsKey = available && crypto.fingerprintNeedsYubiKey(),
-                fingerprintSessionEnded = crypto.fingerprintSessionEnded(),
+                fingerprintNeedsKey = needsKey,
+                fingerprintSessionEnded = sessionEnded,
+                settledVaultId = targetId,
             )
         }
     }
@@ -240,10 +274,10 @@ class AuthViewModel @Inject constructor(
         // Not while an unlock is being checked: its failure must count against the vault it was for.
         if (operating) return
         viewModelScope.launch {
+            _state.value = _state.value.copy(error = null, biometricAvailable = false, settledVaultId = null)
             crypto.selectVault(id)
             yubiKey.reset()
-            _state.value = _state.value.copy(error = null)
-            refreshBiometric()
+            refreshForActiveVault()
         }
     }
 

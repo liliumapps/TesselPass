@@ -142,6 +142,7 @@ fun UnlockScreen(
     viewModel: AuthViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { viewModel.clearError() }
     // Tessel Pass's windows already keep autofill out (IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS),
     // and the master password field has no autofill content type. Belt and braces: drop any autofill
     // context when this screen goes away, so no service is ever asked to save the master password.
@@ -228,19 +229,20 @@ fun UnlockScreen(
         }
     }
 
-    // Auto-prompt biometric whenever the active vault has no blocking issues (no file lost or lockout).
-    LaunchedEffect(state.biometricAvailable, active?.id, fileAccessLost, locked) {
-        if (state.biometricAvailable && !locked && !fileAccessLost) launchBiometric()
+    // Auto-prompt biometric whenever the active vault has settled with no blocking issues.
+    val vaultSettled = active != null && state.settledVaultId == active?.id
+    LaunchedEffect(vaultSettled, state.biometricAvailable, active?.id, fileAccessLost, locked) {
+        if (vaultSettled && state.biometricAvailable && !locked && !fileAccessLost) launchBiometric()
     }
 
-    LaunchedEffect(active?.id, userPickedVault, switching, options, actionVault, state.biometricAvailable, locked, fileAccessLost, state.error) {
-        if (userPickedVault && !switching && !options && actionVault == null && !state.biometricAvailable && !locked && !fileAccessLost && state.error == null && active != null) {
+    LaunchedEffect(vaultSettled, active?.id, userPickedVault, switching, options, actionVault, state.biometricAvailable, locked, fileAccessLost, state.error) {
+        if (vaultSettled && userPickedVault && !switching && !options && actionVault == null && !state.biometricAvailable && !locked && !fileAccessLost && state.error == null && active != null) {
             // Let a dismissing sheet or card expansion settle before requesting IME.
             delay(180)
             userPickedVault = false
             runCatching { passwordFocus.requestFocus() }
             keyboard?.show()
-        } else if (state.biometricAvailable || locked || fileAccessLost || state.error != null) {
+        } else if (vaultSettled && (state.biometricAvailable || locked || fileAccessLost || state.error != null)) {
             userPickedVault = false
         }
     }

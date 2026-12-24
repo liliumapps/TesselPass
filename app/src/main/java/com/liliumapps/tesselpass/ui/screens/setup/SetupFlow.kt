@@ -240,6 +240,7 @@ private fun CreateVaultScreen(
     viewModel: AuthViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { viewModel.clearError() }
     val context = LocalContext.current
     val defaultName = stringResource(R.string.setup_default_vault_name)
     var name by rememberSaveable { mutableStateOf(if (firstVault) defaultName else "") }
@@ -431,6 +432,7 @@ private fun OpenVaultScreen(
     viewModel: AuthViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { viewModel.clearError() }
     val context = LocalContext.current
     var password by remember { mutableStateOf("") }
     var keyFile by rememberSaveable { mutableStateOf<Uri?>(null) }
