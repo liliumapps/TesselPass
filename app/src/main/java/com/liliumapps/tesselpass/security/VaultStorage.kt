@@ -8,9 +8,11 @@ import android.provider.OpenableColumns
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import com.liliumapps.tesselpass.R
+import com.liliumapps.tesselpass.data.backup.BackupStore
 import com.liliumapps.tesselpass.data.kdbx.Kdbx
 import com.liliumapps.tesselpass.ui.LocalizedException
 import com.liliumapps.tesselpass.ui.uiText
@@ -18,6 +20,7 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import java.security.MessageDigest
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -35,6 +38,7 @@ import javax.inject.Singleton
 class VaultStorage @Inject constructor(
     @ApplicationContext private val context: Context,
     private val keyStore: VaultKeyStore,
+    private val backupStore: BackupStore,
 ) {
     sealed interface Location {
         data object AppStorage : Location
@@ -49,9 +53,8 @@ class VaultStorage @Inject constructor(
     private fun internalFile(id: String) = File(vaultsDir, "$id.kdbx")
     private fun tempFile(id: String) = File(vaultsDir, "$id.kdbx.tmp")
 
-    /** Hash of the document's bytes as last read or written, to notice changes made elsewhere. */
-    @Volatile
-    private var lastKnownHash: ByteArray? = null
+    /** Hash of each document vault's bytes as last read or written, keyed by vault ID. */
+    private val lastKnownHashes = ConcurrentHashMap<String, ByteArray>()
 
     private suspend fun active(): VaultProfile =
         keyStore.readActiveProfile() ?: throw IOException("No vault selected")
@@ -91,14 +94,13 @@ class VaultStorage @Inject constructor(
         val profile = VaultProfile(name = name.trim().ifEmpty { context.getString(R.string.vault_default_name) }, lastOpenedAt = System.currentTimeMillis())
         keyStore.saveProfile(profile)
         keyStore.setActive(profile.id)
-        lastKnownHash = null
+        lastKnownHashes.remove(profile.id)
         return profile
     }
 
-    /** Use vault [id] for the coming session. */
+    /** Use vault [id] for the coming session (preserving per-vault hashes across switches). */
     suspend fun select(id: String) {
         keyStore.setActive(id)
-        lastKnownHash = null
     }
 
     suspend fun markOpened() {
@@ -114,12 +116,25 @@ class VaultStorage @Inject constructor(
         keyStore.updateActive { if (it.color == clean) it else it.copy(color = clean) }
     }
 
+    suspend fun setColor(vaultId: String, color: String?) {
+        val clean = color?.trim()?.ifEmpty { null }
+        keyStore.updateProfile(vaultId) { if (it.color == clean) it else it.copy(color = clean) }
+    }
+
+    /**
+     * True if draining a pending save before reading is safe: always true for app-storage vaults,
+     * and true for a SAF document vault only when we have already read or written its current file.
+     * After a relink (hash cleared), the caller must open and authenticate the file first.
+     */
+    fun canSafelyDrainBeforeRead(profile: VaultProfile): Boolean =
+        profile.inAppStorage || lastKnownHashes.containsKey(profile.id)
+
     suspend fun read(): ByteArray = withContext(Dispatchers.IO) {
         val profile = active()
         if (profile.inAppStorage) {
             internalFile(profile.id).readBytes()
         } else {
-            readDocument(Uri.parse(profile.documentUri)).also { lastKnownHash = sha256(it) }
+            readDocument(Uri.parse(profile.documentUri)).also { lastKnownHashes[profile.id] = sha256(it) }
         }
     }
 
@@ -132,13 +147,17 @@ class VaultStorage @Inject constructor(
         if (profile.inAppStorage) internalFile(profile.id).readBytes() else readDocument(Uri.parse(profile.documentUri))
     }
 
-    /** The document's bytes if they changed since we last read or wrote them, else null. */
+    /**
+     * The document's bytes if they changed since we last read or wrote them (or if we have never
+     * observed this document yet — failing closed so an unknown file is never blindly overwritten),
+     * else null.
+     */
     suspend fun readIfChangedElsewhere(): ByteArray? = withContext(Dispatchers.IO) {
         val profile = active()
         if (profile.inAppStorage) return@withContext null
-        val known = lastKnownHash ?: return@withContext null
         val bytes = readDocument(Uri.parse(profile.documentUri))
-        if (MessageDigest.isEqual(known, sha256(bytes))) null else bytes
+        val known = lastKnownHashes[profile.id]
+        if (known != null && MessageDigest.isEqual(known, sha256(bytes))) null else bytes
     }
 
     suspend fun write(bytes: ByteArray) = withContext(Dispatchers.IO) {
@@ -147,25 +166,41 @@ class VaultStorage @Inject constructor(
             writeInternal(profile.id, bytes)
         } else {
             writeDocument(Uri.parse(profile.documentUri), bytes)
-            lastKnownHash = sha256(bytes)
+            lastKnownHashes[profile.id] = sha256(bytes)
         }
     }
 
     // ---- Choosing a location --------------------------------------------------------
 
     /**
-     * Point the active vault at a new file in a folder picked with ACTION_OPEN_DOCUMENT_TREE,
-     * keeping access across restarts. The provider may add a suffix if the name is taken.
+     * Create a new file in [treeUri] and write [bytes] into it *before* updating the active
+     * vault profile or releasing previous URI grants. If writing fails, the empty document is
+     * deleted and the vault stays pointed at its previous location.
      */
-    suspend fun createInFolder(treeUri: Uri, fileName: String = NEW_FILE_NAME): Location.Document = withContext(Dispatchers.IO) {
-        resolver.takePersistableUriPermission(treeUri, READ_WRITE)
-        val folder = DocumentsContract.buildDocumentUriUsingTree(treeUri, DocumentsContract.getTreeDocumentId(treeUri))
-        val document = DocumentsContract.createDocument(resolver, folder, KDBX_MIME, fileName)
-            ?: throw LocalizedException(uiText(R.string.vault_error_create_in_folder), "Couldn't create a file in that folder")
-        val name = displayName(document) ?: fileName
-        pointActiveAt(document, name, treeUri)
-        Location.Document(document, name)
-    }
+    suspend fun createAndWriteInFolder(treeUri: Uri, bytes: ByteArray, fileName: String = NEW_FILE_NAME): Location.Document =
+        withContext(Dispatchers.IO) {
+            val profile = active()
+            resolver.takePersistableUriPermission(treeUri, READ_WRITE)
+            val folder = DocumentsContract.buildDocumentUriUsingTree(treeUri, DocumentsContract.getTreeDocumentId(treeUri))
+            val document = try {
+                DocumentsContract.createDocument(resolver, folder, KDBX_MIME, fileName)
+                    ?: throw LocalizedException(uiText(R.string.vault_error_create_in_folder), "Couldn't create a file in that folder")
+            } catch (e: Exception) {
+                releaseIfUnused(treeUri, READ_WRITE, excludingVaultId = null)
+                throw e
+            }
+            try {
+                writeDocument(document, bytes)
+            } catch (e: Exception) {
+                runCatching { DocumentsContract.deleteDocument(resolver, document) }
+                releaseIfUnused(treeUri, READ_WRITE, excludingVaultId = null)
+                throw e
+            }
+            val name = displayName(document) ?: fileName
+            pointActiveAt(document, name, treeUri)
+            lastKnownHashes[profile.id] = sha256(bytes)
+            Location.Document(document, name)
+        }
 
     /**
      * Keep using a file picked with ACTION_OPEN_DOCUMENT where it is. Fails if the provider
@@ -196,7 +231,7 @@ class VaultStorage @Inject constructor(
         }
         val head = runCatching { resolver.openInputStream(uri)?.use { readHead(it, 8) } }.getOrNull()
         if (head == null || !Kdbx.looksLikeKdbx(head)) {
-            runCatching { resolver.releasePersistableUriPermission(uri, READ_WRITE) }
+            releaseIfUnused(uri, READ_WRITE, excludingVaultId = null)
             throw LocalizedException(uiText(R.string.vault_relink_not_kdbx), "The picked file isn't a KeePass database")
         }
         val name = displayName(uri) ?: "vault.kdbx"
@@ -216,20 +251,21 @@ class VaultStorage @Inject constructor(
     }
 
     private suspend fun pointActiveAt(document: Uri, name: String, treeUri: Uri?) {
-        releaseDocumentGrants(active(), keep = setOfNotNull(document, treeUri))
+        val previous = active()
         keyStore.updateActive {
             it.copy(documentUri = document.toString(), documentName = name, treeUri = treeUri?.toString())
         }
-        lastKnownHash = null
+        releaseDocumentGrants(previous, keep = setOfNotNull(document, treeUri))
+        lastKnownHashes.remove(previous.id)
     }
 
     /** Write [bytes] to app storage and make it the active vault's home. A user-chosen file is left as is. */
     suspend fun moveToAppStorage(bytes: ByteArray) = withContext(Dispatchers.IO) {
         val profile = active()
         writeInternal(profile.id, bytes)
-        releaseDocumentGrants(profile)
         keyStore.updateActive { it.copy(documentUri = null, documentName = null, treeUri = null) }
-        lastKnownHash = null
+        releaseDocumentGrants(profile)
+        lastKnownHashes.remove(profile.id)
     }
 
     /** Remove the app-storage copy once the active vault lives in a user-chosen file. */
@@ -240,22 +276,26 @@ class VaultStorage @Inject constructor(
     }
 
     /**
-     * Forget the active vault: delete its app-storage file and drop its profile. A user-chosen
+     * Forget the active vault: delete its app-storage file, drop its profile and backup config,
+     * and release any SAF URI grants not used by other vaults or automatic backups. A user-chosen
      * file is never deleted: it may be the user's KeePassXC database, shared with other devices.
      */
     suspend fun forget() = withContext(Dispatchers.IO) {
         val profile = keyStore.readActiveProfile() ?: return@withContext
+        val backupFolderUri = runCatching { backupStore.read(profile.id).folderUri }.getOrNull()
         internalFile(profile.id).delete()
         tempFile(profile.id).delete()
-        releaseDocumentGrants(profile)
-        profile.keyFileUri?.let { releaseRead(Uri.parse(it)) }
         keyStore.removeProfile(profile.id)
-        lastKnownHash = null
+        runCatching { backupStore.remove(profile.id) }
+        lastKnownHashes.remove(profile.id)
+        releaseDocumentGrants(profile)
+        profile.keyFileUri?.let { releaseIfUnused(Uri.parse(it), Intent.FLAG_GRANT_READ_URI_PERMISSION, excludingVaultId = null) }
+        backupFolderUri?.let { releaseIfUnused(Uri.parse(it), READ_WRITE, excludingVaultId = null) }
     }
 
-    /** After a successful unlock or save, remember the document's state as ours. */
-    fun markKnown(bytes: ByteArray) {
-        lastKnownHash = sha256(bytes)
+    /** After a successful unlock or save, remember the document's state as ours for [vaultId]. */
+    fun markKnown(vaultId: String, bytes: ByteArray) {
+        lastKnownHashes[vaultId] = sha256(bytes)
     }
 
     // ---- Key file -------------------------------------------------------------------
@@ -266,7 +306,7 @@ class VaultStorage @Inject constructor(
         val previous = active().keyFileUri
         runCatching { resolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
         keyStore.updateActive { it.copy(keyFileUri = uri.toString(), keyFileName = displayName(uri) ?: context.getString(R.string.vault_key_file_default_name)) }
-        previous?.let(Uri::parse)?.takeIf { it != uri }?.let(::releaseRead)
+        previous?.let(Uri::parse)?.takeIf { it != uri }?.let { releaseIfUnused(it, Intent.FLAG_GRANT_READ_URI_PERMISSION, excludingVaultId = null) }
     }
 
     /** Which YubiKey slot protects the vault (null: none). */
@@ -276,8 +316,9 @@ class VaultStorage @Inject constructor(
     }
 
     suspend fun forgetKeyFile() = withContext(Dispatchers.IO) {
-        active().keyFileUri?.let(Uri::parse)?.let(::releaseRead)
+        val previous = active().keyFileUri
         keyStore.updateActive { it.copy(keyFileUri = null, keyFileName = null) }
+        previous?.let(Uri::parse)?.let { releaseIfUnused(it, Intent.FLAG_GRANT_READ_URI_PERMISSION, excludingVaultId = null) }
     }
 
     /** The remembered key file's bytes, or null if the vault doesn't use one. Throws if unreadable. */
@@ -302,15 +343,23 @@ class VaultStorage @Inject constructor(
 
     // ---- Helpers --------------------------------------------------------------------
 
-    private fun releaseDocumentGrants(profile: VaultProfile, keep: Set<Uri> = emptySet()) {
+    private suspend fun releaseDocumentGrants(profile: VaultProfile, keep: Set<Uri> = emptySet()) {
         listOfNotNull(profile.documentUri, profile.treeUri)
             .map(Uri::parse)
             .filter { it !in keep }
-            .forEach { uri -> runCatching { resolver.releasePersistableUriPermission(uri, READ_WRITE) } }
+            .forEach { uri -> releaseIfUnused(uri, READ_WRITE, excludingVaultId = null) }
     }
 
-    private fun releaseRead(uri: Uri) {
-        runCatching { resolver.releasePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+    /** Release a persistable URI permission only if no vault profile or automatic backup still uses it. */
+    private suspend fun releaseIfUnused(uri: Uri, flags: Int, excludingVaultId: String?) {
+        val raw = uri.toString()
+        val inUseByVault = keyStore.readProfiles()
+            .filter { excludingVaultId == null || it.id != excludingVaultId }
+            .any { it.documentUri == raw || it.treeUri == raw || it.keyFileUri == raw }
+        if (inUseByVault) return
+        val inUseByBackup = runCatching { backupStore.all.first().values.any { it.folderUri == raw } }.getOrDefault(false)
+        if (inUseByBackup) return
+        runCatching { resolver.releasePersistableUriPermission(uri, flags) }
     }
 
     private fun readDocument(uri: Uri): ByteArray =
@@ -330,13 +379,17 @@ class VaultStorage @Inject constructor(
     private fun writeInternal(id: String, bytes: ByteArray) {
         vaultsDir.mkdirs()
         val temp = tempFile(id)
-        FileOutputStream(temp).use { output ->
-            output.write(bytes)
-            output.fd.sync()
-        }
-        if (!temp.renameTo(internalFile(id))) {
+        try {
+            FileOutputStream(temp).use { output ->
+                output.write(bytes)
+                output.fd.sync()
+            }
+            if (!temp.renameTo(internalFile(id))) {
+                throw LocalizedException(uiText(R.string.vault_error_replace_file), "Could not replace the vault file")
+            }
+        } catch (e: Throwable) {
             temp.delete()
-            throw LocalizedException(uiText(R.string.vault_error_replace_file), "Could not replace the vault file")
+            throw e
         }
     }
 
