@@ -17,14 +17,18 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import com.liliumapps.tesselpass.data.repository.SettingsRepository
 import com.liliumapps.tesselpass.data.repository.VaultRepository
 import com.liliumapps.tesselpass.util.AttachmentCache
 import com.liliumapps.tesselpass.util.SecureClipboard
@@ -43,6 +47,7 @@ import javax.inject.Inject
 class AttachmentViewerViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val repository: VaultRepository,
+    private val settingsRepository: SettingsRepository,
     private val cache: AttachmentCache,
     private val clipboard: SecureClipboard,
 ) : ViewModel() {
@@ -68,6 +73,7 @@ class AttachmentViewerViewModel @Inject constructor(
     private var pdfDescriptor: ParcelFileDescriptor? = null
     private var pdfRenderer: PdfRenderer? = null
     private val pdfLock = Mutex()
+    @Volatile private var cleared = false
 
     fun load(itemId: String, name: String) {
         if (this.itemId == itemId && this.name == name) return
@@ -114,36 +120,55 @@ class AttachmentViewerViewModel @Inject constructor(
     }
 
     private suspend fun openPdf(bytes: ByteArray): Content = pdfLock.withLock {
-        val file = File(context.cacheDir, "attachments/viewer-${System.nanoTime()}.pdf").apply {
-            parentFile?.mkdirs()
-            writeBytes(bytes)
+        if (cleared) return@withLock Content.Loading
+        var file: File? = null
+        var descriptor: ParcelFileDescriptor? = null
+        try {
+            file = File(context.cacheDir, "attachments/viewer-${System.nanoTime()}.pdf").apply {
+                parentFile?.mkdirs()
+                writeBytes(bytes)
+            }
+            descriptor = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
+            val renderer = PdfRenderer(descriptor)
+            pdfFile = file
+            pdfDescriptor = descriptor
+            pdfRenderer = renderer
+            Content.Pdf(renderer.pageCount)
+        } catch (t: Throwable) {
+            runCatching { descriptor?.close() }
+            file?.delete()
+            throw t
         }
-        pdfFile = file
-        val descriptor = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
-        pdfDescriptor = descriptor
-        val renderer = PdfRenderer(descriptor)
-        pdfRenderer = renderer
-        Content.Pdf(renderer.pageCount)
     }
 
     /** Render PDF page [index] at [width] pixels wide. */
     suspend fun renderPage(index: Int, width: Int): Bitmap? = withContext(Dispatchers.Default) {
         pdfLock.withLock {
+            if (cleared) return@withLock null
             val renderer = pdfRenderer ?: return@withLock null
-            renderer.openPage(index).use { page ->
-                val w = width.coerceIn(320, 2400)
-                val h = (w.toFloat() * page.height / page.width).toInt().coerceAtLeast(1)
-                Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { bitmap ->
-                    bitmap.eraseColor(android.graphics.Color.WHITE)
-                    page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+            if (index !in 0 until renderer.pageCount) return@withLock null
+            try {
+                renderer.openPage(index).use { page ->
+                    if (page.width <= 0 || page.height <= 0) return@withLock null
+                    val w = width.coerceIn(320, 2400)
+                    val h = (w.toLong() * page.height / page.width).coerceIn(1L, MAX_PDF_PAGE_HEIGHT).toInt()
+                    Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { bitmap ->
+                        bitmap.eraseColor(android.graphics.Color.WHITE)
+                        page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                    }
                 }
+            } catch (_: Throwable) {
+                null
             }
         }
     }
 
     fun copyText(text: String) {
-        clipboard.copy(text, sensitive = true, clearAfterSeconds = 30)
-        if (!systemConfirmsCopy) _message.value = uiText(R.string.action_copied)
+        viewModelScope.launch {
+            val seconds = settingsRepository.settings.first().clipboardClearSeconds
+            clipboard.copy(text, sensitive = true, clearAfterSeconds = seconds)
+            if (!systemConfirmsCopy) _message.value = uiText(R.string.action_copied)
+        }
     }
 
     fun save(target: Uri) {
@@ -179,14 +204,24 @@ class AttachmentViewerViewModel @Inject constructor(
     fun clearMessage() { _message.value = null }
 
     override fun onCleared() {
-        runCatching { pdfRenderer?.close() }
-        runCatching { pdfDescriptor?.close() }
-        pdfFile?.delete()
-        (content.value as? Content.Image)?.bitmap?.recycle()
+        cleared = true
+        _content.value = Content.Loading
+        cleanupScope.launch {
+            pdfLock.withLock {
+                runCatching { pdfRenderer?.close() }
+                pdfRenderer = null
+                runCatching { pdfDescriptor?.close() }
+                pdfDescriptor = null
+                pdfFile?.delete()
+                pdfFile = null
+            }
+        }
     }
 
     private companion object {
         const val MAX_IMAGE_SIDE = 2048
         const val MAX_TEXT_BYTES = 512 * 1024
+        const val MAX_PDF_PAGE_HEIGHT = 4800L
+        val cleanupScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     }
 }

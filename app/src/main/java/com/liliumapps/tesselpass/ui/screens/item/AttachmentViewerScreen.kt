@@ -234,18 +234,21 @@ private fun PdfContent(pageCount: Int, viewModel: AttachmentViewerViewModel) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             items(pageCount) { index ->
+                var rendered by remember(index, widthPx) { mutableStateOf(false) }
                 val bitmap by produceState<android.graphics.Bitmap?>(null, index, widthPx) {
+                    rendered = false
                     value = viewModel.renderPage(index, widthPx)
+                    rendered = true
                 }
                 Box(
                     Modifier.fillMaxWidth().aspectRatio(bitmap?.let { it.width.toFloat() / it.height } ?: 0.707f).clip(MaterialTheme.shapes.small).background(Color.White),
                     contentAlignment = Alignment.Center,
                 ) {
                     val page = bitmap
-                    if (page != null) {
-                        Image(page.asImageBitmap(), contentDescription = stringResource(R.string.attachment_page, index + 1), modifier = Modifier.fillMaxSize())
-                    } else {
-                        CircularProgressIndicator()
+                    when {
+                        page != null -> Image(page.asImageBitmap(), contentDescription = stringResource(R.string.attachment_page, index + 1), modifier = Modifier.fillMaxSize())
+                        rendered -> Text(stringResource(R.string.attachment_display_failed), style = MaterialTheme.typography.bodyMedium, color = Color(0xFF4E5054))
+                        else -> CircularProgressIndicator()
                     }
                 }
                 Text(
