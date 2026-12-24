@@ -40,6 +40,9 @@ class MainActivity : FragmentActivity() {
         OverlayGuard.hideOverlays(this)
         // Protect the first rendered frame and task snapshot before DataStore settings arrive.
         if (!BuildConfig.DEBUG) setSecure(true)
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            setRecentsScreenshotEnabled(false)
+        }
         WindowCompat.setDecorFitsSystemWindows(window, false)
 
         // Other autofill services must not read or save what's typed in the vault.
@@ -69,15 +72,18 @@ class MainActivity : FragmentActivity() {
 
     private fun extractIncomingFile(intent: Intent?): Uri? {
         if (intent == null) return null
+        if ((intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return null
         val uri = when (intent.action) {
             Intent.ACTION_VIEW -> intent.data
             Intent.ACTION_SEND -> IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
                 ?: intent.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.uri
             else -> null
         }
-        // Only content:// URIs, which the sending app grants. A file:// path would be read with
-        // Tessel Pass's own permissions, including its private files.
-        return uri?.takeIf { it.scheme == ContentResolver.SCHEME_CONTENT }
+        // Only content:// URIs granted by another app; reject file:// and our own FileProvider authorities.
+        if (uri?.scheme != ContentResolver.SCHEME_CONTENT) return null
+        val authority = uri.authority.orEmpty()
+        if (authority == packageName || authority.startsWith("$packageName.")) return null
+        return uri
     }
 
     private fun setSecure(secure: Boolean) {
