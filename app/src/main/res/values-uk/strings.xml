@@ -1,12 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="autofill_service_summary">Підставляє дані для входу зі сховища Tessel Pass</string>
     <string name="autofill_settings_label">Автозаповнення Tessel Pass</string>
     <string name="credential_unlock_action">Розблокувати Tessel Pass</string>
     <string name="transfer_export_label">Надіслати в інший менеджер паролів</string>
     <string name="credential_save_description">Зберігається у сховищі Tessel Pass, лише на цьому телефоні</string>
     <string name="passkey_create">Створити ключ доступу</string>
-    <string name="passkey_save_to">Зберегти ключ доступу в Tessel Pass</string>
     <string name="passkey_sign_in">Увійти за допомогою ключа доступу</string>
     <string name="passkey_delete">Видалити ключ доступу</string>
     <string name="passkey_explainer">Ключ доступу дає змогу входити за допомогою відбитка пальця або блокування екрана замість пароля. Він залишається у вашому сховищі Tessel Pass на цьому телефоні.</string>
@@ -238,7 +236,6 @@
     <string name="change_master_note">Сховище буде заново зашифровано новим паролем. Розблокування відбитком вимкнеться, доки ви не ввімкнете його знову, а раніше експортовані копії збережуть старий пароль.</string>
     <string name="change_master_current">Поточний пароль</string>
     <string name="change_master_new">Новий пароль</string>
-    <string name="change_master_needs">потрібно %1$d+ біт і %2$d+ символів</string>
     <string name="change_master_confirm">Підтвердьте новий пароль</string>
     <string name="change_master_mismatch">Паролі не збігаються</string>
     <string name="change_master_button">Змінити пароль</string>
@@ -651,8 +648,6 @@
     <string name="item_edit_pick_date">Вибрати дату</string>
     <string name="item_edit_date_set">Готово</string>
     <string name="item_edit_date_placeholder">РРРР-ММ-ДД</string>
-    <string name="item_edit_field_hidden">Приховане значення; торкніться, щоб показати</string>
-    <string name="item_edit_field_plain">Відкрите значення; торкніться, щоб приховати</string>
     <string name="item_edit_remove_field">Вилучити поле</string>
     <string name="item_edit_expiry_set">Установити</string>
     <string-array name="item_edit_common_field_names">
@@ -742,7 +737,6 @@
         <item quantity="many">Пароль має містити щонайменше %d символів.</item>
         <item quantity="other">Пароль має містити щонайменше %d символу.</item>
     </plurals>
-    <string name="setup_blocker_too_easy">Пароль занадто легко вгадати. Додайте одне-два слова або скористайтеся запропонованим варіантом.</string>
     <string name="setup_blocker_confirm">Введіть пароль ще раз, щоб підтвердити його.</string>
     <string name="setup_blocker_mismatch">Паролі не збігаються.</string>
     <string name="setup_new_vault_title">Нове сховище</string>
@@ -754,7 +748,6 @@
         <item quantity="many">щонайменше %d символів</item>
         <item quantity="other">щонайменше %d символу</item>
     </plurals>
-    <string name="setup_strength_needs_bits">потрібно %1$d+ біт</string>
     <string name="setup_confirm_password">Підтвердьте пароль</string>
     <string name="setup_passwords_mismatch">Паролі не збігаються</string>
     <string name="setup_saved_in">Де зберігається</string>
@@ -832,7 +825,6 @@
         <item quantity="many">Вибрано: %d</item>
         <item quantity="other">Вибрано: %d</item>
     </plurals>
-    <string name="vault_move_to_folder">Перемістити в папку</string>
     <string name="vault_edit_tags">Мітки</string>
     <string name="vault_action_favourite">В обране</string>
     <string name="vault_action_unfavourite">З обраного</string>
@@ -1430,7 +1422,6 @@
     <string name="unlock_yubikey_dont_use">У цього сховища немає YubiKey</string>
     <string name="unlock_fingerprint_then_yubikey">Відбиток, потім YubiKey</string>
     <string name="setup_yubikey_if_used">YubiKey, якщо база даних його використовує</string>
-    <string name="settings_yubikey">YubiKey</string>
     <string name="settings_yubikey_add">Додати YubiKey</string>
     <string name="settings_yubikey_change">Змінити YubiKey або слот</string>
     <string name="settings_yubikey_remove">Вилучити YubiKey</string>

@@ -1,12 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="autofill_service_summary">Tessel Pass kasanızdaki giriş bilgileriyle doldurun</string>
     <string name="autofill_settings_label">Tessel Pass otomatik doldurma</string>
     <string name="credential_unlock_action">Tessel Pass kilidini aç</string>
     <string name="transfer_export_label">Başka bir şifre yöneticisine gönder</string>
     <string name="credential_save_description">Tessel Pass kasanıza, yalnızca bu telefona kaydedildi</string>
     <string name="passkey_create">Geçiş anahtarı oluştur</string>
-    <string name="passkey_save_to">Geçiş anahtarını Tessel Pass\'e kaydet</string>
     <string name="passkey_sign_in">Geçiş anahtarıyla oturum aç</string>
     <string name="passkey_delete">Geçiş anahtarını sil</string>
     <string name="passkey_explainer">Geçiş anahtarı, şifre yerine parmak izinizle veya ekran kilidinizle oturum açmanızı sağlar. Bu telefondaki Tessel Pass kasanızda kalır.</string>
@@ -228,7 +226,6 @@
     <string name="change_master_note">Kasa yeni şifreyle yeniden şifrelenir. Parmak iziyle kilit açma, siz tekrar etkinleştirene kadar kapanır ve daha önce dışa aktarılan kopyalar eski şifrelerini korur.</string>
     <string name="change_master_current">Mevcut şifre</string>
     <string name="change_master_new">Yeni şifre</string>
-    <string name="change_master_needs">%1$d+ ve %2$d+ karakter gerekli</string>
     <string name="change_master_confirm">Yeni şifreyi onaylayın</string>
     <string name="change_master_mismatch">Şifreler eşleşmiyor</string>
     <string name="change_master_button">Şifreyi değiştir</string>
@@ -593,8 +590,6 @@
     <string name="item_edit_pick_date">Tarih seçin</string>
     <string name="item_edit_date_set">Ayarla</string>
     <string name="item_edit_date_placeholder">YYYY-AA-GG</string>
-    <string name="item_edit_field_hidden">Gizli değer; açıkça göstermek için dokunun</string>
-    <string name="item_edit_field_plain">Açık değer; gizlemek için dokunun</string>
     <string name="item_edit_remove_field">Alanı kaldır</string>
     <string name="item_edit_expiry_set">Ayarla</string>
     <string-array name="item_edit_common_field_names">
@@ -680,7 +675,6 @@
         <item quantity="one">Şifre en az %d karakter olmalı.</item>
         <item quantity="other">Şifre en az %d karakter olmalı.</item>
     </plurals>
-    <string name="setup_blocker_too_easy">Şifrenin tahmin edilmesi çok kolay. Bir iki kelime ekleyin veya öneriyi kullanın.</string>
     <string name="setup_blocker_confirm">Onaylamak için şifreyi tekrar yazın.</string>
     <string name="setup_blocker_mismatch">İki şifre eşleşmiyor.</string>
     <string name="setup_new_vault_title">Yeni kasa</string>
@@ -690,7 +684,6 @@
         <item quantity="one">en az %d karakter kullanın</item>
         <item quantity="other">en az %d karakter kullanın</item>
     </plurals>
-    <string name="setup_strength_needs_bits">%1$d+ gerekli</string>
     <string name="setup_confirm_password">Şifreyi onaylayın</string>
     <string name="setup_passwords_mismatch">Şifreler eşleşmiyor</string>
     <string name="setup_saved_in">Kaydedildiği yer</string>
@@ -764,7 +757,6 @@
         <item quantity="one">%d seçili</item>
         <item quantity="other">%d seçili</item>
     </plurals>
-    <string name="vault_move_to_folder">Klasöre taşı</string>
     <string name="vault_edit_tags">Etiketler</string>
     <string name="vault_action_favourite">Favori</string>
     <string name="vault_action_unfavourite">Favoriden çıkar</string>
@@ -1318,7 +1310,6 @@
     <string name="unlock_yubikey_dont_use">Bu kasada YubiKey yok</string>
     <string name="unlock_fingerprint_then_yubikey">Parmak izi, ardından YubiKey\'iniz</string>
     <string name="setup_yubikey_if_used">YubiKey, veritabanı kullanıyorsa</string>
-    <string name="settings_yubikey">YubiKey</string>
     <string name="settings_yubikey_add">YubiKey ekle</string>
     <string name="settings_yubikey_change">YubiKey\'i veya yuvayı değiştir</string>
     <string name="settings_yubikey_remove">YubiKey\'i kaldır</string>

@@ -1,11 +1,11 @@
 package com.liliumapps.tesselpass.credentials
 
-import android.app.NotificationChannel
-import android.app.NotificationManager
 import android.os.Build
 import android.os.CancellationSignal
+import android.os.Handler
+import android.os.Looper
+import android.widget.Toast
 import androidx.annotation.RequiresApi
-import androidx.core.app.NotificationCompat
 import androidx.core.os.OutcomeReceiverCompat
 import androidx.credentials.CreateCredentialResponse
 import androidx.credentials.CreatePublicKeyCredentialRequest
@@ -158,27 +158,11 @@ class TesselPassCredentialEventsService : CredentialProviderEventsService() {
     }
 
     private fun notifyCreated(title: String) {
-        runCatching {
-            val nm = getSystemService(NotificationManager::class.java) ?: return
-            if (!nm.areNotificationsEnabled()) return
-            val channel = NotificationChannel(
-                CHANNEL_ID,
-                getString(R.string.passkey_save_to),
-                NotificationManager.IMPORTANCE_LOW,
-            )
-            nm.createNotificationChannel(channel)
-            val notification = NotificationCompat.Builder(this, CHANNEL_ID)
-                .setSmallIcon(R.drawable.ic_passkey)
-                .setContentTitle(getString(R.string.passkey_save_to))
-                .setContentText(getString(R.string.passkeys_saved_to, title))
-                .setAutoCancel(true)
-                .build()
-            nm.notify(NOTIFICATION_ID, notification)
+        Handler(Looper.getMainLooper()).post {
+            runCatching {
+                val text = "${getString(R.string.passkeys_detail_title)} · $title"
+                Toast.makeText(applicationContext, text, Toast.LENGTH_SHORT).show()
+            }
         }
-    }
-
-    private companion object {
-        const val CHANNEL_ID = "passkeys"
-        const val NOTIFICATION_ID = 4_201
     }
 }

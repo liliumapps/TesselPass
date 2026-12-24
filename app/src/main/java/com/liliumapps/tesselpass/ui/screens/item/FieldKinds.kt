@@ -2,6 +2,7 @@ package com.liliumapps.tesselpass.ui.screens.item
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Notes
+import androidx.compose.material.icons.automirrored.filled.ShortText
 import androidx.compose.material.icons.filled.AlternateEmail
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Event
@@ -9,7 +10,6 @@ import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.Pin
-import androidx.compose.material.icons.filled.ShortText
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -38,7 +38,7 @@ import java.time.format.FormatStyle
 
 /** An icon for each kind of field, beside its name in the kind picker. */
 internal fun FieldKind.icon(): ImageVector = when (this) {
-    FieldKind.TEXT -> Icons.Filled.ShortText
+    FieldKind.TEXT -> Icons.AutoMirrored.Filled.ShortText
     FieldKind.SECRET -> Icons.Filled.Lock
     FieldKind.MULTILINE -> Icons.AutoMirrored.Filled.Notes
     FieldKind.EMAIL -> Icons.Filled.AlternateEmail

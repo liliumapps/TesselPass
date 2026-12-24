@@ -146,7 +146,8 @@
             android:label="@string/transfer_export_label"
             android:requireContentUriPermissionFromCaller="write"
             android:taskAffinity=""
-            android:theme="@style/Theme.TesselPass.Sheet">
+            android:theme="@style/Theme.TesselPass.Sheet"
+            tools:ignore="UnusedAttribute">
             <intent-filter>
                 <action android:name="androidx.identitycredentials.action.IMPORT_CREDENTIALS" />
                 <category android:name="android.intent.category.DEFAULT" />

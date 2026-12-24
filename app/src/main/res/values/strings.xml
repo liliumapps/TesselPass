@@ -2,7 +2,6 @@
     <!-- "Beta" while in early access (see EARLY_ACCESS in app/build.gradle.kts). -->
     <string name="app_name" translatable="false">Tessel Pass Beta</string>
     <string name="autofill_service_label" translatable="false">Tessel Pass</string>
-    <string name="autofill_service_summary">Fill logins from your Tessel Pass vault</string>
     <string name="autofill_settings_label">Tessel Pass autofill</string>
     <!-- Credential Manager (Android 14+), shown in the system sign-in and save sheets. -->
     <string name="credential_provider_label" translatable="false">Tessel Pass</string>
@@ -12,7 +11,6 @@
     <!-- Passkey wording from Google's passkey guidelines (lowercase "passkey", "Sign in", "delete"),
          for the passkey screens and system sheet entries. -->
     <string name="passkey_create">Create a passkey</string>
-    <string name="passkey_save_to">Save a passkey to Tessel Pass</string>
     <string name="passkey_sign_in">Sign in with a passkey</string>
     <string name="passkey_delete">Delete passkey</string>
     <string name="passkey_explainer">A passkey lets you sign in with your fingerprint or screen lock instead of a password. It stays in your Tessel Pass vault on this phone.</string>
@@ -260,7 +258,6 @@
     <string name="change_master_current">Current password</string>
     <string name="change_master_new">New password</string>
     <!-- Next to the strength meter when the new password is too weak. %1$d is the minimum strength in bits, %2$d the minimum length. -->
-    <string name="change_master_needs">needs %1$d+ and %2$d+ characters</string>
     <string name="change_master_confirm">Confirm new password</string>
     <string name="change_master_mismatch">Passwords don\'t match</string>
     <string name="change_master_button">Change password</string>
@@ -722,8 +719,6 @@
     <string name="item_edit_pick_date">Choose a date</string>
     <string name="item_edit_date_set">Set</string>
     <string name="item_edit_date_placeholder">YYYY-MM-DD</string>
-    <string name="item_edit_field_hidden">Hidden value; tap to show it plainly</string>
-    <string name="item_edit_field_plain">Plain value; tap to hide it</string>
     <string name="item_edit_remove_field">Remove field</string>
     <!-- Confirms the chosen expiry date. -->
     <string name="item_edit_expiry_set">Set</string>
@@ -839,7 +834,6 @@
         <item quantity="one">The password needs at least %d character.</item>
         <item quantity="other">The password needs at least %d characters.</item>
     </plurals>
-    <string name="setup_blocker_too_easy">The password is too easy to guess. Add a word or two, or use the suggestion.</string>
     <string name="setup_blocker_confirm">Type the password again to confirm it.</string>
     <string name="setup_blocker_mismatch">The two passwords don\'t match.</string>
     <string name="setup_new_vault_title">New vault</string>
@@ -851,7 +845,6 @@
         <item quantity="other">use at least %d characters</item>
     </plurals>
     <!-- Short note after the strength word. %1$d is the number of bits of strength required. -->
-    <string name="setup_strength_needs_bits">needs %1$d+</string>
     <string name="setup_confirm_password">Confirm password</string>
     <string name="setup_passwords_mismatch">Passwords don\'t match</string>
     <string name="setup_saved_in">Saved in</string>
@@ -949,7 +942,6 @@
         <item quantity="one">%d selected</item>
         <item quantity="other">%d selected</item>
     </plurals>
-    <string name="vault_move_to_folder">Move to folder</string>
     <string name="vault_edit_tags">Tags</string>
     <!-- Short labels under the icons of the selection's action bar. -->
     <string name="vault_action_favourite">Favourite</string>
@@ -1729,7 +1721,6 @@
     <string name="setup_yubikey_if_used">YubiKey, if the database uses one</string>
 
     <!-- Settings › Vault › YubiKey -->
-    <string name="settings_yubikey">YubiKey</string>
     <string name="settings_yubikey_add">Add a YubiKey</string>
     <string name="settings_yubikey_change">Change the YubiKey or slot</string>
     <string name="settings_yubikey_remove">Remove the YubiKey</string>

@@ -1,12 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="autofill_service_summary">Remplir les identifiants depuis votre coffre Tessel Pass</string>
     <string name="autofill_settings_label">Saisie automatique Tessel Pass</string>
     <string name="credential_unlock_action">Déverrouiller Tessel Pass</string>
     <string name="transfer_export_label">Envoyer à un autre gestionnaire de mots de passe</string>
     <string name="credential_save_description">Enregistré dans votre coffre Tessel Pass, uniquement sur ce téléphone</string>
     <string name="passkey_create">Créer une clé d\'accès</string>
-    <string name="passkey_save_to">Enregistrer une clé d\'accès dans Tessel Pass</string>
     <string name="passkey_sign_in">Se connecter avec une clé d\'accès</string>
     <string name="passkey_delete">Supprimer la clé d\'accès</string>
     <string name="passkey_explainer">Une clé d\'accès vous permet de vous connecter avec votre empreinte digitale ou le verrouillage de l\'écran plutôt qu\'avec un mot de passe. Elle reste dans votre coffre Tessel Pass sur ce téléphone.</string>
@@ -233,7 +231,6 @@
     <string name="change_master_note">Le coffre est chiffré à nouveau avec le nouveau mot de passe. Le déverrouillage par empreinte est désactivé jusqu\'à ce que vous le réactiviez, et les copies exportées auparavant gardent leur ancien mot de passe.</string>
     <string name="change_master_current">Mot de passe actuel</string>
     <string name="change_master_new">Nouveau mot de passe</string>
-    <string name="change_master_needs">%1$d+ et %2$d+ caractères requis</string>
     <string name="change_master_confirm">Confirmer le nouveau mot de passe</string>
     <string name="change_master_mismatch">Les mots de passe ne correspondent pas</string>
     <string name="change_master_button">Changer le mot de passe</string>
@@ -622,8 +619,6 @@
     <string name="item_edit_pick_date">Choisir une date</string>
     <string name="item_edit_date_set">Valider</string>
     <string name="item_edit_date_placeholder">AAAA-MM-JJ</string>
-    <string name="item_edit_field_hidden">Valeur masquée ; appuyez pour l\'afficher en clair</string>
-    <string name="item_edit_field_plain">Valeur en clair ; appuyez pour la masquer</string>
     <string name="item_edit_remove_field">Retirer le champ</string>
     <string name="item_edit_expiry_set">Définir</string>
     <string-array name="item_edit_common_field_names">
@@ -711,7 +706,6 @@
         <item quantity="many">Le mot de passe doit contenir au moins %d caractères.</item>
         <item quantity="other">Le mot de passe doit contenir au moins %d caractères.</item>
     </plurals>
-    <string name="setup_blocker_too_easy">Le mot de passe est trop facile à deviner. Ajoutez un ou deux mots, ou utilisez la suggestion.</string>
     <string name="setup_blocker_confirm">Saisissez à nouveau le mot de passe pour le confirmer.</string>
     <string name="setup_blocker_mismatch">Les deux mots de passe ne correspondent pas.</string>
     <string name="setup_new_vault_title">Nouveau coffre</string>
@@ -722,7 +716,6 @@
         <item quantity="many">au moins %d caractères</item>
         <item quantity="other">au moins %d caractères</item>
     </plurals>
-    <string name="setup_strength_needs_bits">%1$d+ requis</string>
     <string name="setup_confirm_password">Confirmer le mot de passe</string>
     <string name="setup_passwords_mismatch">Les mots de passe ne correspondent pas</string>
     <string name="setup_saved_in">Enregistré dans</string>
@@ -798,7 +791,6 @@
         <item quantity="many">%d sélectionnés</item>
         <item quantity="other">%d sélectionnés</item>
     </plurals>
-    <string name="vault_move_to_folder">Déplacer vers un dossier</string>
     <string name="vault_edit_tags">Tags</string>
     <string name="vault_action_favourite">Favori</string>
     <string name="vault_action_unfavourite">Retirer des favoris</string>
@@ -1374,7 +1366,6 @@
     <string name="unlock_yubikey_dont_use">Ce coffre n\'a pas de YubiKey</string>
     <string name="unlock_fingerprint_then_yubikey">Empreinte, puis votre YubiKey</string>
     <string name="setup_yubikey_if_used">YubiKey, si la base de données en utilise une</string>
-    <string name="settings_yubikey">YubiKey</string>
     <string name="settings_yubikey_add">Ajouter une YubiKey</string>
     <string name="settings_yubikey_change">Changer de YubiKey ou d\'emplacement</string>
     <string name="settings_yubikey_remove">Retirer la YubiKey</string>

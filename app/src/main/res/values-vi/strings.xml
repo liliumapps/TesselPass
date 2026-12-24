@@ -1,12 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="autofill_service_summary">Điền thông tin đăng nhập từ kho Tessel Pass của bạn</string>
     <string name="autofill_settings_label">Tự động điền Tessel Pass</string>
     <string name="credential_unlock_action">Mở khóa Tessel Pass</string>
     <string name="transfer_export_label">Gửi tới trình quản lý mật khẩu khác</string>
     <string name="credential_save_description">Lưu trong kho Tessel Pass của bạn, chỉ trên điện thoại này</string>
     <string name="passkey_create">Tạo khóa truy cập</string>
-    <string name="passkey_save_to">Lưu khóa truy cập vào Tessel Pass</string>
     <string name="passkey_sign_in">Đăng nhập bằng khóa truy cập</string>
     <string name="passkey_delete">Xóa khóa truy cập</string>
     <string name="passkey_explainer">Khóa truy cập cho phép bạn đăng nhập bằng vân tay hoặc phương thức khóa màn hình thay vì mật khẩu. Khóa này nằm trong kho Tessel Pass trên điện thoại này.</string>
@@ -223,7 +221,6 @@
     <string name="change_master_note">Kho sẽ được mã hóa lại bằng mật khẩu mới. Mở khóa bằng vân tay sẽ tắt cho đến khi bạn bật lại, và các bản sao đã xuất trước đó vẫn giữ mật khẩu cũ.</string>
     <string name="change_master_current">Mật khẩu hiện tại</string>
     <string name="change_master_new">Mật khẩu mới</string>
-    <string name="change_master_needs">cần %1$d+ và tối thiểu %2$d ký tự</string>
     <string name="change_master_confirm">Xác nhận mật khẩu mới</string>
     <string name="change_master_mismatch">Mật khẩu không khớp</string>
     <string name="change_master_button">Đổi mật khẩu</string>
@@ -564,8 +561,6 @@
     <string name="item_edit_pick_date">Chọn ngày</string>
     <string name="item_edit_date_set">Đặt</string>
     <string name="item_edit_date_placeholder">YYYY-MM-DD</string>
-    <string name="item_edit_field_hidden">Giá trị ẩn; nhấn để hiện rõ</string>
-    <string name="item_edit_field_plain">Giá trị hiện rõ; nhấn để ẩn</string>
     <string name="item_edit_remove_field">Gỡ bỏ trường</string>
     <string name="item_edit_expiry_set">Đặt</string>
     <string-array name="item_edit_common_field_names">
@@ -649,7 +644,6 @@
     <plurals name="setup_blocker_too_short">
         <item quantity="other">Mật khẩu cần có ít nhất %d ký tự.</item>
     </plurals>
-    <string name="setup_blocker_too_easy">Mật khẩu quá dễ đoán. Hãy thêm một hai từ, hoặc dùng gợi ý.</string>
     <string name="setup_blocker_confirm">Nhập lại mật khẩu để xác nhận.</string>
     <string name="setup_blocker_mismatch">Hai mật khẩu không khớp.</string>
     <string name="setup_new_vault_title">Kho mới</string>
@@ -658,7 +652,6 @@
     <plurals name="setup_strength_min_length">
         <item quantity="other">dùng ít nhất %d ký tự</item>
     </plurals>
-    <string name="setup_strength_needs_bits">cần %1$d+</string>
     <string name="setup_confirm_password">Xác nhận mật khẩu</string>
     <string name="setup_passwords_mismatch">Mật khẩu không khớp</string>
     <string name="setup_saved_in">Lưu tại</string>
@@ -730,7 +723,6 @@
     <plurals name="vault_selected_count">
         <item quantity="other">Đã chọn %d</item>
     </plurals>
-    <string name="vault_move_to_folder">Chuyển vào thư mục</string>
     <string name="vault_edit_tags">Thẻ</string>
     <string name="vault_action_favourite">Yêu thích</string>
     <string name="vault_action_unfavourite">Bỏ yêu thích</string>
@@ -1262,7 +1254,6 @@
     <string name="unlock_yubikey_dont_use">Kho này không có YubiKey</string>
     <string name="unlock_fingerprint_then_yubikey">Vân tay, sau đó là YubiKey</string>
     <string name="setup_yubikey_if_used">YubiKey, nếu cơ sở dữ liệu có dùng</string>
-    <string name="settings_yubikey">YubiKey</string>
     <string name="settings_yubikey_add">Thêm YubiKey</string>
     <string name="settings_yubikey_change">Đổi YubiKey hoặc khe</string>
     <string name="settings_yubikey_remove">Gỡ bỏ YubiKey</string>

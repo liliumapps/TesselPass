@@ -28,13 +28,13 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.automirrored.filled.WrapText
 import androidx.compose.material.icons.filled.AttachFile
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.WrapText
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -109,7 +109,7 @@ fun AttachmentViewerScreen(
         topBar = {
             QpTopBar(title = name, onBack = onBack, containerColor = background, contentColor = foreground) {
                 (content as? AttachmentViewerViewModel.Content.Text)?.let { text ->
-                    IconButton(onClick = { wrap = !wrap }) { Icon(Icons.Filled.WrapText, contentDescription = stringResource(if (wrap) R.string.attachment_no_wrap else R.string.attachment_wrap)) }
+                    IconButton(onClick = { wrap = !wrap }) { Icon(Icons.AutoMirrored.Filled.WrapText, contentDescription = stringResource(if (wrap) R.string.attachment_no_wrap else R.string.attachment_wrap)) }
                     IconButton(onClick = { viewModel.copyText(text.text) }) { Icon(Icons.Filled.ContentCopy, contentDescription = stringResource(R.string.attachment_copy_all)) }
                 }
                 Box {

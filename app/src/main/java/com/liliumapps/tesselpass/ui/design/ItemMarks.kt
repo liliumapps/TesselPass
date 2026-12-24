@@ -11,6 +11,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Help
 import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
 import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.automirrored.filled.ScreenShare
 import androidx.compose.material.icons.automirrored.filled.StickyNote2
 import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.Album
@@ -70,7 +71,6 @@ import androidx.compose.material.icons.filled.RocketLaunch
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Scanner
 import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.ScreenShare
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SettingsEthernet
@@ -133,7 +133,7 @@ private val symbols: Map<String, Pair<ImageVector, Int>> = mapOf(
     "checklist" to (Icons.Filled.Checklist to R.string.item_icon_symbol_checklist),
     "document" to (Icons.AutoMirrored.Filled.InsertDriveFile to R.string.item_icon_symbol_document),
     "desktop" to (Icons.Filled.DesktopWindows to R.string.item_icon_symbol_desktop),
-    "remote" to (Icons.Filled.ScreenShare to R.string.item_icon_symbol_remote),
+    "remote" to (Icons.AutoMirrored.Filled.ScreenShare to R.string.item_icon_symbol_remote),
     "inbox" to (Icons.Filled.Inbox to R.string.item_icon_symbol_inbox),
     "save" to (Icons.Filled.Save to R.string.item_icon_symbol_save),
     "cloud" to (Icons.Filled.Cloud to R.string.item_icon_symbol_cloud),

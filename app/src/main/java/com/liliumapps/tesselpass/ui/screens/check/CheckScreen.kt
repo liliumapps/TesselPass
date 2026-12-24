@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.automirrored.filled.ShortText
 import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.FileCopy
 import androidx.compose.material3.AlertDialog
@@ -40,7 +41,6 @@ import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.EventBusy
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.ShortText
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -101,7 +101,7 @@ fun CheckScreen(
     val sections = listOf(
         Section(stringResource(R.string.check_reused), report.reused, Icons.Filled.ContentCopy, ext.danger, ext.dangerSoft),
         Section(stringResource(R.string.check_weak), report.weak, Icons.Filled.WarningAmber, ext.danger, ext.dangerSoft),
-        Section(stringResource(R.string.issue_short), report.short, Icons.Filled.ShortText, ext.warn, ext.warnSoft),
+        Section(stringResource(R.string.issue_short), report.short, Icons.AutoMirrored.Filled.ShortText, ext.warn, ext.warnSoft),
         Section(stringResource(R.string.issue_expired), report.expired, Icons.Filled.EventBusy, ext.warn, ext.warnSoft),
         Section(stringResource(R.string.check_expiring_soon), report.expiringSoon, Icons.Filled.Event, ext.warn, ext.warnSoft),
         Section(stringResource(R.string.check_old), report.old, Icons.Filled.History, ext.textMed, MaterialTheme.colorScheme.surfaceContainer),

@@ -1,12 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="autofill_service_summary">Wypełniaj dane logowania z sejfu Tessel Pass</string>
     <string name="autofill_settings_label">Autouzupełnianie Tessel Pass</string>
     <string name="credential_unlock_action">Odblokuj Tessel Pass</string>
     <string name="transfer_export_label">Wyślij do innego menedżera haseł</string>
     <string name="credential_save_description">Zapisane w sejfie Tessel Pass, tylko na tym telefonie</string>
     <string name="passkey_create">Utwórz klucz dostępu</string>
-    <string name="passkey_save_to">Zapisz klucz dostępu w Tessel Pass</string>
     <string name="passkey_sign_in">Zaloguj się kluczem dostępu</string>
     <string name="passkey_delete">Usuń klucz dostępu</string>
     <string name="passkey_explainer">Klucz dostępu pozwala logować się odciskiem palca lub blokadą ekranu zamiast hasłem. Pozostaje w sejfie Tessel Pass na tym telefonie.</string>
@@ -238,7 +236,6 @@
     <string name="change_master_note">Sejf zostanie ponownie zaszyfrowany nowym hasłem. Odblokowanie odciskiem palca wyłączy się, dopóki nie włączysz go ponownie, a wcześniej wyeksportowane kopie zachowają stare hasło.</string>
     <string name="change_master_current">Obecne hasło</string>
     <string name="change_master_new">Nowe hasło</string>
-    <string name="change_master_needs">wymaga %1$d+ bitów i %2$d+ znaków</string>
     <string name="change_master_confirm">Potwierdź nowe hasło</string>
     <string name="change_master_mismatch">Hasła nie są zgodne</string>
     <string name="change_master_button">Zmień hasło</string>
@@ -651,8 +648,6 @@
     <string name="item_edit_pick_date">Wybierz datę</string>
     <string name="item_edit_date_set">Ustaw</string>
     <string name="item_edit_date_placeholder">RRRR-MM-DD</string>
-    <string name="item_edit_field_hidden">Wartość ukryta; kliknij, aby ją pokazać</string>
-    <string name="item_edit_field_plain">Wartość widoczna; kliknij, aby ją ukryć</string>
     <string name="item_edit_remove_field">Usuń pole</string>
     <string name="item_edit_expiry_set">Ustaw</string>
     <string-array name="item_edit_common_field_names">
@@ -742,7 +737,6 @@
         <item quantity="many">Hasło musi mieć co najmniej %d znaków.</item>
         <item quantity="other">Hasło musi mieć co najmniej %d znaku.</item>
     </plurals>
-    <string name="setup_blocker_too_easy">Hasło jest zbyt łatwe do odgadnięcia. Dodaj jedno lub dwa słowa albo użyj propozycji.</string>
     <string name="setup_blocker_confirm">Wpisz hasło ponownie, aby je potwierdzić.</string>
     <string name="setup_blocker_mismatch">Hasła nie są zgodne.</string>
     <string name="setup_new_vault_title">Nowy sejf</string>
@@ -754,7 +748,6 @@
         <item quantity="many">użyj co najmniej %d znaków</item>
         <item quantity="other">użyj co najmniej %d znaku</item>
     </plurals>
-    <string name="setup_strength_needs_bits">wymaga %1$d+ bitów</string>
     <string name="setup_confirm_password">Potwierdź hasło</string>
     <string name="setup_passwords_mismatch">Hasła nie są zgodne</string>
     <string name="setup_saved_in">Miejsce zapisu</string>
@@ -832,7 +825,6 @@
         <item quantity="many">Zaznaczono %d</item>
         <item quantity="other">Zaznaczono %d</item>
     </plurals>
-    <string name="vault_move_to_folder">Przenieś do folderu</string>
     <string name="vault_edit_tags">Tagi</string>
     <string name="vault_action_favourite">Ulubione</string>
     <string name="vault_action_unfavourite">Usuń z ulubionych</string>
@@ -1430,7 +1422,6 @@
     <string name="unlock_yubikey_dont_use">Ten sejf nie ma YubiKey</string>
     <string name="unlock_fingerprint_then_yubikey">Odcisk palca, potem YubiKey</string>
     <string name="setup_yubikey_if_used">YubiKey, jeśli baza danych go używa</string>
-    <string name="settings_yubikey">YubiKey</string>
     <string name="settings_yubikey_add">Dodaj YubiKey</string>
     <string name="settings_yubikey_change">Zmień YubiKey lub slot</string>
     <string name="settings_yubikey_remove">Usuń YubiKey</string>

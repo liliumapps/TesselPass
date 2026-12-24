@@ -1,12 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="autofill_service_summary">Logins aus deinem Tessel Pass-Tresor ausfüllen</string>
     <string name="autofill_settings_label">Tessel Pass-Autofill</string>
     <string name="credential_unlock_action">Tessel Pass entsperren</string>
     <string name="transfer_export_label">An einen anderen Passwortmanager senden</string>
     <string name="credential_save_description">Im Tessel Pass-Tresor gespeichert, nur auf diesem Smartphone</string>
     <string name="passkey_create">Passkey erstellen</string>
-    <string name="passkey_save_to">Passkey in Tessel Pass speichern</string>
     <string name="passkey_sign_in">Mit Passkey anmelden</string>
     <string name="passkey_delete">Passkey löschen</string>
     <string name="passkey_explainer">Mit einem Passkey meldest du dich per Fingerabdruck oder Displaysperre statt mit einem Passwort an. Er bleibt in deinem Tessel Pass-Tresor auf diesem Smartphone.</string>
@@ -228,7 +226,6 @@
     <string name="change_master_note">Der Tresor wird mit dem neuen Passwort neu verschlüsselt. Das Entsperren per Fingerabdruck ist aus, bis du es wieder aktivierst, und früher exportierte Kopien behalten ihr altes Passwort.</string>
     <string name="change_master_current">Aktuelles Passwort</string>
     <string name="change_master_new">Neues Passwort</string>
-    <string name="change_master_needs">braucht %1$d+ und %2$d+ Zeichen</string>
     <string name="change_master_confirm">Neues Passwort bestätigen</string>
     <string name="change_master_mismatch">Passwörter stimmen nicht überein</string>
     <string name="change_master_button">Passwort ändern</string>
@@ -593,8 +590,6 @@
     <string name="item_edit_pick_date">Datum wählen</string>
     <string name="item_edit_date_set">Übernehmen</string>
     <string name="item_edit_date_placeholder">JJJJ-MM-TT</string>
-    <string name="item_edit_field_hidden">Verborgener Wert; tippen, um ihn im Klartext zu zeigen</string>
-    <string name="item_edit_field_plain">Sichtbarer Wert; tippen, um ihn zu verbergen</string>
     <string name="item_edit_remove_field">Feld entfernen</string>
     <string name="item_edit_expiry_set">Festlegen</string>
     <string-array name="item_edit_common_field_names">
@@ -680,7 +675,6 @@
         <item quantity="one">Das Passwort braucht mindestens %d Zeichen.</item>
         <item quantity="other">Das Passwort braucht mindestens %d Zeichen.</item>
     </plurals>
-    <string name="setup_blocker_too_easy">Das Passwort ist zu leicht zu erraten. Füge ein oder zwei Wörter hinzu oder nimm den Vorschlag.</string>
     <string name="setup_blocker_confirm">Gib das Passwort zur Bestätigung noch einmal ein.</string>
     <string name="setup_blocker_mismatch">Die beiden Passwörter stimmen nicht überein.</string>
     <string name="setup_new_vault_title">Neuer Tresor</string>
@@ -690,7 +684,6 @@
         <item quantity="one">mindestens %d Zeichen</item>
         <item quantity="other">mindestens %d Zeichen</item>
     </plurals>
-    <string name="setup_strength_needs_bits">braucht %1$d+</string>
     <string name="setup_confirm_password">Passwort bestätigen</string>
     <string name="setup_passwords_mismatch">Passwörter stimmen nicht überein</string>
     <string name="setup_saved_in">Gespeichert in</string>
@@ -764,7 +757,6 @@
         <item quantity="one">%d ausgewählt</item>
         <item quantity="other">%d ausgewählt</item>
     </plurals>
-    <string name="vault_move_to_folder">In Ordner verschieben</string>
     <string name="vault_edit_tags">Tags</string>
     <string name="vault_action_favourite">Favorit</string>
     <string name="vault_action_unfavourite">Kein Favorit</string>
@@ -1318,7 +1310,6 @@
     <string name="unlock_yubikey_dont_use">Dieser Tresor hat keinen YubiKey</string>
     <string name="unlock_fingerprint_then_yubikey">Fingerabdruck, dann dein YubiKey</string>
     <string name="setup_yubikey_if_used">YubiKey, falls die Datenbank einen nutzt</string>
-    <string name="settings_yubikey">YubiKey</string>
     <string name="settings_yubikey_add">YubiKey hinzufügen</string>
     <string name="settings_yubikey_change">YubiKey oder Slot ändern</string>
     <string name="settings_yubikey_remove">YubiKey entfernen</string>

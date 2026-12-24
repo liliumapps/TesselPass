@@ -34,6 +34,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.Add
@@ -43,7 +44,6 @@ import androidx.compose.material.icons.filled.EventBusy
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.FolderCopy
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
@@ -85,6 +85,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -364,7 +365,7 @@ fun VaultScreen(
 
     editingFolder?.let { folder ->
         var name by remember(folder) { mutableStateOf(folder.name) }
-        var colorIndex by remember(folder) { mutableStateOf(folder.colorIndex) }
+        var colorIndex by remember(folder) { mutableIntStateOf(folder.colorIndex) }
         @OptIn(ExperimentalLayoutApi::class)
         AlertDialog(
             onDismissRequest = { editingFolder = null },
@@ -630,7 +631,7 @@ private fun GuidedSectionScrollbar(
     onJump: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var railHeight by remember { mutableStateOf(1) }
+    var railHeight by remember { mutableIntStateOf(1) }
     var scrubbingIndex by remember { mutableStateOf<Int?>(null) }
     val activeSectionIndex = scrubbingIndex ?: activeSectionFromScroll
 
@@ -790,7 +791,7 @@ private fun FolderHeader(title: String, count: Int, folded: Boolean, noFolder: B
         Spacer(Modifier.width(8.dp))
         Text("$count", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.ext.textLow)
         Spacer(Modifier.weight(1f))
-        Icon(if (folded) Icons.Filled.KeyboardArrowRight else Icons.Filled.KeyboardArrowDown, contentDescription = null, tint = MaterialTheme.ext.textLow)
+        Icon(if (folded) Icons.AutoMirrored.Filled.KeyboardArrowRight else Icons.Filled.KeyboardArrowDown, contentDescription = null, tint = MaterialTheme.ext.textLow)
     }
 }
 

@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -109,7 +110,7 @@ fun FoldersScreen(onBack: () -> Unit, viewModel: FoldersViewModel = hiltViewMode
 
     if (creating || editing != null) {
         var name by remember(editing) { mutableStateOf(editing?.name.orEmpty()) }
-        var colorIndex by remember(editing) { mutableStateOf(editing?.colorIndex ?: 0) }
+        var colorIndex by remember(editing) { mutableIntStateOf(editing?.colorIndex ?: 0) }
         @OptIn(ExperimentalLayoutApi::class)
         AlertDialog(
             onDismissRequest = { creating = false; editing = null },

@@ -1,12 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="autofill_service_summary">Isi info login dari brankas Tessel Pass Anda</string>
     <string name="autofill_settings_label">Isi otomatis Tessel Pass</string>
     <string name="credential_unlock_action">Buka kunci Tessel Pass</string>
     <string name="transfer_export_label">Kirim ke pengelola sandi lain</string>
     <string name="credential_save_description">Disimpan di brankas Tessel Pass Anda, hanya di ponsel ini</string>
     <string name="passkey_create">Buat kunci sandi</string>
-    <string name="passkey_save_to">Simpan kunci sandi ke Tessel Pass</string>
     <string name="passkey_sign_in">Login dengan kunci sandi</string>
     <string name="passkey_delete">Hapus kunci sandi</string>
     <string name="passkey_explainer">Kunci sandi memungkinkan Anda login dengan sidik jari atau kunci layar, bukan dengan sandi. Kunci sandi tetap tersimpan di brankas Tessel Pass Anda di ponsel ini.</string>
@@ -223,7 +221,6 @@
     <string name="change_master_note">Brankas dienkripsi ulang dengan sandi baru. Buka kunci dengan sidik jari dinonaktifkan sampai Anda mengaktifkannya lagi, dan salinan yang diekspor sebelumnya tetap memakai sandi lamanya.</string>
     <string name="change_master_current">Sandi saat ini</string>
     <string name="change_master_new">Sandi baru</string>
-    <string name="change_master_needs">perlu %1$d+ dan %2$d+ karakter</string>
     <string name="change_master_confirm">Konfirmasi sandi baru</string>
     <string name="change_master_mismatch">Sandi tidak cocok</string>
     <string name="change_master_button">Ubah sandi</string>
@@ -564,8 +561,6 @@
     <string name="item_edit_pick_date">Pilih tanggal</string>
     <string name="item_edit_date_set">Setel</string>
     <string name="item_edit_date_placeholder">TTTT-BB-HH</string>
-    <string name="item_edit_field_hidden">Nilai tersembunyi; ketuk untuk menampilkannya</string>
-    <string name="item_edit_field_plain">Nilai terlihat; ketuk untuk menyembunyikannya</string>
     <string name="item_edit_remove_field">Hapus kolom</string>
     <string name="item_edit_expiry_set">Setel</string>
     <string-array name="item_edit_common_field_names">
@@ -649,7 +644,6 @@
     <plurals name="setup_blocker_too_short">
         <item quantity="other">Sandi minimal harus %d karakter.</item>
     </plurals>
-    <string name="setup_blocker_too_easy">Sandi terlalu mudah ditebak. Tambahkan satu atau dua kata, atau gunakan saran.</string>
     <string name="setup_blocker_confirm">Ketik sandi lagi untuk mengonfirmasinya.</string>
     <string name="setup_blocker_mismatch">Kedua sandi tidak cocok.</string>
     <string name="setup_new_vault_title">Brankas baru</string>
@@ -658,7 +652,6 @@
     <plurals name="setup_strength_min_length">
         <item quantity="other">gunakan minimal %d karakter</item>
     </plurals>
-    <string name="setup_strength_needs_bits">perlu %1$d+</string>
     <string name="setup_confirm_password">Konfirmasi sandi</string>
     <string name="setup_passwords_mismatch">Sandi tidak cocok</string>
     <string name="setup_saved_in">Disimpan di</string>
@@ -730,7 +723,6 @@
     <plurals name="vault_selected_count">
         <item quantity="other">%d dipilih</item>
     </plurals>
-    <string name="vault_move_to_folder">Pindahkan ke folder</string>
     <string name="vault_edit_tags">Tag</string>
     <string name="vault_action_favourite">Favorit</string>
     <string name="vault_action_unfavourite">Hapus favorit</string>
@@ -1262,7 +1254,6 @@
     <string name="unlock_yubikey_dont_use">Brankas ini tidak memakai YubiKey</string>
     <string name="unlock_fingerprint_then_yubikey">Sidik jari, lalu YubiKey Anda</string>
     <string name="setup_yubikey_if_used">YubiKey, jika database memakainya</string>
-    <string name="settings_yubikey">YubiKey</string>
     <string name="settings_yubikey_add">Tambahkan YubiKey</string>
     <string name="settings_yubikey_change">Ganti YubiKey atau slot</string>
     <string name="settings_yubikey_remove">Hapus YubiKey</string>

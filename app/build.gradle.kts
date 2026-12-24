@@ -207,7 +207,7 @@ dependencies {
     // Testing
     testImplementation(libs.junit)
     // Real org.json for JVM tests of the credential-exchange codec (android.jar has only stubs).
-    testImplementation("org.json:json:20250517")
+    testImplementation(libs.org.json)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.uiautomator)

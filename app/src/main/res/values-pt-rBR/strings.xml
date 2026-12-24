@@ -1,12 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="autofill_service_summary">Preencha logins com o seu cofre do Tessel Pass</string>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="autofill_settings_label">Preenchimento automático do Tessel Pass</string>
     <string name="credential_unlock_action">Desbloquear o Tessel Pass</string>
     <string name="transfer_export_label">Enviar para outro gerenciador de senhas</string>
     <string name="credential_save_description">Salvo no seu cofre do Tessel Pass, só neste celular</string>
     <string name="passkey_create">Criar uma chave de acesso</string>
-    <string name="passkey_save_to">Salvar uma chave de acesso no Tessel Pass</string>
     <string name="passkey_sign_in">Fazer login com uma chave de acesso</string>
     <string name="passkey_delete">Excluir chave de acesso</string>
     <string name="passkey_explainer">Uma chave de acesso permite fazer login com sua impressão digital ou bloqueio de tela em vez de uma senha. Ela fica no seu cofre do Tessel Pass neste celular.</string>
@@ -237,7 +235,6 @@
     <string name="change_master_note">O cofre é criptografado de novo com a nova senha. O desbloqueio por impressão digital é desativado até você ativá-lo outra vez, e as cópias exportadas antes mantêm a senha antiga.</string>
     <string name="change_master_current">Senha atual</string>
     <string name="change_master_new">Nova senha</string>
-    <string name="change_master_needs">precisa de %1$d+ e %2$d+ caracteres</string>
     <string name="change_master_confirm">Confirmar nova senha</string>
     <string name="change_master_mismatch">As senhas não coincidem</string>
     <string name="change_master_button">Alterar senha</string>
@@ -638,8 +635,6 @@
     <string name="item_edit_pick_date">Escolher uma data</string>
     <string name="item_edit_date_set">Definir</string>
     <string name="item_edit_date_placeholder">AAAA-MM-DD</string>
-    <string name="item_edit_field_hidden">Valor oculto; toque para mostrar</string>
-    <string name="item_edit_field_plain">Valor visível; toque para ocultar</string>
     <string name="item_edit_remove_field">Remover campo</string>
     <string name="item_edit_expiry_set">Definir</string>
     <string-array name="item_edit_common_field_names">
@@ -731,7 +726,6 @@
         <item quantity="many">A senha precisa ter pelo menos %d caracteres.</item>
         <item quantity="other">A senha precisa ter pelo menos %d caracteres.</item>
     </plurals>
-    <string name="setup_blocker_too_easy">A senha é fácil demais de adivinhar. Adicione uma ou duas palavras, ou use a sugestão.</string>
     <string name="setup_blocker_confirm">Digite a senha de novo para confirmar.</string>
     <string name="setup_blocker_mismatch">As duas senhas não coincidem.</string>
     <string name="setup_new_vault_title">Novo cofre</string>
@@ -742,7 +736,6 @@
         <item quantity="many">use pelo menos %d caracteres</item>
         <item quantity="other">use pelo menos %d caracteres</item>
     </plurals>
-    <string name="setup_strength_needs_bits">precisa de %1$d+</string>
     <string name="setup_confirm_password">Confirmar senha</string>
     <string name="setup_passwords_mismatch">As senhas não coincidem</string>
     <string name="setup_saved_in">Salvo em</string>
@@ -819,7 +812,6 @@
         <item quantity="many">%d selecionados</item>
         <item quantity="other">%d selecionados</item>
     </plurals>
-    <string name="vault_move_to_folder">Mover para pasta</string>
     <string name="vault_edit_tags">Tags</string>
     <string name="vault_action_favourite">Favoritar</string>
     <string name="vault_action_unfavourite">Desfavoritar</string>
@@ -1377,7 +1369,7 @@
     <string name="trash_none_delete_text">Este cofre não tem lixeira, então não dá para desfazer.</string>
     <string name="vault_deleted_for_good">Excluído para sempre</string>
     <string name="vault_format_upgrade_title">Formato antigo do KeePass</string>
-    <string name="vault_format_upgrade_text">Este cofre usa um formato antigo do KeePass (KDBX 3.1). Quando o Tessel Pass salvá-lo, ele passará a KDBX 4, que o KeePassXC e o KeePass 2 abrem; apps muito antigos que só leem KDBX 3.1 não conseguirão abri-lo.</string>
+    <string name="vault_format_upgrade_text" tools:ignore="Typos">Este cofre usa um formato antigo do KeePass (KDBX 3.1). Quando o Tessel Pass salvá-lo, ele passará a KDBX 4, que o KeePassXC e o KeePass 2 abrem; apps muito antigos que só leem KDBX 3.1 não conseguirão abri-lo.</string>
     <string name="vault_format_upgrade_ok">OK</string>
     <string name="backup_import_footer_keys">As entradas são associadas pelo ID do KeePass: as que você já tem são atualizadas (a versão anterior vai para o histórico) e as novas são adicionadas.</string>
     <string name="unlock_error_wrong_credentials">Senha, arquivo de chave ou YubiKey incorretos.</string>
@@ -1410,7 +1402,6 @@
     <string name="unlock_yubikey_dont_use">Este cofre não tem YubiKey</string>
     <string name="unlock_fingerprint_then_yubikey">Impressão digital e depois sua YubiKey</string>
     <string name="setup_yubikey_if_used">YubiKey, se o banco de dados usar uma</string>
-    <string name="settings_yubikey">YubiKey</string>
     <string name="settings_yubikey_add">Adicionar uma YubiKey</string>
     <string name="settings_yubikey_change">Trocar a YubiKey ou o slot</string>
     <string name="settings_yubikey_remove">Remover a YubiKey</string>

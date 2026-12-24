@@ -1,12 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="autofill_service_summary">Compila gli accessi dalla tua cassaforte Tessel Pass</string>
     <string name="autofill_settings_label">Compilazione automatica di Tessel Pass</string>
     <string name="credential_unlock_action">Sblocca Tessel Pass</string>
     <string name="transfer_export_label">Invia a un altro gestore di password</string>
     <string name="credential_save_description">Salvata nella tua cassaforte Tessel Pass, solo su questo telefono</string>
     <string name="passkey_create">Crea una passkey</string>
-    <string name="passkey_save_to">Salva una passkey in Tessel Pass</string>
     <string name="passkey_sign_in">Accedi con una passkey</string>
     <string name="passkey_delete">Elimina passkey</string>
     <string name="passkey_explainer">Una passkey ti permette di accedere con l\'impronta o il blocco schermo invece che con una password. Resta nella tua cassaforte Tessel Pass su questo telefono.</string>
@@ -233,7 +231,6 @@
     <string name="change_master_note">La cassaforte viene crittografata di nuovo con la nuova password. Lo sblocco con impronta si disattiva finché non lo riattivi, e le copie esportate in precedenza mantengono la vecchia password.</string>
     <string name="change_master_current">Password attuale</string>
     <string name="change_master_new">Nuova password</string>
-    <string name="change_master_needs">servono %1$d+ bit e %2$d+ caratteri</string>
     <string name="change_master_confirm">Conferma la nuova password</string>
     <string name="change_master_mismatch">Le password non corrispondono</string>
     <string name="change_master_button">Cambia password</string>
@@ -622,8 +619,6 @@
     <string name="item_edit_pick_date">Scegli una data</string>
     <string name="item_edit_date_set">Imposta</string>
     <string name="item_edit_date_placeholder">AAAA-MM-GG</string>
-    <string name="item_edit_field_hidden">Valore nascosto; tocca per mostrarlo in chiaro</string>
-    <string name="item_edit_field_plain">Valore in chiaro; tocca per nasconderlo</string>
     <string name="item_edit_remove_field">Rimuovi campo</string>
     <string name="item_edit_expiry_set">Imposta</string>
     <string-array name="item_edit_common_field_names">
@@ -711,7 +706,6 @@
         <item quantity="many">La password deve avere almeno %d caratteri.</item>
         <item quantity="other">La password deve avere almeno %d caratteri.</item>
     </plurals>
-    <string name="setup_blocker_too_easy">La password è troppo facile da indovinare. Aggiungi una o due parole, oppure usa il suggerimento.</string>
     <string name="setup_blocker_confirm">Scrivi di nuovo la password per confermarla.</string>
     <string name="setup_blocker_mismatch">Le due password non corrispondono.</string>
     <string name="setup_new_vault_title">Nuova cassaforte</string>
@@ -722,7 +716,6 @@
         <item quantity="many">usa almeno %d caratteri</item>
         <item quantity="other">usa almeno %d caratteri</item>
     </plurals>
-    <string name="setup_strength_needs_bits">servono %1$d+ bit</string>
     <string name="setup_confirm_password">Conferma password</string>
     <string name="setup_passwords_mismatch">Le password non corrispondono</string>
     <string name="setup_saved_in">Salvata in</string>
@@ -798,7 +791,6 @@
         <item quantity="many">%d selezionati</item>
         <item quantity="other">%d selezionati</item>
     </plurals>
-    <string name="vault_move_to_folder">Sposta in una cartella</string>
     <string name="vault_edit_tags">Tag</string>
     <string name="vault_action_favourite">Preferito</string>
     <string name="vault_action_unfavourite">Togli preferito</string>
@@ -1374,7 +1366,6 @@
     <string name="unlock_yubikey_dont_use">Questa cassaforte non ha una YubiKey</string>
     <string name="unlock_fingerprint_then_yubikey">Impronta, poi la tua YubiKey</string>
     <string name="setup_yubikey_if_used">YubiKey, se il database ne usa una</string>
-    <string name="settings_yubikey">YubiKey</string>
     <string name="settings_yubikey_add">Aggiungi una YubiKey</string>
     <string name="settings_yubikey_change">Cambia la YubiKey o lo slot</string>
     <string name="settings_yubikey_remove">Rimuovi la YubiKey</string>
