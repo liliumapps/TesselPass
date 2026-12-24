@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <data-extraction-rules>
     <!-- Only the KDBX vault files, each encrypted under its master password. The vault list
-         is device state; restored files are listed again on first launch
-         (VaultStorage.adoptRestoredVaults). -->
+         and keystore wrappers are device state and excluded; restored files are listed again on
+         first launch (VaultStorage.adoptRestoredVaults). Cross-platform transfer is intentionally
+         omitted so vaults stay on Android backups/transfers only. -->
     <cloud-backup disableIfNoEncryptionCapabilities="true">
         <include domain="file" path="vaults/" />
     </cloud-backup>

@@ -18,24 +18,12 @@ Open items come first, completed ones at the end. Each item says what happens if
 
 | # | Item | Impact if not done | Priority |
 |---|---|---|---|
-| A1 | **KDBX app-link format shared with KeePassDX.** KeePassDX writes app IDs as `AndroidApp`, `AndroidApp_1`, `AndroidApp_2`, and so on. It stores each app's certificate in `AndroidApp Signature`, `AndroidApp Signature_1`, and so on, as colon-separated hex. Tessel Pass reads only `AndroidApp` and `androidapp://` URLs, and writes `pkg=hex` lines into one `AndroidApp Signature` field. | When a vault is shared with KeePassDX, Tessel Pass misses KeePassDX's `_n` links. KeePassDX reads our signature lines as a wrong fingerprint and **refuses to fill** the logins Tessel Pass linked. | High |
 | A2 | **Its own keyboard (like KeePassDX's Magikeyboard)** for apps that block autofill entirely. | We can't help in apps that set `importantForAutofill=no`. | Low, and expensive to build |
 | A3 | `Dataset.setId` for fill-event history. | No per-dataset last-used ordering from the framework. | Low |
 
-### Credential Manager (Android 14+)
-
-| # | Item | Impact if not done | Priority |
-|---|---|---|---|
-| C2 | **`CredentialProviderEventsService`** (`androidx.credentials.providerevents` 1.0.0-beta01). It is declared as `<events-service class-name=…/>` in `credential_provider.xml`. It handles `onSignalCredentialStateRequest` (unknown credential means hide it; the accepted-IDs list means hide or unhide; current user details means rename) and `onCreateCredentialRequest`, which is conditional create only. Conditional create needs no UI, an unlocked vault, a recently used login for that account, and a notification afterwards. Signals and conditional create are about passkeys only, so this follows C1 (done, see "Passkeys" below). `PasskeyFlow` notes where it plugs in. | Deleted or renamed passkeys stay stale in Tessel Pass (Android 15+). Silent passkey upgrades after a password sign-in never reach us. | High, after C1 |
-
-### Backup
-
-| # | Item | Impact if not done | Priority |
-|---|---|---|---|
-| B1 | On Android 12+, some OEMs ignore `allowBackup=false` for device-to-device transfer. Exclude the vault in `dataExtractionRules` for both `<cloud-backup>` and `<device-transfer>`, and keep it out of Android 16's `<cross-platform-transfer>`. | The encrypted vault (without its Keystore key) could be copied to a new device or to iOS. | Medium |
-
 ### Reference notes (no work needed)
 
+- **B1 — Backup policy (resolved):** `data_extraction_rules.xml` intentionally includes only the encrypted KDBX files under `files/vaults/` for `<cloud-backup disableIfNoEncryptionCapabilities="true">` and `<device-transfer>`, while excluding keystore/DataStore device state and omitting Android 16 `<cross-platform-transfer>`. Restored `.kdbx` files are adopted on first launch by `VaultStorage.adoptRestoredVaults()` and still require the user's master password/key.
 - Android TV and Automotive don't support third-party providers. Wear OS can't create passkeys.
 - `isCredential` and `pendingGetCredentialRequest` work only with Views, so they don't apply to our
   Compose UI.
@@ -120,4 +108,9 @@ To check on a device:
   - **Origins and trust** (`credentials/PasskeyCaller.kt`): browsers only through `CallerOrigin.trustedOrigin` (the bundled privileged-browser list), https only; the RP ID must be the page's host or a suffix of it that is still a registrable domain per the bundled Public Suffix List. Native apps get `android:apk-key-hash:<base64url SHA-256 of the signing certificate>`, never a claimed origin. Since asset links can't be checked, creating a passkey for an app shows who is asking, the site and the account with a warning, and the item is then linked to the app's package and certificate (`AppLinks.withApp`). Sign-in: browsers get every passkey for the RP; an app gets passkeys linked to it, and passkeys linked to no app (made on the web or in KeePassXC) after confirming once, which links them; passkeys linked to other apps are never offered.
   - **Storage** (`credentials/Passkeys.kt`) matches KeePassXC (`BrowserService::addPasskeyToEntry`): `KPEX_PASSKEY_USERNAME`, `KPEX_PASSKEY_RELYING_PARTY`, `KPEX_PASSKEY_FLAG_BE`/`_BS` = `1` plain; `KPEX_PASSKEY_CREDENTIAL_ID`, `KPEX_PASSKEY_USER_HANDLE` (base64url, no padding) and `KPEX_PASSKEY_PRIVATE_KEY_PEM` (PKCS#8, 64 columns) protected; tag `Passkey`; a new item is a Login titled with the RP name whose URL is the page origin (the RP's https URL for apps). It goes on the login for that site and username without a passkey when there is one, and replaces the passkey of the same account (RP and user handle). `KPEX_PASSKEY_GENERATED_USER_ID` and `KPXC_PASSKEY_USERNAME` are read too. KeePassXC's RS256 and EdDSA keys sign as well. CXF-imported passkeys use the same fields and sign in.
   - **UI:** item details show the passkey (site, username) with "Delete passkey" (removes the `KPEX_PASSKEY_*` fields and tag; the KDBX history keeps the previous version) and hide its raw fields.
-  - **Not done:** the Signal API and conditional create (C2), and passkeys in CXF export. Unit-tested in `WebAuthnTest` and `PasskeysTest` (CBOR, authenticator data, COSE, base64url, signatures, response JSON, RP ID and public-suffix rules, `excludeCredentials`, app binding, KDBX round trip, CXF import, KeePassXC's own test vectors).
+  - **Not done:** passkeys in CXF export. Unit-tested in `WebAuthnTest`, `PasskeysTest`, and `PasskeySignalsTest` (CBOR, authenticator data, COSE, base64url, signatures, response JSON, RP ID and public-suffix rules, `excludeCredentials`, app binding, KDBX round trip, CXF import, Signal API, and KeePassXC's own test vectors).
+
+### KeePassDX app-link format & CredentialProviderEventsService (A1, C2, 2026-12-24)
+
+- **A1, KeePassDX app-link compatibility (`autofill/AppLinks.kt`).** App IDs are stored in indexed `AndroidApp`, `AndroidApp_1`, `AndroidApp_2`, … fields (and in `customFields` for non-LOGIN item types), with matching `AndroidApp Signature`, `AndroidApp Signature_1`, … fields holding colon-separated uppercase SHA-256 hex (`AA:BB:…`). Legacy Tessel Pass `pkg=hex` lines and `androidapp://` URLs in `URL`, `URL_n`, and `KP2A_URL_n` continue to be read and migrated cleanly on write.
+- **C2, `CredentialProviderEventsService` (`credentials/TesselPassCredentialEventsService.kt`, `PasskeySignals.kt`, `RecentSignIns.kt`).** Declared via `<events-service>` in `credential_provider.xml` and bound with `BIND_CREDENTIAL_PROVIDER_SERVICE`. Handles WebAuthn Signal API requests (`unknownCredential` hides the passkey via `KPEX_PASSKEY_HIDDEN`, `allAcceptedCredentialIds` hides/unhides per RP+userHandle, `currentUserDetails` updates `KPEX_PASSKEY_USERNAME`) and silent conditional passkey creation gated on an unlocked vault and a recent password sign-in in `RecentSignIns` (cleared on lock).
