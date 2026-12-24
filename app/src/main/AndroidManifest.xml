@@ -88,7 +88,6 @@
                 <data android:mimeType="application/x-keepass2" />
                 <data android:mimeType="application/x-kdbx" />
                 <data android:mimeType="application/octet-stream" />
-                <data android:mimeType="*/*" />
             </intent-filter>
         </activity>
 
@@ -205,6 +204,17 @@
             android:theme="@style/Theme.TesselPass"
             android:windowSoftInputMode="adjustResize"
             tools:targetApi="34" />
+
+        <!-- Strip ML Kit's datatransport telemetry components so zero telemetry services/receivers ship. -->
+        <service
+            android:name="com.google.android.datatransport.runtime.backends.TransportBackendDiscovery"
+            tools:node="remove" />
+        <service
+            android:name="com.google.android.datatransport.runtime.scheduling.jobscheduling.JobInfoSchedulerService"
+            tools:node="remove" />
+        <receiver
+            android:name="com.google.android.datatransport.runtime.scheduling.jobscheduling.AlarmManagerSchedulerBroadcastReceiver"
+            tools:node="remove" />
     </application>
 
 </manifest>
