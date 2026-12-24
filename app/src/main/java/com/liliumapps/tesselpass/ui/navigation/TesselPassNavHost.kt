@@ -1,6 +1,5 @@
 package com.liliumapps.tesselpass.ui.navigation
 
-import android.net.Uri
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -104,7 +103,7 @@ fun TesselPassNavHost(
         ) { entry ->
             AttachmentViewerScreen(
                 itemId = entry.arguments?.getString("id").orEmpty(),
-                name = Uri.decode(entry.arguments?.getString("name").orEmpty()),
+                name = entry.arguments?.getString("name").orEmpty(),
                 onBack = back,
             )
         }
