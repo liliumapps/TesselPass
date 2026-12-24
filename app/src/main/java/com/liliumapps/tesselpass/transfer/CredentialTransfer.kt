@@ -11,6 +11,8 @@ import androidx.credentials.providerevents.transfer.ImportCredentialsRequest
 import androidx.credentials.providerevents.transfer.RegisterExportRequest
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import com.liliumapps.tesselpass.data.repository.SettingsRepository
 import java.security.SecureRandom
 import javax.inject.Inject
@@ -32,6 +34,7 @@ class CredentialTransfer @Inject constructor(
     private val settings: SettingsRepository,
 ) {
     private val manager by lazy { ProviderEventsManager.create(context) }
+    private val secretMutex = Mutex()
 
     /** The types Tessel Pass can send and take. */
     val types: Set<String> = setOf(
@@ -49,11 +52,11 @@ class CredentialTransfer @Inject constructor(
      * is a random secret that every export request must echo back.
      */
     suspend fun refreshExport(vaultName: String) {
+        if (!settings.settings.first().transferExportEnabled) {
+            clearExport()
+            return
+        }
         runCatching {
-            if (!settings.settings.first().transferExportEnabled) {
-                manager.clearExport(ClearExportRequest())
-                return
-            }
             val entry = ExportEntry(
                 id = exportSecret(),
                 accountDisplayName = vaultName,
@@ -67,11 +70,14 @@ class CredentialTransfer @Inject constructor(
 
     suspend fun clearExport() {
         runCatching { manager.clearExport(ClearExportRequest()) }
+        secretMutex.withLock { settings.setTransferExportId("") }
     }
 
     /** Whether [credId] from an export request is the secret Tessel Pass registered. */
     suspend fun isOurExport(credId: String?): Boolean {
-        val secret = settings.settings.first().transferExportId
+        val current = settings.settings.first()
+        if (!current.transferExportEnabled) return false
+        val secret = current.transferExportId
         return !credId.isNullOrEmpty() && secret.isNotEmpty() && java.security.MessageDigest.isEqual(credId.toByteArray(), secret.toByteArray())
     }
 
@@ -83,12 +89,12 @@ class CredentialTransfer @Inject constructor(
         return response.response.responseJson to label
     }
 
-    private suspend fun exportSecret(): String {
+    private suspend fun exportSecret(): String = secretMutex.withLock {
         val existing = settings.settings.first().transferExportId
-        if (existing.isNotEmpty()) return existing
+        if (existing.isNotEmpty()) return@withLock existing
         val fresh = ByteArray(32).also(SecureRandom()::nextBytes).joinToString("") { "%02x".format(it) }
         settings.setTransferExportId(fresh)
-        return fresh
+        fresh
     }
 
     private fun appIcon(): Bitmap = context.packageManager.getApplicationIcon(context.packageName).toBitmap(96, 96)

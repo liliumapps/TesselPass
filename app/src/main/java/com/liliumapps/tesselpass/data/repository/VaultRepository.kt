@@ -46,6 +46,7 @@ import com.liliumapps.tesselpass.data.kdbx.ChallengeResponder
 class VaultRepository @Inject constructor(
     private val crypto: VaultCrypto,
     private val pro: ProAccess,
+    private val transfer: com.liliumapps.tesselpass.transfer.CredentialTransfer,
 ) {
     private val _items = MutableStateFlow<List<VaultItem>>(emptyList())
     val items: StateFlow<List<VaultItem>> = _items.asStateFlow()
@@ -400,6 +401,7 @@ class VaultRepository @Inject constructor(
     // ---- Bulk / danger --------------------------------------------------------------
 
     suspend fun wipeAll() = mutex.withLock {
+        transfer.clearExport()
         crypto.wipe()
         clear()
     }
