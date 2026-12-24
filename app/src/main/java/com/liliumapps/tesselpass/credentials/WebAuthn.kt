@@ -12,6 +12,7 @@ import java.security.MessageDigest
 import java.security.PrivateKey
 import java.security.SecureRandom
 import java.security.Signature
+import java.security.interfaces.ECPrivateKey
 import java.security.interfaces.ECPublicKey
 import java.security.spec.ECGenParameterSpec
 import java.security.spec.PKCS8EncodedKeySpec
@@ -48,6 +49,9 @@ object WebAuthn {
     const val PUBLIC_KEY = "public-key"
     private const val CREDENTIAL_ID_BYTES = 32
 
+    /** Placeholder base64url `clientDataJSON` sent when a privileged browser supplies `clientDataHash`. */
+    val CLIENT_DATA_PLACEHOLDER: String = Base64.getUrlEncoder().withoutPadding().encodeToString("<placeholder>".toByteArray(Charsets.UTF_8))
+
     /** Raised for a request Tessel Pass refuses; [reason] says which WebAuthn error it maps to. */
     class Refused(val reason: Reason, message: String) : Exception(message)
 
@@ -74,15 +78,17 @@ object WebAuthn {
         val userDisplayName: String,
         /** The challenge, base64url without padding. */
         val challenge: String,
-        /** `pubKeyCredParams` algorithms; empty means the WebAuthn default (ES256, RS256). */
+        /** `pubKeyCredParams` algorithms; empty means the WebAuthn default unless [hasExplicitAlgorithms]. */
         val algorithms: List<Int>,
         val excludeCredentials: List<ByteArray>,
         val residentKey: String?,
         val userVerification: String,
         val credProps: Boolean,
+        /** True when `pubKeyCredParams` was present and non-empty in JSON (prevents failing open). */
+        val hasExplicitAlgorithms: Boolean = false,
     ) {
-        /** ES256 is allowed: listed, or no list given. */
-        val allowsEs256: Boolean get() = algorithms.isEmpty() || ES256 in algorithms
+        /** ES256 is allowed: listed, or no algorithm list was given. */
+        val allowsEs256: Boolean get() = (!hasExplicitAlgorithms && algorithms.isEmpty()) || ES256 in algorithms
     }
 
     /** `PublicKeyCredentialRequestOptionsJSON`, as much of it as Tessel Pass uses. */
@@ -91,50 +97,65 @@ object WebAuthn {
         val challenge: String,
         val allowCredentials: List<ByteArray>,
         val userVerification: String,
+        /** True when `allowCredentials` was present and non-empty in JSON (prevents failing open). */
+        val hasAllowCredentials: Boolean = false,
     )
+
+    /** AOSP-safe `optString`: returns null instead of literal `"null"` when the JSON value is `null`. */
+    private fun JSONObject.optStringOrNull(key: String): String? =
+        if (isNull(key)) null else optString(key)
 
     fun parseCreate(json: String): CreateOptions {
         val root = JSONObject(json)
         val rp = root.optJSONObject("rp") ?: throw Refused(Reason.INVALID, "No rp")
         val user = root.optJSONObject("user") ?: throw Refused(Reason.INVALID, "No user")
-        val userId = b64decode(user.optString("id")) ?: throw Refused(Reason.INVALID, "No user.id")
+        val userId = b64decode(user.optStringOrNull("id")) ?: throw Refused(Reason.INVALID, "No user.id")
         if (userId.size !in 1..64) throw Refused(Reason.INVALID, "user.id must be 1 to 64 bytes")
-        val challenge = b64decode(root.optString("challenge")) ?: throw Refused(Reason.INVALID, "No challenge")
-        val algorithms = root.optJSONArray("pubKeyCredParams").objects()
-            .filter { it.optString("type", PUBLIC_KEY) == PUBLIC_KEY && it.has("alg") }
+        val challenge = b64decode(root.optStringOrNull("challenge")) ?: throw Refused(Reason.INVALID, "No challenge")
+        val rawParams = root.optJSONArray("pubKeyCredParams")
+        val hasExplicitAlgorithms = rawParams != null && rawParams.length() > 0
+        val algorithms = rawParams.objects()
+            .filter { (it.optStringOrNull("type") ?: PUBLIC_KEY) == PUBLIC_KEY && it.has("alg") && !it.isNull("alg") }
             .map { it.optInt("alg") }
         val selection = root.optJSONObject("authenticatorSelection")
-        val residentKey = selection?.optString("residentKey")?.takeIf { it.isNotEmpty() }
+        val residentKey = selection?.optStringOrNull("residentKey")?.takeIf { it.isNotEmpty() }
             ?: if (selection?.optBoolean("requireResidentKey") == true) "required" else null
+        val rpId = rp.optStringOrNull("id")?.trim()?.takeIf { it.isNotEmpty() }?.lowercase()
+        val rpName = rp.optStringOrNull("name")?.takeIf { it.isNotBlank() } ?: rpId.orEmpty()
         return CreateOptions(
-            rpId = rp.optString("id").takeIf { it.isNotBlank() }?.lowercase(),
-            rpName = rp.optString("name").ifBlank { rp.optString("id") },
+            rpId = rpId,
+            rpName = rpName,
             userId = b64(userId),
-            userName = user.optString("name"),
-            userDisplayName = user.optString("displayName"),
+            userName = user.optStringOrNull("name").orEmpty(),
+            userDisplayName = user.optStringOrNull("displayName").orEmpty(),
             challenge = b64(challenge),
             algorithms = algorithms,
             excludeCredentials = credentialIds(root.optJSONArray("excludeCredentials")),
             residentKey = residentKey,
-            userVerification = selection?.optString("userVerification")?.takeIf { it.isNotEmpty() } ?: "preferred",
+            userVerification = selection?.optStringOrNull("userVerification")?.takeIf { it.isNotEmpty() } ?: "preferred",
             credProps = root.optJSONObject("extensions")?.optBoolean("credProps") == true,
+            hasExplicitAlgorithms = hasExplicitAlgorithms,
         )
     }
 
     fun parseGet(json: String): GetOptions {
         val root = JSONObject(json)
-        val challenge = b64decode(root.optString("challenge")) ?: throw Refused(Reason.INVALID, "No challenge")
+        val challenge = b64decode(root.optStringOrNull("challenge")) ?: throw Refused(Reason.INVALID, "No challenge")
+        val rawAllow = root.optJSONArray("allowCredentials")
         return GetOptions(
-            rpId = root.optString("rpId").takeIf { it.isNotBlank() }?.lowercase(),
+            rpId = root.optStringOrNull("rpId")?.trim()?.takeIf { it.isNotEmpty() }?.lowercase(),
             challenge = b64(challenge),
-            allowCredentials = credentialIds(root.optJSONArray("allowCredentials")),
-            userVerification = root.optString("userVerification").ifEmpty { "preferred" },
+            allowCredentials = credentialIds(rawAllow),
+            userVerification = root.optStringOrNull("userVerification")?.takeIf { it.isNotEmpty() } ?: "preferred",
+            hasAllowCredentials = rawAllow != null && rawAllow.length() > 0,
         )
     }
 
     /** The IDs of `public-key` descriptors in [list]. */
     private fun credentialIds(list: JSONArray?): List<ByteArray> =
-        list.objects().filter { it.optString("type", PUBLIC_KEY) == PUBLIC_KEY }.mapNotNull { b64decode(it.optString("id")) }
+        list.objects()
+            .filter { (it.optStringOrNull("type") ?: PUBLIC_KEY) == PUBLIC_KEY }
+            .mapNotNull { b64decode(it.optStringOrNull("id")) }
 
     private fun JSONArray?.objects(): List<JSONObject> =
         if (this == null) emptyList() else (0 until length()).mapNotNull { optJSONObject(it) }
@@ -240,19 +261,21 @@ object WebAuthn {
         packageName: String?,
         clientDataHash: ByteArray?,
         random: SecureRandom = SecureRandom(),
+        userVerified: Boolean = true,
     ): Registration {
         if (!options.allowsEs256) throw Refused(Reason.NOT_SUPPORTED, "Tessel Pass creates ES256 passkeys only")
         val keyPair = generateKeyPair(random)
         val credentialId = ByteArray(CREDENTIAL_ID_BYTES).also(random::nextBytes)
         val publicKey = keyPair.public as ECPublicKey
+        val flags = FLAG_UP or (if (userVerified) FLAG_UV else 0) or FLAG_BE or FLAG_BS
         val authData = authenticatorData(
             rpId,
-            FLAG_UP or FLAG_UV or FLAG_BE or FLAG_BS,
+            flags,
             attestedCredentialData = attestedCredentialData(credentialId, coseKey(publicKey)),
         )
         val clientData = if (clientDataHash == null) clientDataJson("webauthn.create", options.challenge, origin, packageName) else null
         val response = JSONObject()
-            .apply { clientData?.let { put("clientDataJSON", b64(it)) } }
+            .put("clientDataJSON", clientData?.let(::b64) ?: CLIENT_DATA_PLACEHOLDER)
             .put("attestationObject", b64(attestationObject(authData)))
             .put("transports", JSONArray().put("internal").put("hybrid"))
             .put("authenticatorData", b64(authData))
@@ -270,8 +293,9 @@ object WebAuthn {
     }
 
     /**
-     * Signs in with a stored passkey: authenticator data with UP and UV (Tessel Pass checked the
-     * user), the backup flags as stored, and the signature over `authData || clientDataHash`.
+     * Signs in with a stored passkey: authenticator data with UP (and UV only when [userVerified]),
+     * valid WebAuthn L3 backup flags (`BS = BE && backupState`), and the signature over
+     * `authData || clientDataHash`.
      */
     fun assert(
         options: GetOptions,
@@ -284,18 +308,20 @@ object WebAuthn {
         privateKeyPem: String,
         backupEligible: Boolean = true,
         backupState: Boolean = true,
+        userVerified: Boolean = true,
     ): String {
         val key = PrivateKeys.fromPem(privateKeyPem) ?: throw Refused(Reason.INVALID, "Unreadable passkey")
-        val flags = FLAG_UP or FLAG_UV or (if (backupEligible) FLAG_BE else 0) or (if (backupState) FLAG_BS else 0)
+        val effectiveBs = backupEligible && backupState
+        val flags = FLAG_UP or (if (userVerified) FLAG_UV else 0) or (if (backupEligible) FLAG_BE else 0) or (if (effectiveBs) FLAG_BS else 0)
         val authData = authenticatorData(rpId, flags)
         val clientData = if (clientDataHash == null) clientDataJson("webauthn.get", options.challenge, origin, packageName) else null
         val hash = clientDataHash ?: sha256(clientData!!)
         val signature = PrivateKeys.sign(key, authData + hash)
         val response = JSONObject()
-            .apply { clientData?.let { put("clientDataJSON", b64(it)) } }
+            .put("clientDataJSON", clientData?.let(::b64) ?: CLIENT_DATA_PLACEHOLDER)
             .put("authenticatorData", b64(authData))
             .put("signature", b64(signature))
-            .put("userHandle", b64(userHandle))
+            .apply { if (userHandle.isNotEmpty()) put("userHandle", b64(userHandle)) }
         return JSONObject()
             .put("id", b64(credentialId))
             .put("rawId", b64(credentialId))
@@ -327,12 +353,19 @@ object WebAuthn {
             }
         }
 
-        /** A DER ECDSA signature for EC keys, PKCS#1 v1.5 for RSA, pure Ed25519 otherwise. */
+        /** A DER ECDSA signature matched to the EC curve size (ES256/ES384/ES512), RS256 for RSA, or Ed25519. */
         fun sign(key: PrivateKey, data: ByteArray): ByteArray {
-            val algorithm = when (key.algorithm) {
-                "EC" -> "SHA256withECDSA"
-                "RSA" -> "SHA256withRSA"
-                else -> "Ed25519"
+            val algorithm = when (key) {
+                is ECPrivateKey -> when {
+                    key.params.curve.field.fieldSize <= 256 -> "SHA256withECDSA"
+                    key.params.curve.field.fieldSize <= 384 -> "SHA384withECDSA"
+                    else -> "SHA512withECDSA"
+                }
+                else -> when (key.algorithm) {
+                    "EC" -> "SHA256withECDSA"
+                    "RSA" -> "SHA256withRSA"
+                    else -> "Ed25519"
+                }
             }
             return Signature.getInstance(algorithm).run { initSign(key); update(data); sign() }
         }

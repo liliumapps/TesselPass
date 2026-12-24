@@ -215,9 +215,9 @@ class WebAuthnTest {
     }
 
     @Test
-    fun aBrowsersClientDataHashLeavesClientDataJsonToTheBrowser() {
+    fun aBrowsersClientDataHashIncludesPlaceholderClientDataJson() {
         val registration = WebAuthn.register(WebAuthn.parseCreate(createJson), "example.com", "https://example.com", null, ByteArray(32))
-        assertFalse(JSONObject(registration.responseJson).getJSONObject("response").has("clientDataJSON"))
+        assertEquals(WebAuthn.CLIENT_DATA_PLACEHOLDER, JSONObject(registration.responseJson).getJSONObject("response").getString("clientDataJSON"))
     }
 
     @Test
@@ -258,10 +258,65 @@ class WebAuthnTest {
         val response = JSONObject(
             WebAuthn.assert(options, "example.com", "https://example.com", null, hash, registration.credentialId, byteArrayOf(1), registration.privateKeyPem, backupEligible = false, backupState = false),
         ).getJSONObject("response")
-        assertFalse(response.has("clientDataJSON"))
+        assertEquals(WebAuthn.CLIENT_DATA_PLACEHOLDER, response.getString("clientDataJSON"))
         val authData = WebAuthn.b64decode(response.getString("authenticatorData"))!!
         assertEquals(0x05, authData[32].toInt() and 0xff)
         assertTrue(verify(publicKey, authData + hash, WebAuthn.b64decode(response.getString("signature"))!!))
+    }
+
+    @Test
+    fun jsonNullValuesDoNotBecomeLiteralNullStrings() {
+        val options = WebAuthn.parseCreate(
+            """{"rp":{"id":null,"name":"Example"},"user":{"id":"dXNlci0x","name":null,"displayName":null},"challenge":"Y2hhbGxlbmdl","authenticatorSelection":{"residentKey":null,"userVerification":null}}""",
+        )
+        assertNull(options.rpId)
+        assertEquals("", options.userName)
+        assertEquals("", options.userDisplayName)
+        assertNull(options.residentKey)
+        assertEquals("preferred", options.userVerification)
+
+        val get = WebAuthn.parseGet("""{"rpId":null,"challenge":"Y2hhbGxlbmdl","userVerification":null}""")
+        assertNull(get.rpId)
+        assertEquals("preferred", get.userVerification)
+    }
+
+    @Test
+    fun nonEmptyInvalidPubKeyCredParamsAndAllowCredentialsFailClosed() {
+        val noPublicKey = WebAuthn.parseCreate(
+            """{"rp":{"id":"example.com","name":"Ex"},"user":{"id":"dXNlci0x","name":"a"},"challenge":"Y2hhbGxlbmdl","pubKeyCredParams":[{"type":"other","alg":-7}]}""",
+        )
+        assertFalse(noPublicKey.allowsEs256)
+
+        val invalidAllow = WebAuthn.parseGet("""{"rpId":"example.com","challenge":"Y2hhbGxlbmdl","allowCredentials":[{"type":"other","id":"AAEC"}]}""")
+        assertTrue(invalidAllow.hasAllowCredentials)
+        assertTrue(invalidAllow.allowCredentials.isEmpty())
+    }
+
+    @Test
+    fun backupStateNeverSetWhenBackupEligibleIsFalseAndUvHonoursFlag() {
+        val registration = WebAuthn.register(WebAuthn.parseCreate(createJson), "example.com", "https://example.com", null, null, userVerified = false)
+        val regAuthData = WebAuthn.b64decode(JSONObject(registration.responseJson).getJSONObject("response").getString("authenticatorData"))!!
+        assertEquals(0, regAuthData[32].toInt() and WebAuthn.FLAG_UV)
+
+        val options = WebAuthn.parseGet("""{"rpId":"example.com","challenge":"AAAAAAAAAAAAAAAAAAAAAA"}""")
+        val resp = JSONObject(
+            WebAuthn.assert(options, "example.com", "https://example.com", null, null, registration.credentialId, ByteArray(0), registration.privateKeyPem, backupEligible = false, backupState = true, userVerified = false),
+        ).getJSONObject("response")
+        val authData = WebAuthn.b64decode(resp.getString("authenticatorData"))!!
+        // UP=1, UV=0, BE=0, BS=0 -> 0x01
+        assertEquals(WebAuthn.FLAG_UP, authData[32].toInt() and 0xff)
+        assertFalse(resp.has("userHandle"))
+    }
+
+    @Test
+    fun ec384KeysSignWithSha384() {
+        val kp = java.security.KeyPairGenerator.getInstance("EC").apply {
+            initialize(java.security.spec.ECGenParameterSpec("secp384r1"))
+        }.generateKeyPair()
+        val data = "hello-es384".toByteArray()
+        val sig = WebAuthn.PrivateKeys.sign(kp.private, data)
+        val ok = Signature.getInstance("SHA384withECDSA").run { initVerify(kp.public); update(data); verify(sig) }
+        assertTrue(ok)
     }
 
     @Test
