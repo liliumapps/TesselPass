@@ -400,7 +400,8 @@ private fun SchemaRow(type: ItemType, spec: FieldSpec, value: String, onChange: 
         onValueChange = onChange,
         placeholder = PLACEHOLDERS[spec.key]?.let { stringResource(it) } ?: EXAMPLES[spec.key]
             ?: stringResource(R.string.item_edit_placeholder_add, type.fieldLabel(spec).substringBefore(" (")),
-        secret = spec.isSecret && !spec.multilineSecret,
+        secret = spec.isSecret,
+        masked = spec.isSecret && !spec.multilineSecret,
         mono = spec.monospace || spec.isSecret,
         singleLine = !multiline,
         minLines = if (multiline) 3 else 1,

@@ -60,6 +60,10 @@ fun QpEditRow(
     modifier: Modifier = Modifier,
     placeholder: String? = null,
     secret: Boolean = false,
+    /** Whether a [secret] is masked with dots and shows a visibility toggle (false for multiline secrets). */
+    masked: Boolean = secret,
+    /** Marks the input sensitive for accessibility/IME learning even when not masked as a password. */
+    sensitive: Boolean = secret,
     mono: Boolean = secret,
     singleLine: Boolean = true,
     minLines: Int = 1,
@@ -90,7 +94,8 @@ fun QpEditRow(
     val focused by interaction.collectIsFocusedAsState()
     var ownRevealed by rememberSaveable { mutableStateOf(false) }
     val shown = revealed ?: ownRevealed
-    val hidden = secret && !shown
+    val hidden = masked && !shown
+    val protect = secret || sensitive
     val textStyle: TextStyle = if (mono) {
         SecretStyle.copy(color = MaterialTheme.ext.textHigh)
     } else {
@@ -106,7 +111,7 @@ fun QpEditRow(
                 focus.requestFocus()
                 keyboard?.show()
             }
-            .padding(start = 16.dp, end = if (trailing != null || secret) 4.dp else 16.dp, top = 10.dp, bottom = 10.dp),
+            .padding(start = 16.dp, end = if (trailing != null || masked) 4.dp else 16.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
@@ -143,12 +148,12 @@ fun QpEditRow(
                     },
                     imeAction = if (singleLine) imeAction else ImeAction.Default,
                     capitalization = capitalization,
-                    autoCorrectEnabled = !secret && !mono,
+                    autoCorrectEnabled = !protect && !mono,
                 ),
                 keyboardActions = if (onImeAction != null) KeyboardActions(onAny = { onImeAction() }) else KeyboardActions.Default,
                 enabled = enabled,
                 interactionSource = interaction,
-                modifier = Modifier.fillMaxWidth().focusRequester(focus).then(if (secret) Modifier.sensitiveData() else Modifier),
+                modifier = Modifier.fillMaxWidth().focusRequester(focus).then(if (protect) Modifier.sensitiveData() else Modifier),
                 decorationBox = { inner ->
                     Box {
                         if (value.isEmpty() && hint != null) {
@@ -168,7 +173,7 @@ fun QpEditRow(
             }
         }
         trailing?.invoke(this)
-        if (secret) {
+        if (masked) {
             IconButton(onClick = { ownRevealed = !shown; onRevealedChange?.invoke(!shown) }) {
                 Icon(
                     if (shown) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
