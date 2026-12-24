@@ -212,12 +212,12 @@ class CredentialExportActivity : FragmentActivity() {
 
     override fun onStart() {
         super.onStart()
-        lockManager.onForeground()
+        lockManager.onActivityStarted()
     }
 
     override fun onStop() {
         super.onStop()
-        lockManager.onBackground()
+        lockManager.onActivityStopped(isChangingConfigurations)
     }
 
     private fun describe(types: Set<String>): String = types.mapNotNull {
