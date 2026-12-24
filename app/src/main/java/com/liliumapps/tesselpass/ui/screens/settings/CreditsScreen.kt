@@ -30,17 +30,18 @@ fun CreditsScreen(onBack: () -> Unit) {
     val credits = listOf(
         "kotpass" to stringResource(R.string.credits_kotpass),
         "zxcvbn4j" to stringResource(R.string.credits_zxcvbn),
-        "EFF large wordlist" to stringResource(R.string.credits_eff),
+        "EFF large wordlist" to "${stringResource(R.string.credits_eff)} · creativecommons.org/licenses/by/3.0/us/",
         "Manrope" to stringResource(R.string.credits_manrope),
         "JetBrains Mono" to stringResource(R.string.credits_jetbrains_mono),
         "Okio" to stringResource(R.string.credits_okio),
-        "Public Suffix List" to stringResource(R.string.credits_psl),
+        "Public Suffix List" to "${stringResource(R.string.credits_psl)} · publicsuffix.org",
         stringResource(R.string.credits_privileged_browsers) to stringResource(R.string.credits_privileged_browsers_detail),
         "ZXing" to stringResource(R.string.credits_zxing),
         "ML Kit Text Recognition" to stringResource(R.string.credits_mlkit),
         "CameraX" to stringResource(R.string.credits_camerax),
-        // Names and a licence only: nothing to translate.
-        "AndroidX, Jetpack Compose, Material 3, Hilt" to "Google · Apache 2.0",
+        // Proper names and licence identifiers only: nothing to translate.
+        "kotlinx-coroutines, kotlinx-serialization" to "JetBrains · Apache 2.0",
+        "AndroidX, Jetpack Compose, Material 3, Hilt, Guava" to "Google · Apache 2.0",
     )
     Scaffold(containerColor = androidx.compose.ui.graphics.Color.Transparent, topBar = { QpTopBar(title = stringResource(R.string.credits_title), onBack = onBack) }) { padding ->
         PageColumn(Modifier.padding(padding).verticalScroll(rememberScrollState())) {
