@@ -38,16 +38,18 @@ object KdbxKdf : KdfProvider {
     private const val ARGON2_VERSION_10 = 0x10
     private const val SALT_BYTES = 32
     private const val MAX_ARGON2_MEMORY = 1024L * 1024 * 1024
-    private const val MAX_ARGON2_ITERATIONS = 10_000L
+    private const val MAX_ARGON2_ITERATIONS = 500L
+    /** Cap total Argon2 work (memory × iterations <= 4 GiB-passes) against CPU DoS. */
+    private const val MAX_ARGON2_WORK_BYTES = 4L * 1024 * 1024 * 1024
     private const val MAX_ARGON2_PARALLELISM = 64
-    private const val MAX_AES_ROUNDS = 1_000_000_000L
+    private const val MAX_AES_ROUNDS = 50_000_000L
 
     override fun transformKey(kdfParameters: KdfParameters, compositeKey: ByteArray): ByteArray {
         checkSupported(kdfParameters)
         return KotpassInternals.BASE_KDF.transformKey(kdfParameters, compositeKey)
     }
 
-    /** Reject parameters that would overflow kotpass or exceed this process's memory. */
+    /** Reject parameters that would overflow kotpass or exceed this process's memory or CPU budget. */
     fun checkSupported(params: KdfParameters) {
         when (params) {
             is KdfParameters.Argon2 -> {
@@ -66,6 +68,9 @@ object KdbxKdf : KdfProvider {
                 }
                 if (params.iterations !in 1UL..MAX_ARGON2_ITERATIONS.toULong()) {
                     throw UnsupportedKdfException(uiText(R.string.kdbx_error_argon2_iterations), "Unsupported Argon2 iteration count")
+                }
+                if (memory > 0L && params.iterations.toLong() > MAX_ARGON2_WORK_BYTES / memory) {
+                    throw UnsupportedKdfException(uiText(R.string.kdbx_error_argon2_iterations), "Argon2 work factor too high")
                 }
                 if (params.parallelism !in 1U..MAX_ARGON2_PARALLELISM.toUInt()) {
                     throw UnsupportedKdfException(uiText(R.string.kdbx_error_argon2_parallelism), "Unsupported Argon2 parallelism")
