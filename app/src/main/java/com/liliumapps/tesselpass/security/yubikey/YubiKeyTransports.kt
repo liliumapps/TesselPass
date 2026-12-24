@@ -24,7 +24,10 @@ class UsbYubiKey private constructor(
     private val hid: UsbInterface,
 ) : YubiKeyConnection {
 
+    private val stateLock = Any()
     @Volatile private var closed = false
+    private var activeTransfers = 0
+    private var hardwareClosed = false
 
     @Volatile override var lastStatus: OtpStatus? = null
         private set
@@ -40,17 +43,35 @@ class UsbYubiKey private constructor(
     }
 
     private fun transfer(direction: Int, request: Int, report: ByteArray) {
-        if (closed) throw YubiKeyException(YubiKeyException.Reason.DISCONNECTED, "The YubiKey was unplugged")
-        val count = connection.controlTransfer(
-            direction or UsbConstants.USB_TYPE_CLASS or RECIPIENT_INTERFACE,
-            request,
-            REPORT_TYPE_FEATURE shl 8,
-            hid.id,
-            report,
-            report.size,
-            TRANSFER_TIMEOUT_MS,
-        )
-        if (count != report.size) throw YubiKeyException(YubiKeyException.Reason.DISCONNECTED, "USB transfer failed")
+        synchronized(stateLock) {
+            if (closed) throw YubiKeyException(YubiKeyException.Reason.DISCONNECTED, "The YubiKey was unplugged")
+            activeTransfers++
+        }
+        try {
+            val count = connection.controlTransfer(
+                direction or UsbConstants.USB_TYPE_CLASS or RECIPIENT_INTERFACE,
+                request,
+                REPORT_TYPE_FEATURE shl 8,
+                hid.id,
+                report,
+                report.size,
+                TRANSFER_TIMEOUT_MS,
+            )
+            if (count != report.size) throw YubiKeyException(YubiKeyException.Reason.DISCONNECTED, "USB transfer failed")
+        } finally {
+            synchronized(stateLock) {
+                activeTransfers--
+                closeHardwareIfReadyLocked()
+            }
+        }
+    }
+
+    private fun closeHardwareIfReadyLocked() {
+        if (closed && activeTransfers == 0 && !hardwareClosed) {
+            hardwareClosed = true
+            runCatching { connection.releaseInterface(hid) }
+            runCatching { connection.close() }
+        }
     }
 
     override fun challengeResponse(slot: Int, challenge: ByteArray, onTouch: () -> Unit, isCancelled: () -> Boolean): ByteArray =
@@ -71,10 +92,11 @@ class UsbYubiKey private constructor(
     }
 
     override fun close() {
-        if (closed) return
-        closed = true
-        runCatching { connection.releaseInterface(hid) }
-        runCatching { connection.close() }
+        synchronized(stateLock) {
+            if (closed) return
+            closed = true
+            closeHardwareIfReadyLocked()
+        }
     }
 
     companion object {
@@ -121,21 +143,26 @@ class UsbYubiKey private constructor(
 /** A YubiKey held to the phone (NFC, ISO-DEP), valid while it stays in the field. */
 class NfcYubiKey private constructor(private val isoDep: IsoDep) : YubiKeyConnection {
 
+    @Volatile private var closed = false
+
     override val kind = YubiKeyConnection.Kind.NFC
-    override val isConnected: Boolean get() = runCatching { isoDep.isConnected }.getOrDefault(false)
+    override val isConnected: Boolean get() = !closed && runCatching { isoDep.isConnected }.getOrDefault(false)
 
     @Volatile override var lastStatus: OtpStatus? = null
         private set
 
     override fun challengeResponse(slot: Int, challenge: ByteArray, onTouch: () -> Unit, isCancelled: () -> Boolean): ByteArray {
         if (isCancelled()) throw YubiKeyException(YubiKeyException.Reason.CANCELLED, "Cancelled")
-        return nfc { protocol -> protocol.challengeResponse(OtpHidProtocol.hmacCommand(slot), challenge) }
+        return nfc(isCancelled) { protocol ->
+            protocol.challengeResponse(OtpHidProtocol.hmacCommand(slot), challenge, isCancelled = isCancelled)
+        }
     }
 
     override fun slotStatus(): OtpStatus? = nfc { it.readStatus() }
 
-    private fun <T> nfc(block: (OtpApduProtocol) -> T): T =
+    private fun <T> nfc(isCancelled: () -> Boolean = { false }, block: (OtpApduProtocol) -> T): T =
         synchronized(this) {
+            if (closed) throw YubiKeyException(YubiKeyException.Reason.DISCONNECTED, "The YubiKey moved away")
             val protocol = OtpApduProtocol(isoDep::transceive)
             try {
                 if (!isoDep.isConnected) {
@@ -146,12 +173,15 @@ class NfcYubiKey private constructor(private val isoDep: IsoDep) : YubiKeyConnec
             } catch (e: YubiKeyException) {
                 throw e
             } catch (e: TagLostException) {
+                if (isCancelled()) throw YubiKeyException(YubiKeyException.Reason.CANCELLED, "Cancelled", e)
                 throw YubiKeyException(YubiKeyException.Reason.DISCONNECTED, "The YubiKey moved away", e)
             } catch (e: IOException) {
+                if (isCancelled()) throw YubiKeyException(YubiKeyException.Reason.CANCELLED, "Cancelled", e)
                 throw YubiKeyException(YubiKeyException.Reason.DISCONNECTED, "NFC failed", e)
             } catch (e: RuntimeException) {
                 // SecurityException / IllegalStateException when the tag object is stale (the key
                 // left and came back, or the connection was closed meanwhile).
+                if (isCancelled()) throw YubiKeyException(YubiKeyException.Reason.CANCELLED, "Cancelled", e)
                 throw YubiKeyException(YubiKeyException.Reason.DISCONNECTED, "NFC tag is stale", e)
             } finally {
                 protocol.lastStatus?.let { lastStatus = it }
@@ -159,8 +189,10 @@ class NfcYubiKey private constructor(private val isoDep: IsoDep) : YubiKeyConnec
         }
 
     override fun close() {
-        // Waits for an exchange in progress (challengeResponse holds the same monitor).
-        synchronized(this) { runCatching { isoDep.close() } }
+        if (closed) return
+        closed = true
+        // IsoDep.close() is thread-safe and aborts an in-flight transceive() without blocking the caller.
+        runCatching { isoDep.close() }
     }
 
     companion object {

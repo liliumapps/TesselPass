@@ -434,15 +434,19 @@ class OtpApduProtocol(private val transmit: (ByteArray) -> ByteArray) {
     /** Select the OTP applet and return its status, without a challenge. */
     fun readStatus(): OtpStatus? = select()
 
-    fun challengeResponse(command: Int, challenge: ByteArray): ByteArray {
+    fun challengeResponse(
+        command: Int,
+        challenge: ByteArray,
+        isCancelled: () -> Boolean = { false },
+    ): ByteArray {
         require(challenge.size == OtpHidProtocol.SLOT_DATA_SIZE) { "HMAC challenges are 64 bytes" }
         val slot = OtpHidProtocol.slotOf(command)
-        val status = select()
+        val status = select(isCancelled)
         YubiKeyException.checkCanAnswer(slot, status)
         val apdu = byteArrayOf(CLA_ISO, INS_API_REQ, command.toByte(), 0, challenge.size.toByte()) + challenge
         try {
             val response = try {
-                exchange(apdu)
+                exchange(apdu, isCancelled)
             } catch (e: YubiKeyException) {
                 // An empty or OTP-only slot rejects the command (6A 82 / 6D 00), as KeePassXC reads it.
                 if (e.reason == YubiKeyException.Reason.UNSUPPORTED) throw YubiKeyException.noAnswer(slot, status)
@@ -459,12 +463,12 @@ class OtpApduProtocol(private val transmit: (ByteArray) -> ByteArray) {
         }
     }
 
-    private fun select(): OtpStatus? {
+    private fun select(isCancelled: () -> Boolean = { false }): OtpStatus? {
         lastStatus = null
-        val management = selectManagement()
+        val management = selectManagement(isCancelled)
         for ((index, aid) in AIDS.withIndex()) {
             val data = try {
-                exchange(selectApdu(aid))
+                exchange(selectApdu(aid), isCancelled)
             } catch (e: YubiKeyException) {
                 if (e.reason != YubiKeyException.Reason.UNSUPPORTED) throw e
                 continue
@@ -485,39 +489,60 @@ class OtpApduProtocol(private val transmit: (ByteArray) -> ByteArray) {
     private class Management(val answered: Boolean, val version: Triple<Int, Int, Int>?)
 
     /** The Management applet answers with the firmware version as text (not on a YubiKey NEO). */
-    private fun selectManagement(): Management = try {
-        val data = exchange(selectApdu(MANAGEMENT_AID))
+    private fun selectManagement(isCancelled: () -> Boolean = { false }): Management = try {
+        val data = exchange(selectApdu(MANAGEMENT_AID), isCancelled)
         try {
             Management(true, OtpStatus.parseVersion(String(data, Charsets.US_ASCII)))
         } finally {
             data.fill(0)
         }
     } catch (e: YubiKeyException) {
-        if (e.reason == YubiKeyException.Reason.DISCONNECTED) throw e
+        if (e.reason == YubiKeyException.Reason.DISCONNECTED || e.reason == YubiKeyException.Reason.CANCELLED) throw e
         Management(false, null)
     }
 
     private fun selectApdu(aid: ByteArray) = byteArrayOf(CLA_ISO, INS_SELECT, P1_SELECT_BY_NAME, 0, aid.size.toByte()) + aid
 
-    /** One command and its data, following 61 xx (more data) with GET RESPONSE. */
-    private fun exchange(apdu: ByteArray): ByteArray {
+    /** One command and its data, following 61 xx (more data) with bounded GET RESPONSE loops. */
+    private fun exchange(apdu: ByteArray, isCancelled: () -> Boolean = { false }): ByteArray {
+        if (isCancelled()) throw YubiKeyException(YubiKeyException.Reason.CANCELLED, "Cancelled")
         var reply = transmit(apdu)
         var data = ByteArray(0)
-        while (true) {
-            if (reply.size < 2) throw YubiKeyException(YubiKeyException.Reason.FAILED, "Short reply from the YubiKey")
-            val sw1 = reply[reply.size - 2].toInt() and 0xFF
-            val sw2 = reply[reply.size - 1].toInt() and 0xFF
-            val chunk = reply.copyOf(reply.size - 2)
-            reply.fill(0)
-            data = (data + chunk).also { data.fill(0); chunk.fill(0) }
-            when {
-                sw1 == 0x90 && sw2 == 0x00 -> return data
-                sw1 == SW_MORE_DATA -> reply = transmit(byteArrayOf(CLA_ISO, INS_GET_RESPONSE, 0, 0, sw2.toByte()))
-                else -> {
-                    data.fill(0)
-                    throw statusError(sw1 shl 8 or sw2)
+        var continuations = 0
+        try {
+            while (true) {
+                if (reply.size < 2) {
+                    reply.fill(0)
+                    throw YubiKeyException(YubiKeyException.Reason.FAILED, "Short reply from the YubiKey")
+                }
+                val sw1 = reply[reply.size - 2].toInt() and 0xFF
+                val sw2 = reply[reply.size - 1].toInt() and 0xFF
+                val chunkLen = reply.size - 2
+                if (data.size + chunkLen > MAX_APDU_RESPONSE_BYTES) {
+                    reply.fill(0)
+                    throw YubiKeyException(YubiKeyException.Reason.FAILED, "The YubiKey's response is too long")
+                }
+                val next = ByteArray(data.size + chunkLen)
+                data.copyInto(next)
+                reply.copyInto(next, data.size, 0, chunkLen)
+                data.fill(0)
+                reply.fill(0)
+                data = next
+                when {
+                    sw1 == 0x90 && sw2 == 0x00 -> return data
+                    sw1 == SW_MORE_DATA -> {
+                        if (++continuations > MAX_CONTINUATIONS) {
+                            throw YubiKeyException(YubiKeyException.Reason.FAILED, "Too many GET RESPONSE continuations from the YubiKey")
+                        }
+                        if (isCancelled()) throw YubiKeyException(YubiKeyException.Reason.CANCELLED, "Cancelled")
+                        reply = transmit(byteArrayOf(CLA_ISO, INS_GET_RESPONSE, 0, 0, sw2.toByte()))
+                    }
+                    else -> throw statusError(sw1 shl 8 or sw2)
                 }
             }
+        } catch (e: Throwable) {
+            data.fill(0)
+            throw e
         }
     }
 
@@ -528,6 +553,8 @@ class OtpApduProtocol(private val transmit: (ByteArray) -> ByteArray) {
         private const val INS_API_REQ: Byte = 0x01
         private const val P1_SELECT_BY_NAME: Byte = 0x04
         private const val SW_MORE_DATA = 0x61
+        private const val MAX_CONTINUATIONS = 16
+        private const val MAX_APDU_RESPONSE_BYTES = 1024
 
         const val SW_CONDITIONS_NOT_SATISFIED = 0x6985
         const val SW_FILE_NOT_FOUND = 0x6A82
