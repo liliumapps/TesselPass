@@ -30,6 +30,7 @@ object BiometricAuth {
         onCancel: () -> Unit = {},
         negativeButtonText: String = activity.getString(R.string.biometric_use_password),
         confirmationRequired: Boolean = false,
+        onNegativeButton: (() -> Unit)? = null,
     ) {
         val executor = ContextCompat.getMainExecutor(activity)
         val prompt = BiometricPrompt(
@@ -43,8 +44,8 @@ object BiometricAuth {
 
                 override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
                     when (errorCode) {
+                        BiometricPrompt.ERROR_NEGATIVE_BUTTON -> (onNegativeButton ?: onCancel)()
                         BiometricPrompt.ERROR_USER_CANCELED,
-                        BiometricPrompt.ERROR_NEGATIVE_BUTTON,
                         BiometricPrompt.ERROR_CANCELED,
                         -> onCancel()
                         else -> onError(errString.toString())

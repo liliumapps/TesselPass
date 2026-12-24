@@ -35,6 +35,7 @@ import com.liliumapps.tesselpass.autofill.AppLinks
 import com.liliumapps.tesselpass.data.repository.SettingsRepository
 import com.liliumapps.tesselpass.data.repository.VaultRepository
 import com.liliumapps.tesselpass.domain.VaultItem
+import com.liliumapps.tesselpass.security.AppLockManager
 import com.liliumapps.tesselpass.security.VaultCrypto
 import java.time.Instant
 import javax.inject.Inject
@@ -61,6 +62,7 @@ class TesselPassCredentialService : CredentialProviderService() {
     @Inject lateinit var crypto: VaultCrypto
     @Inject lateinit var settingsRepository: SettingsRepository
     @Inject lateinit var singleTap: SingleTapUnlock
+    @Inject lateinit var appLockManager: AppLockManager
 
     override fun onBeginGetCredentialRequest(
         request: BeginGetCredentialRequest,
@@ -111,10 +113,16 @@ class TesselPassCredentialService : CredentialProviderService() {
             val count = if (crypto.isUnlocked) repository.items.value.count { !it.deleted && !it.fields["password"].isNullOrEmpty() } else null
             val passkeyCount = if (crypto.isUnlocked) repository.items.value.count { !it.deleted && Passkeys.of(it) != null } else null
             // Locked, with fingerprint unlock on (Android 15+): the system prompt for this entry
-            // also unlocks the vault, so saving is one tap. The cipher it authorises is parked
-            // for the save screen.
+            // also unlocks the vault, so saving is one tap. Never offer while a brute-force lockout
+            // cooldown is active.
             val unlockCipher = if (!crypto.isUnlocked && Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
-                runBlocking { if (crypto.fingerprintAvailable()) crypto.biometricDecryptCipher() else null }
+                runBlocking {
+                    if (appLockManager.remainingLockMs(System.currentTimeMillis()) <= 0L && crypto.fingerprintAvailable()) {
+                        crypto.biometricDecryptCipher()
+                    } else {
+                        null
+                    }
+                }
             } else {
                 null
             }
