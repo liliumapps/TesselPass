@@ -11,6 +11,9 @@ plugins {
 /** What sets the debug-key builds' package apart from the Play one. */
 val DEVKEY_SUFFIX = ".debug"
 
+/** Signing certificate SHA-256 of the official com.liliumapps.tesselpass.pro unlocker (SECURITY.md). */
+val OFFICIAL_PRO_SIGNING_CERT_SHA256 = "8f06daf2ac4d8b4ae699b748673bf34d09c691c1695949522165c5aa0a8918ff"
+
 val localProps = Properties().apply {
     val f = rootProject.file("local.properties")
     if (f.isFile) f.inputStream().use(::load)
@@ -19,7 +22,7 @@ val proSigningCertSha256: String = (
     providers.gradleProperty("proSigningCertSha256").orNull
         ?: System.getenv("TESSEL_PRO_SIGNING_CERT_SHA256")
         ?: localProps.getProperty("pro.signing.cert.sha256")
-        ?: ""
+        ?: OFFICIAL_PRO_SIGNING_CERT_SHA256
 ).trim()
 
 fun signingProp(envName: String, propName: String): String? =
