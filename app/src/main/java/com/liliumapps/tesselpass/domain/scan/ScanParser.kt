@@ -143,13 +143,14 @@ object ScanParser {
             .firstOrNull { it.length in 13..19 && luhn(it) }
 
     fun luhn(number: String): Boolean {
+        if (number.isEmpty() || !number.all { it in '0'..'9' }) return false
         var sum = 0
         number.reversed().forEachIndexed { i, c ->
             var d = c - '0'
             if (i % 2 == 1) { d *= 2; if (d > 9) d -= 9 }
             sum += d
         }
-        return number.isNotEmpty() && sum % 10 == 0
+        return sum % 10 == 0
     }
 
     fun cardBrand(number: String): String? {
@@ -234,6 +235,8 @@ object ScanParser {
         val l2 = cleaned[first + 1].padEnd(44, '<').take(44)
         val number = l2.substring(0, 9)
         if (mrzCheck(number) != l2[9]) return null
+        val trimmedNumber = number.trimEnd('<')
+        if (trimmedNumber.isEmpty() || !trimmedNumber.any(Char::isLetterOrDigit)) return null
         val names = l1.substring(5).split("<<", limit = 2)
         val surname = names[0].replace('<', ' ').trim()
         val given = names.getOrNull(1)?.replace('<', ' ')?.trim().orEmpty()
@@ -243,7 +246,7 @@ object ScanParser {
         // Date of birth at 13–18 and expiry at 21–26 (YYMMDD), each followed by its check digit.
         val birth = l2.substring(13, 19).takeIf { mrzCheck(it) == l2[19] }?.let { mrzDate(it, birth = true) }
         val expiry = l2.substring(21, 27).takeIf { mrzCheck(it) == l2[27] }?.let { mrzDate(it, birth = false) }
-        return Mrz(name, number.trimEnd('<'), birth, expiry)
+        return Mrz(name, trimmedNumber, birth, expiry)
     }
 
     /**
@@ -257,7 +260,9 @@ object ScanParser {
         val day = yymmdd.substring(4, 6).toInt()
         val year = if (birth) {
             val thisCentury = 2000 + yy
-            if (thisCentury > today.year) 1900 + yy else thisCentury
+            val afterToday = thisCentury > today.year ||
+                (thisCentury == today.year && (month > today.monthValue || (month == today.monthValue && day > today.dayOfMonth)))
+            if (afterToday) 1900 + yy else thisCentury
         } else {
             2000 + yy
         }
@@ -306,9 +311,10 @@ object ScanParser {
     )
 
     fun verhoeff(number: String): Boolean {
+        if (number.isEmpty() || !number.all { it in '0'..'9' }) return false
         var c = 0
         number.reversed().forEachIndexed { i, ch -> c = verhoeffD[c][verhoeffP[i % 8][ch - '0']] }
-        return number.isNotEmpty() && c == 0
+        return c == 0
     }
 
     fun email(lines: List<String>): String? =
@@ -325,9 +331,13 @@ object ScanParser {
     // ---- Bank -----------------------------------------------------------------------
 
     fun ifsc(lines: List<String>): String? =
-        lines.asSequence().mapNotNull { Regex("\\b[A-Z]{4}0[A-Z0-9]{6}\\b").find(it.uppercase().replace('O', '0').let { s -> fixIfsc(it.uppercase()) ?: s })?.value }.firstOrNull()
+        lines.asSequence().mapNotNull { fixIfsc(it.uppercase()) }.firstOrNull()
 
-    private fun fixIfsc(line: String): String? = Regex("\\b([A-Z]{4})[0O]([A-Z0-9]{6})\\b").find(line)?.let { "${it.groupValues[1]}0${it.groupValues[2]}" }
+    private fun fixIfsc(line: String): String? =
+        Regex("\\b([A-Z]{4})([0O])([A-Z0-9]{6})\\b")
+            .findAll(line)
+            .firstOrNull { it.groupValues[3].any(Char::isDigit) }
+            ?.let { "${it.groupValues[1]}0${it.groupValues[3]}" }
 
     fun swift(lines: List<String>): String? =
         lines.firstOrNull { Regex("(?i)swift|bic").containsMatchIn(it) }

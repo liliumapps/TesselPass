@@ -103,14 +103,20 @@ object SecurityAnalyzer {
             return trimmed.takeIf { it.isNotEmpty() }?.lowercase()
         }
         val noScheme = trimmed.substringAfter("://", trimmed)
-        val host = noScheme.substringBefore('/').substringBefore('?').substringBefore('#')
-            .substringAfterLast('@').substringBefore(':').lowercase().removePrefix("www.")
+        val authority = noScheme.substringBefore('/').substringBefore('?').substringBefore('#')
+            .substringAfterLast('@')
+        val host = if (authority.startsWith('[')) {
+            val end = authority.indexOf(']')
+            if (end > 1) authority.substring(0, end + 1).lowercase() else return null
+        } else {
+            authority.substringBefore(':').lowercase().removePrefix("www.")
+        }
         return host.ifEmpty { null }
     }
 
-    /** Groups of [items] (in the vault, not the trash) that look like the same account. */
+    /** Groups of [items] (in the vault, not the trash or excluded from reports) that look like the same account. */
     fun duplicates(items: List<VaultItem>): List<DuplicateGroup> =
-        items.filter { !it.deleted }
+        items.filter { !it.deleted && !it.excludeFromReports }
             .mapNotNull { item -> duplicateKey(item)?.let { it to item } }
             .groupBy({ it.first }, { it.second })
             .filter { it.value.size > 1 }
@@ -174,8 +180,8 @@ object SecurityAnalyzer {
             reused.distinctBy { it.itemId }.size * IssueKind.REUSED.weight +
             old.size * IssueKind.OLD.weight +
             short.size * IssueKind.SHORT.weight
-        val denom = (withSecret.size.coerceAtLeast(1)) * 20
-        val score = if (withSecret.isEmpty()) 100
+        val denom = maxOf(withSecret.size, expired.size, 1) * 20
+        val score = if (withSecret.isEmpty() && expired.isEmpty()) 100
         else (100 - (penalty * 100.0 / denom)).toInt().coerceIn(0, 100)
 
         return SecurityReport(

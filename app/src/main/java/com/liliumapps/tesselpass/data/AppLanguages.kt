@@ -80,15 +80,17 @@ class AppLanguages @Inject constructor(
         fun applyToProcess(context: Context) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) return
             val app = context.applicationContext
-            val locales = storedTag(app)?.let { LocaleList.forLanguageTags(it) } ?: android.content.res.Resources.getSystem().configuration.locales
-            Locale.setDefault(locales[0])
+            val locales = storedTag(app)?.let { LocaleList.forLanguageTags(it) }?.takeUnless(LocaleList::isEmpty)
+                ?: android.content.res.Resources.getSystem().configuration.locales
+            if (!locales.isEmpty) Locale.setDefault(locales[0])
             val configuration = Configuration(app.resources.configuration).apply { setLocales(locales) }
             app.resources.updateConfiguration(configuration, app.resources.displayMetrics)
         }
 
         private fun preferences(context: Context) = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
 
-        private fun storedTag(context: Context): String? = preferences(context).getString(KEY, null)
+        private fun storedTag(context: Context): String? =
+            preferences(context).getString(KEY, null)?.takeIf { it.isNotBlank() }
 
         private fun readAvailable(context: Context): List<String> {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {

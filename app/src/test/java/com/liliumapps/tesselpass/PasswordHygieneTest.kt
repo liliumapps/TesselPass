@@ -73,6 +73,25 @@ class PasswordHygieneTest {
         assertNull(SecurityAnalyzer.duplicateKey(note1))
         assertTrue(SecurityAnalyzer.duplicates(listOf(note1, note2)).isEmpty())
         assertEquals("example.com", SecurityAnalyzer.hostOf("https://user@Example.com:8443/path?q=1"))
+        assertEquals("[2001:db8::1]", SecurityAnalyzer.hostOf("https://[2001:db8::1]:8443/login"))
+        assertEquals("[2001:db8::2]", SecurityAnalyzer.hostOf("https://[2001:db8::2]/login"))
+    }
+
+    @Test
+    fun expiredCardInEmptySecretVaultReducesScoreAndExcludedDuplicatesAreSkipped() {
+        val expiredCard = VaultItem(
+            type = ItemType.CARD,
+            title = "Visa",
+            fields = mapOf("number" to "4111 1111 1111 1111"),
+            expiresAt = now - days(1),
+        )
+        val report = SecurityAnalyzer.analyze(listOf(expiredCard), now)
+        assertEquals(1, report.expired.size)
+        assertTrue(report.score < 100)
+
+        val a = login("GitHub", "octo", "https://github.com").copy(excludeFromReports = true)
+        val b = login("GitHub", "octo", "https://github.com")
+        assertTrue(SecurityAnalyzer.duplicates(listOf(a, b)).isEmpty())
     }
 
     @Test

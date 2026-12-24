@@ -78,6 +78,8 @@ class ScanParserTest {
         val today = LocalDate.of(2026, 11, 6)
         assertEquals(LocalDate.of(1974, 8, 12), ScanParser.mrzDate("740812", birth = true, today = today))
         assertEquals(LocalDate.of(2005, 1, 2), ScanParser.mrzDate("050102", birth = true, today = today))
+        assertEquals(LocalDate.of(1926, 12, 1), ScanParser.mrzDate("261201", birth = true, today = today))
+        assertEquals(LocalDate.of(2026, 1, 15), ScanParser.mrzDate("260115", birth = true, today = today))
         assertEquals(LocalDate.of(2034, 3, 31), ScanParser.mrzDate("340331", birth = false, today = today))
         assertNull(ScanParser.mrzDate("741332", birth = true, today = today))
     }
@@ -154,6 +156,19 @@ class ScanParserTest {
     fun alwaysOffersTheWholeTextAsNotes() {
         assertEquals("hello\nworld", values(ItemType.NOTE, "hello\n\nworld")[ScanParser.NOTES])
         assertTrue(ScanParser.suggest(ItemType.CARD, "  ").isEmpty())
+    }
+
+    @Test
+    fun rejectsMalformedCheckDigitsEmptyMrzAndWordIfscFalsePositives() {
+        assertFalse(ScanParser.luhn("4111-1111"))
+        assertFalse(ScanParser.verhoeff("1234ABCD5678"))
+        assertNull(ScanParser.ifsc(listOf("NATIONALITY", "INFORMATION")))
+        assertEquals("SBIN0001234", ScanParser.ifsc(listOf("IFSC: SBINO001234")))
+        assertNull(
+            ScanParser.passportMrz(
+                listOf("P<UTOERIKSSON<<ANNA<MARIA<<<<<<<<<<<<<<<<<<<", "<<<<<<<<<0UTO7408122F1204159ZE184226B<<<<<10"),
+            ),
+        )
     }
 
     @Test
