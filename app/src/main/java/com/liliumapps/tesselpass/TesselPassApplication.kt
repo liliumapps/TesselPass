@@ -4,6 +4,7 @@ import android.app.Application
 import dagger.hilt.android.HiltAndroidApp
 import com.liliumapps.tesselpass.autofill.PublicSuffixes
 import com.liliumapps.tesselpass.data.backup.AutoBackup
+import com.liliumapps.tesselpass.security.LockManager
 import com.liliumapps.tesselpass.util.AttachmentCache
 import javax.inject.Inject
 
@@ -13,6 +14,9 @@ class TesselPassApplication : Application() {
 
     /** Created at start so it hears every save (Tessel Pass Pro's automatic backups). */
     @Inject lateinit var backups: AutoBackup
+
+    /** Created at start so screen-off locking and cached auto-lock settings work from any entry point. */
+    @Inject lateinit var lockManager: LockManager
 
     override fun onCreate() {
         super.onCreate()

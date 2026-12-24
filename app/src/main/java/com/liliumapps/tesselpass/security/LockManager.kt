@@ -1,16 +1,23 @@
 package com.liliumapps.tesselpass.security
 
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.os.SystemClock
+import androidx.core.content.ContextCompat
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import com.liliumapps.tesselpass.autofill.AutofillHandoff
+import com.liliumapps.tesselpass.data.kdbx.VaultDocument
 import com.liliumapps.tesselpass.data.repository.SettingsRepository
 import com.liliumapps.tesselpass.data.repository.VaultRepository
+import com.liliumapps.tesselpass.domain.AppSettings
 import com.liliumapps.tesselpass.util.AttachmentCache
 import com.liliumapps.tesselpass.util.ScanHandoff
 import com.liliumapps.tesselpass.util.SecureClipboard
@@ -18,20 +25,19 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Coordinates auto-locking. The activity reports foreground/background transitions; when the
- * app has been backgrounded longer than the configured timeout, the vault locks and its
- * in-memory contents are cleared. The timeout is read from [SettingsRepository] at the moment
- * of backgrounding, so it always reflects the current preference.
+ * Coordinates auto-locking across all Tessel Pass activities and screen-off events.
  *
- * The countdown runs on an application-scoped [Dispatchers.Default] scope (not the Activity's
- * main-thread scope) so the timer keeps ticking while the app is backgrounded and isn't
- * starved by a paused main looper.
+ * Settings (`autoLockSeconds`, `lockOnScreenOff`) are cached eagerly in memory so immediate lock
+ * (`autoLockSeconds <= 0`), deadline recording, and `ACTION_SCREEN_OFF` all execute synchronously
+ * without racing DataStore or Doze sleep.
  *
- * A coroutine delay stops counting while the phone sleeps, so the deadline is also kept in
- * [SystemClock.elapsedRealtime] (which counts sleep) and checked again on return to foreground.
+ * Activities report [onActivityStarted] / [onActivityStopped] (ignoring configuration changes such
+ * as rotation), so switching between two Tessel Pass activities doesn't trigger a spurious lock
+ * when `old.onStop()` fires after `new.onStart()`.
  */
 @Singleton
 class LockManager @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val crypto: VaultCrypto,
     private val repository: VaultRepository,
     private val settingsRepository: SettingsRepository,
@@ -39,32 +45,60 @@ class LockManager @Inject constructor(
     private val attachments: AttachmentCache,
     private val scanHandoff: ScanHandoff,
     private val singleTap: com.liliumapps.tesselpass.credentials.SingleTapUnlock,
+    private val autofillHandoff: AutofillHandoff,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
-    // Accessed from the main thread (lifecycle callbacks) and the Default dispatcher (the
-    // countdown coroutine calling lockNow). @Volatile + synchronized keeps writes visible and
-    // the cancel/assign atomic so a returning-to-foreground never races a pending lock.
-    @Volatile private var backgroundJob: Job? = null
-    @Volatile private var lockDeadline: Long? = null
     private val lock = Any()
+    private var backgroundJob: Job? = null
+    private var lockDeadline: Long? = null
+    private var startedActivities = 0
 
-    /** Called when the app goes to background. Schedules a lock per the configured timeout. */
-    fun onBackground() = synchronized(lock) {
-        backgroundJob?.cancel()
-        lockDeadline = null
-        if (!crypto.isUnlocked) return
-        val backgroundedAt = SystemClock.elapsedRealtime()
-        backgroundJob = scope.launch {
-            val timeout = settingsRepository.settings.first().autoLockSeconds
-            if (timeout <= 0) {
-                lockNow()
-            } else {
-                synchronized(lock) { if (isActive) lockDeadline = backgroundedAt + timeout * 1000L }
-                delay(timeout * 1000L)
+    @Volatile private var autoLockSeconds: Int = AppSettings().autoLockSeconds
+    @Volatile private var lockOnScreenOff: Boolean = AppSettings().lockOnScreenOff
+
+    private val screenOffReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action == Intent.ACTION_SCREEN_OFF && lockOnScreenOff && crypto.isUnlocked) {
                 lockNow()
             }
         }
+    }
+
+    init {
+        scope.launch {
+            settingsRepository.settings.collect { settings ->
+                autoLockSeconds = settings.autoLockSeconds
+                lockOnScreenOff = settings.lockOnScreenOff
+            }
+        }
+        runCatching {
+            ContextCompat.registerReceiver(
+                context,
+                screenOffReceiver,
+                IntentFilter(Intent.ACTION_SCREEN_OFF),
+                ContextCompat.RECEIVER_NOT_EXPORTED,
+            )
+        }
+    }
+
+    /** Called by each Tessel Pass activity in `onStart()`. */
+    fun onActivityStarted() = synchronized(lock) {
+        startedActivities++
+        onForegroundLocked()
+    }
+
+    /** Called by each Tessel Pass activity in `onStop()`. Configuration changes never lock. */
+    fun onActivityStopped(isChangingConfigurations: Boolean) = synchronized(lock) {
+        startedActivities = (startedActivities - 1).coerceAtLeast(0)
+        if (!isChangingConfigurations && startedActivities == 0) {
+            onBackgroundLocked()
+        }
+    }
+
+    /** Called when the app goes to background. Schedules a lock per the configured timeout. */
+    fun onBackground() = synchronized(lock) {
+        onBackgroundLocked()
     }
 
     /**
@@ -72,9 +106,38 @@ class LockManager @Inject constructor(
      * slept; otherwise cancels the pending lock.
      */
     fun onForeground() = synchronized(lock) {
+        onForegroundLocked()
+    }
+
+    private fun onBackgroundLocked() {
+        backgroundJob?.cancel()
+        backgroundJob = null
+        lockDeadline = null
+        if (!crypto.isUnlocked) return
+        val timeout = autoLockSeconds
+        if (timeout <= 0) {
+            lockNowLocked()
+            return
+        }
+        val delayMs = timeout * 1000L
+        lockDeadline = SystemClock.elapsedRealtime() + delayMs
+        lateinit var job: Job
+        job = scope.launch {
+            delay(delayMs)
+            synchronized(lock) {
+                if (backgroundJob === job) {
+                    lockNowLocked()
+                }
+            }
+        }
+        backgroundJob = job
+    }
+
+    private fun onForegroundLocked() {
+        clipboard.clearIfExpired()
         val deadline = lockDeadline
         if (deadline != null && SystemClock.elapsedRealtime() >= deadline) {
-            lockNow()
+            lockNowLocked()
             return
         }
         backgroundJob?.cancel()
@@ -83,14 +146,20 @@ class LockManager @Inject constructor(
     }
 
     fun lockNow() = synchronized(lock) {
+        lockNowLocked()
+    }
+
+    private fun lockNowLocked() {
         backgroundJob?.cancel()
         backgroundJob = null
         lockDeadline = null
         crypto.lock()
         repository.clear()
+        VaultDocument.clearSizeCache()
         clipboard.clearSensitive()
         attachments.clear()
         scanHandoff.clear()
         singleTap.clear()
+        autofillHandoff.clear()
     }
 }
