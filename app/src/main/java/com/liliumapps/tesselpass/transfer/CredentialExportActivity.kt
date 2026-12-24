@@ -2,6 +2,7 @@ package com.liliumapps.tesselpass.transfer
 
 import android.app.Activity
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.os.Bundle
 import android.view.View
 import android.view.WindowManager
@@ -90,7 +91,7 @@ class CredentialExportActivity : FragmentActivity() {
 
         val request = runCatching { IntentHandler.retrieveProviderImportCredentialsRequest(intent) }.getOrNull()
             ?: return run { setResult(Activity.RESULT_CANCELED); finish() }
-        if (callingPackage != CredentialTransfer.SELECTOR_PACKAGE) {
+        if (!isTrustedSelector(callingPackage)) {
             setResult(Activity.RESULT_CANCELED)
             finish()
             return
@@ -130,6 +131,9 @@ class CredentialExportActivity : FragmentActivity() {
                             verticalArrangement = Arrangement.spacedBy(14.dp),
                         ) {
                             Text(stringResource(R.string.transfer_send_title, importerName), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.ext.textHigh)
+                            if (importerName != importer) {
+                                Text(importer, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.ext.textMed)
+                            }
                             InfoNote(
                                 crypto.activeVault.value?.name
                                     ?.let { vault -> pluralStringResource(R.plurals.transfer_send_summary, count, importerName, count, vault, describe(wanted)) }
@@ -170,6 +174,12 @@ class CredentialExportActivity : FragmentActivity() {
                 finish()
             }.onFailure { fail(ImportCredentialsCancellationException(it.message)) }
         }
+    }
+
+    private fun isTrustedSelector(pkg: String?): Boolean {
+        if (pkg != CredentialTransfer.SELECTOR_PACKAGE) return false
+        val flags = runCatching { packageManager.getApplicationInfo(pkg, 0).flags }.getOrNull() ?: return false
+        return (flags and (ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0
     }
 
     private fun fail(error: ImportCredentialsException) {
