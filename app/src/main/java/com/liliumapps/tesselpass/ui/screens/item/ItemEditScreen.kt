@@ -123,7 +123,7 @@ fun ItemEditScreen(
 ) {
     LaunchedEffect(itemId) { viewModel.start(itemId, presetType, presetFolder, presetTemplate) }
     val state by viewModel.state.collectAsStateWithLifecycle()
-    LaunchedEffect(state.saved) { if (state.saved) onClose() }
+    LaunchedEffect(state.saved, state.missing) { if (state.saved || state.missing) onClose() }
     val toast = LocalToast.current
     val copied = stringResource(R.string.action_copied)
     val otpAdded = stringResource(R.string.item_edit_otp_added)

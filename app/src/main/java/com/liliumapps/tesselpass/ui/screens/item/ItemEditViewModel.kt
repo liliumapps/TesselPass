@@ -65,6 +65,7 @@ data class ItemEditUiState(
     /** The template the item is made from; its fields are among [customFields]. */
     val template: ItemTemplate? = null,
     val saved: Boolean = false,
+    val missing: Boolean = false,
     val titleError: Boolean = false,
     /** Folders and tags (lowercase) past the free limits, marked in the pickers. */
     val readOnlyFolderIds: Set<String> = emptySet(),
@@ -72,7 +73,7 @@ data class ItemEditUiState(
     /** A free limit the last action ran into, shown with the Pro dialog. */
     val limitReached: UiText? = null,
 ) {
-    val canSave: Boolean get() = title.isNotBlank()
+    val canSave: Boolean get() = title.isNotBlank() && totpError == null
 }
 
 @HiltViewModel
@@ -148,8 +149,11 @@ class ItemEditViewModel @Inject constructor(
                     icon = item.icon,
                     template = item.templateId?.let { id -> repository.templates.value.firstOrNull { it.id == id } },
                 )
-                return
+            } else {
+                // Item disappeared (e.g. external merge/delete): close instead of creating a blank Login.
+                _state.value = ItemEditUiState(isNew = false, missing = true)
             }
+            return
         }
         _state.value = ItemEditUiState(
             isNew = true,
@@ -378,7 +382,8 @@ class ItemEditViewModel @Inject constructor(
 
     fun save(now: Long) {
         val s = _state.value
-        if (!s.canSave) { _state.value = s.copy(titleError = true); return }
+        if (s.title.isBlank()) { _state.value = s.copy(titleError = true); return }
+        if (s.totpError != null) return
 
         val type = s.type
         val existing = s.id?.let { repository.getById(it) }
