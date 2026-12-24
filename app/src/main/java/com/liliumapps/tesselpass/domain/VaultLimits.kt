@@ -44,11 +44,12 @@ class VaultLimits(val limits: Limits, folders: List<Folder>, items: List<VaultIt
     /** Ids of the folders past [Limits.folders], in the order given. */
     val readOnlyFolderIds: Set<String> = folders.drop(limits.folders).map { it.id }.toSet()
 
-    /** Every distinct tag outside the trash, by [tagKey], A to Z. */
+    /** Every distinct non-blank user tag outside the trash, by [tagKey], A to Z. */
     private val tagKeys: List<String> = items.asSequence()
         .filter { !it.deleted }
         .flatMap { it.tags }
         .map(::tagKey)
+        .filter { it.isNotEmpty() && it !in SYSTEM_TAG_KEYS }
         .distinct()
         .sorted()
         .toList()
@@ -82,7 +83,7 @@ class VaultLimits(val limits: Limits, folders: List<Folder>, items: List<VaultIt
         for (tag in after.distinctBy(::tagKey)) {
             val key = tagKey(tag)
             when {
-                key in had || key in writableTagKeys -> Unit
+                key.isEmpty() || key in SYSTEM_TAG_KEYS || key in had || key in writableTagKeys -> Unit
                 key in vault -> return LimitBlock.ReadOnlyTag(tag, limits.tags)
                 room > 0 -> room--
                 else -> return LimitBlock.TooManyTags(limits.tags)
@@ -106,5 +107,8 @@ class VaultLimits(val limits: Limits, folders: List<Folder>, items: List<VaultIt
     companion object {
         /** Tags are the same tag whatever their case, as in the item editor. */
         fun tagKey(tag: String): String = tag.trim().lowercase()
+
+        /** System-managed tags (like KeePassXC's Passkey tag) never block free-tier tag limits. */
+        private val SYSTEM_TAG_KEYS = setOf("passkey")
     }
 }
