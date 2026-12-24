@@ -17,11 +17,13 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.security.SecureRandom
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * One screen's YubiKey: the keys the screen's [com.liliumapps.tesselpass.ui.design.YubiKeyListener]
@@ -36,7 +38,7 @@ import java.security.SecureRandom
  * both slots with a random throwaway challenge.
  */
 class YubiKeySession(
-    private val clock: () -> Long = System::currentTimeMillis,
+    private val clock: () -> Long = { System.nanoTime() / 1_000_000L },
     private val random: (ByteArray) -> Unit = SecureRandom()::nextBytes,
 ) {
 
@@ -89,23 +91,25 @@ class YubiKeySession(
 
     private class Cached(val slot: Int, val seed: ByteArray, val response: ByteArray, val at: Long)
 
-    @Volatile private var cached: Cached? = null
+    private val cacheLock = Any()
+    private val resetGeneration = AtomicLong(0L)
+    private var cached: Cached? = null
 
     /** A key was found. It replaces the previous one. */
     fun offer(connection: YubiKeyConnection) {
-        val previous = current.value
-        current.value = connection
+        val previous = current.getAndUpdate { connection }
         if (previous != null && previous !== connection) runCatching { previous.close() }
         _arrivals.tryEmit(connection.kind)
     }
 
     /** The USB key was unplugged. */
     fun usbRemoved() {
-        val connection = current.value ?: return
-        if (connection.kind == YubiKeyConnection.Kind.USB) {
-            current.value = null
+        val previous = current.getAndUpdate { existing ->
+            if (existing?.kind == YubiKeyConnection.Kind.USB) null else existing
+        }
+        if (previous?.kind == YubiKeyConnection.Kind.USB) {
             _slotStatus.value = null
-            runCatching { connection.close() }
+            runCatching { previous.close() }
         }
     }
 
@@ -128,10 +132,19 @@ class YubiKeySession(
      * key; throws LocalizedException if the key can't answer.
      */
     suspend fun respond(slot: Int, seed: ByteArray, waitForKey: Boolean = true): ByteArray = mutex.withLock {
-        val hit = cached
-        if (hit != null && hit.slot == slot && hit.seed.contentEquals(seed) && clock() - hit.at < CACHE_MILLIS) {
+        val gen = resetGeneration.get()
+        val cachedCopy = synchronized(cacheLock) {
+            val hit = cached
+            val age = if (hit != null) clock() - hit.at else -1L
+            if (hit != null && hit.slot == slot && hit.seed.contentEquals(seed) && age in 0 until CACHE_MILLIS) {
+                hit.response.copyOf()
+            } else {
+                null
+            }
+        }
+        if (cachedCopy != null) {
             _state.value = State.Read
-            hit.response.copyOf()
+            cachedCopy
         } else {
             val challenge = KdbxChallenge.yubiKeyChallenge(seed)
             try {
@@ -139,7 +152,7 @@ class YubiKeySession(
                     connection.challengeResponse(slot, challenge, onTouch = { _state.value = State.Touch }, isCancelled = isCancelled)
                 }.also {
                     _state.value = State.Read
-                    remember(slot, seed, it)
+                    remember(slot, seed, it, gen)
                 }
             } catch (e: CancellationException) {
                 if (_state.value !is State.Failed) _state.value = State.Idle
@@ -199,28 +212,25 @@ class YubiKeySession(
         }
     }
 
-    /** One slot of [testKey]. Caller holds [mutex]. */
+    /** One slot of [testKey]. Caller holds [mutex]. Routes through [ask] so NFC disconnect/refusal retries apply. */
     private suspend fun testSlot(slot: Int, status: OtpStatus?): SlotTest {
         when (status?.slot(slot)) {
             SlotState.EMPTY -> return SlotTest.EMPTY
             SlotState.TOUCH_TRIGGERED -> return SlotTest.HOLDS_OTP
             else -> Unit
         }
-        val connection = current.value?.takeIf { it.isConnected } ?: return SlotTest.ERROR
         val challenge = ByteArray(OtpHidProtocol.SLOT_DATA_SIZE).also(random)
-        _state.value = State.Reading
-        val job = currentCoroutineContext()
         var late: ByteArray? = null
         return try {
-            withContext(Dispatchers.IO) {
-                connection.challengeResponse(slot, challenge, onTouch = { _state.value = State.Touch }, isCancelled = { !job.isActive }).also { late = it }
+            ask(slot = slot, waitForKey = true, keepFailedState = false) { connection, isCancelled ->
+                connection.challengeResponse(slot, challenge, onTouch = { _state.value = State.Touch }, isCancelled = isCancelled).also { late = it }
             }.fill(0)
             late = null
             SlotTest.WORKS
         } catch (e: CancellationException) {
             throw e
-        } catch (e: YubiKeyException) {
-            when (e.reason) {
+        } catch (e: LocalizedException) {
+            when ((e.cause as? YubiKeyException)?.reason) {
                 YubiKeyException.Reason.EMPTY_SLOT -> SlotTest.EMPTY
                 YubiKeyException.Reason.SLOT_HOLDS_OTP -> SlotTest.HOLDS_OTP
                 YubiKeyException.Reason.NOT_CHALLENGE_RESPONSE -> SlotTest.NOT_CHALLENGE_RESPONSE
@@ -233,7 +243,6 @@ class YubiKeySession(
         } finally {
             late?.fill(0)
             challenge.fill(0)
-            connection.lastStatus?.let { _slotStatus.value = it }
         }
     }
 
@@ -246,6 +255,7 @@ class YubiKeySession(
         slot: Int?,
         waitForKey: Boolean,
         quiet: Boolean = false,
+        keepFailedState: Boolean = true,
         block: (YubiKeyConnection, isCancelled: () -> Boolean) -> T,
     ): T {
         var again = false
@@ -280,13 +290,13 @@ class YubiKeySession(
                     // Reading ahead without waiting: a key that left (or refused once) is just not read yet.
                     if (lost && !waitForKey) throw NoKeyException()
                     val text = message(e.reason, slot, e.statusWord)
-                    _state.value = State.Failed(text)
+                    if (keepFailedState) _state.value = State.Failed(text)
                     throw LocalizedException(text, e.message, e)
                 }
             } catch (e: Exception) {
                 // Anything else from the platform (e.g. a stale tag) is a failed read, never a crash.
                 val text = message(YubiKeyException.Reason.FAILED, slot)
-                _state.value = State.Failed(text)
+                if (keepFailedState) _state.value = State.Failed(text)
                 throw LocalizedException(text, e.message, e)
             } finally {
                 connection.lastStatus?.let { _slotStatus.value = it }
@@ -294,13 +304,19 @@ class YubiKeySession(
         }
     }
 
-    private fun remember(slot: Int, seed: ByteArray, response: ByteArray) {
-        forgetCached()
-        cached = Cached(slot, seed.copyOf(), response.copyOf(), clock())
+    private fun remember(slot: Int, seed: ByteArray, response: ByteArray, expectedGeneration: Long) {
+        synchronized(cacheLock) {
+            if (resetGeneration.get() != expectedGeneration) return
+            forgetCachedLocked()
+            cached = Cached(slot, seed.copyOf(), response.copyOf(), clock())
+        }
     }
 
-    private fun forgetCached() {
-        cached?.let { it.response.fill(0) }
+    private fun forgetCachedLocked() {
+        cached?.let {
+            it.response.fill(0)
+            it.seed.fill(0)
+        }
         cached = null
     }
 
@@ -309,11 +325,17 @@ class YubiKeySession(
         if (_state.value is State.Failed) _state.value = State.Idle
     }
 
+    /** Zero and drop any prefetched/cached challenge response (e.g. when the screen leaves foreground). */
+    fun clearCache() {
+        resetGeneration.incrementAndGet()
+        synchronized(cacheLock) { forgetCachedLocked() }
+    }
+
     /** Forget the kept response and let go of the key. */
     fun reset() {
-        forgetCached()
-        current.value?.let { runCatching { it.close() } }
-        current.value = null
+        resetGeneration.incrementAndGet()
+        synchronized(cacheLock) { forgetCachedLocked() }
+        current.getAndUpdate { null }?.let { runCatching { it.close() } }
         _slotStatus.value = null
         _state.value = State.Idle
     }

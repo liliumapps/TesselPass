@@ -124,6 +124,7 @@ fun YubiKeyListener(session: YubiKeySession, enabled: Boolean = true, readSlots:
                     watcher.scan(askPermission = false)
                 }
                 Lifecycle.Event.ON_PAUSE -> activity?.let { readerMode(false, it) }
+                Lifecycle.Event.ON_STOP -> session.clearCache()
                 else -> Unit
             }
         }
