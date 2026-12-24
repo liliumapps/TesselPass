@@ -24,9 +24,17 @@ object BackupRules {
     /** `<name> yyyy-MM-dd HHmm.kdbx`, optionally with the ` (2)` a second copy in the same minute gets. */
     private val NAME = Regex(""".+ \d{4}-\d{2}-\d{2} \d{4}( \(\d+\))?\.kdbx""")
 
+    /** Max UTF-8 bytes for the vault-name prefix so `<safe> yyyy-MM-dd HHmm (999).kdbx` stays under 255 bytes. */
+    private const val MAX_PREFIX_BYTES = 200
+
     /** `Personal 2026-11-01 0930.kdbx`, in local time; characters files can't hold become `_`. */
     fun fileName(vaultName: String, at: Instant, zone: ZoneId): String {
-        val safe = vaultName.trim().replace(Regex("[\\\\/:*?\"<>|\\p{Cntrl}]"), "_").ifEmpty { "Tessel Pass" }
+        val cleaned = vaultName.trim().replace(Regex("[\\\\/:*?\"<>|\\p{Cntrl}]"), "_").ifEmpty { "Tessel Pass" }
+        var safe = cleaned
+        while (safe.isNotEmpty() && safe.toByteArray(Charsets.UTF_8).size > MAX_PREFIX_BYTES) {
+            safe = safe.dropLast(1)
+        }
+        safe = safe.trim().ifEmpty { "Tessel Pass" }
         return "$safe ${STAMP.format(at.atZone(zone))}.kdbx"
     }
 
