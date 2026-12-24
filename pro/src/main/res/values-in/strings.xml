@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Tessel Pass Pro</string>
     <string name="pro_status_active" formatted="false">Pro terbuka · 100% offline</string>
     <string name="pro_status_app_missing">Tessel Pass belum terpasang</string>
     <string name="pro_summary">Kunci ini membuka tab folder samping, brankas berkode warna, Pindai untuk mengisi, formulir dan ikon khusus, cadangan otomatis, tema tambahan, dan batas lebih tinggi di Tessel Pass.</string>

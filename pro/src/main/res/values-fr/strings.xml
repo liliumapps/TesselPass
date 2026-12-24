@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Tessel Pass Pro</string>
     <string name="pro_status_active" formatted="false">Pro débloqué · 100 % hors ligne</string>
     <string name="pro_status_app_missing">Tessel Pass n\'est pas installé</string>
     <string name="pro_summary">Cette clé débloque les onglets latéraux de dossiers, les coffres codés par couleur, Scanner pour remplir, les formulaires et icônes personnalisés, les sauvegardes automatiques, les thèmes supplémentaires et des limites plus élevées dans Tessel Pass.</string>

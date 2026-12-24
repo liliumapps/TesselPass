@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Tessel Pass Pro</string>
     <string name="pro_status_active" formatted="false">Pro розблоковано · 100% офлайн</string>
     <string name="pro_status_app_missing">Tessel Pass не встановлено</string>
     <string name="pro_summary">Цей ключ відкриває бічні вкладки папок, кольорове маркування сховищ, Сканування для заповнення, власні форми й значки, автоматичне резервне копіювання, додаткові теми та вищі ліміти в Tessel Pass.</string>

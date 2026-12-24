@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Tessel Pass Pro</string>
     <string name="pro_status_active" formatted="false">Pro freigeschaltet · 100 % offline</string>
     <string name="pro_status_app_missing">Tessel Pass ist nicht installiert</string>
     <string name="pro_summary">Dieser Schlüssel schaltet seitliche Ordner-Tabs, farblich markierte Tresore, Scannen zum Ausfüllen, eigene Formulare und Symbole, automatische Sicherungen, zusätzliche Designs und höhere Limits in Tessel Pass frei.</string>

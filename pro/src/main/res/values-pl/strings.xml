@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Tessel Pass Pro</string>
     <string name="pro_status_active" formatted="false">Pro odblokowane · 100% offline</string>
     <string name="pro_status_app_missing">Aplikacja Tessel Pass nie jest zainstalowana</string>
     <string name="pro_summary">Ten klucz odblokowuje boczne karty folderów, sejfy oznaczone kolorami, Skanowanie do wypełniania, własne formularze i ikony, automatyczne kopie zapasowe, dodatkowe motywy oraz wyższe limity w Tessel Pass.</string>

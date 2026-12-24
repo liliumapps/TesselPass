@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Tessel Pass Pro</string>
     <string name="pro_status_active" formatted="false">Đã mở khóa Pro · 100% ngoại tuyến</string>
     <string name="pro_status_app_missing">Chưa cài đặt Tessel Pass</string>
     <string name="pro_summary">Khóa này mở khóa các tab thư mục bên cạnh, kho phân loại theo màu, Quét để điền, biểu mẫu và biểu tượng tùy chỉnh, sao lưu tự động, chủ đề bổ sung và giới hạn cao hơn trong Tessel Pass.</string>

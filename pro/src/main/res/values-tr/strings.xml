@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Tessel Pass Pro</string>
     <string name="pro_status_active" formatted="false">Pro açık · %100 çevrimdışı</string>
     <string name="pro_status_app_missing">Tessel Pass yüklü değil</string>
     <string name="pro_summary">Bu anahtar, Tessel Pass\'te yan klasör sekmelerini, renk kodlu kasaları, Doldurmak için tara özelliğini, özel formları ve simgeleri, otomatik yedeklemeleri, ekstra temaları ve daha yüksek limitleri açar.</string>

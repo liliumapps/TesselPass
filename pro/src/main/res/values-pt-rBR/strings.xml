@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Tessel Pass Pro</string>
     <string name="pro_status_active" formatted="false">Pro desbloqueado · 100% offline</string>
     <string name="pro_status_app_missing">O Tessel Pass não está instalado</string>
     <string name="pro_summary">Esta chave desbloqueia abas laterais de pastas, cofres identificados por cor, Escanear para preencher, formulários e ícones personalizados, backups automáticos, temas extras e limites maiores no Tessel Pass.</string>

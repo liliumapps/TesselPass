@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Tessel Pass Pro</string>
+    <string name="app_name" translatable="false">Tessel Pass Pro</string>
     <string name="pro_status_active" formatted="false">Pro unlocked · 100% offline</string>
     <string name="pro_status_app_missing">Tessel Pass is not installed</string>
     <string name="pro_summary">This key unlocks side folder tabs, color-coded vaults, Scan to fill, custom forms and icons, automatic backups, extra themes, and higher limits in Tessel Pass.</string>
