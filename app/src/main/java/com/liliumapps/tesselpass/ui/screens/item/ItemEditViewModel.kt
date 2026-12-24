@@ -11,6 +11,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import com.liliumapps.tesselpass.autofill.AppLinks
+import com.liliumapps.tesselpass.credentials.Passkeys
 import com.liliumapps.tesselpass.data.repository.OverLimitException
 import com.liliumapps.tesselpass.data.repository.ProAccess
 import com.liliumapps.tesselpass.data.repository.SettingsRepository
@@ -105,7 +107,12 @@ class ItemEditViewModel @Inject constructor(
             repository.items.value.asSequence()
                 .filter { !it.deleted }
                 .flatMap { item -> item.customFields.map { it.label.trim() } }
-                .filter { it.isNotEmpty() }
+                .filter {
+                    it.isNotEmpty() &&
+                        !Passkeys.isPasskeyField(it) &&
+                        !AppLinks.isAppLinkField(it) &&
+                        !VaultItem.EXTRA_URL_FIELD.matches(it)
+                }
                 .groupingBy { it }.eachCount()
                 .entries.sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key.lowercase() })
                 .map { it.key }
@@ -226,11 +233,16 @@ class ItemEditViewModel @Inject constructor(
         }
     }
 
-    /** Custom fields a scan can fill: the template's, then the item's own (passkey data aside). */
+    /** Custom fields a scan can fill: the template's, then the item's own (passkey and app-link data aside). */
     fun scanCustomLabels(): List<String> {
         val s = _state.value
         return (s.template?.fields.orEmpty().map { it.label } + s.customFields.map { it.label })
-            .filter { it.isNotBlank() && !it.startsWith("KPEX_") && !VaultItem.EXTRA_URL_FIELD.matches(it) }
+            .filter {
+                it.isNotBlank() &&
+                    !Passkeys.isPasskeyField(it) &&
+                    !AppLinks.isAppLinkField(it) &&
+                    !VaultItem.EXTRA_URL_FIELD.matches(it)
+            }
             .distinct()
     }
     fun setFolder(id: String?) {

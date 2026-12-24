@@ -75,6 +75,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.liliumapps.tesselpass.credentials.Passkeys
 import com.liliumapps.tesselpass.domain.CustomField
 import com.liliumapps.tesselpass.domain.FieldKind
 import com.liliumapps.tesselpass.domain.FieldSpec
@@ -202,7 +203,8 @@ fun ItemEditScreen(
             QpGroup {
                 val bound = templateFields.mapNotNullTo(mutableSetOf()) { it.second }
                 state.customFields.forEachIndexed { index, field ->
-                    if (index !in bound) item {
+                    // Passkey attributes stay preserved on save without exposing raw KPEX_PASSKEY_* fields.
+                    if (index !in bound && !Passkeys.isPasskeyField(field.label)) item {
                         CustomFieldRow(
                             field = field,
                             suggestions = fieldNames.filter { name ->
