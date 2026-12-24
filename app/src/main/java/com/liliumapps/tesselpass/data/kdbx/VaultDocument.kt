@@ -16,9 +16,11 @@ import com.liliumapps.tesselpass.domain.Folder
 import com.liliumapps.tesselpass.domain.ItemTemplate
 import com.liliumapps.tesselpass.domain.VaultItem
 import okio.ByteString
+import java.io.ByteArrayOutputStream
 import java.time.Instant
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
+import java.util.zip.GZIPInputStream
 
 /**
  * Vault operations on an open KDBX database, as pure functions returning a new database.
@@ -40,8 +42,45 @@ object VaultDocument {
     /** Whether deleting moves items to a trash (the recycle bin is on) rather than deleting them for good. */
     fun hasTrash(database: KeePassDatabase): Boolean = database.content.meta.recycleBinEnabled
 
-    /** Attachment sizes by content hash; compressed (KDBX 3.1) attachments are inflated once. */
+    /** Attachment sizes by content hash; compressed (KDBX 3.1) attachments are measured once with a hard cap. */
     private val sizeCache = ConcurrentHashMap<ByteString, Long>()
+
+    /** Clear cached attachment sizes when the vault locks so hashes aren't kept in memory. */
+    fun clearSizeCache() {
+        sizeCache.clear()
+    }
+
+    /** Count inflated bytes of a GZIP attachment without allocating it, capped at [Kdbx.MAX_FILE_BYTES]. */
+    private fun compressedSizeBounded(raw: ByteArray): Long {
+        val buf = ByteArray(8_192)
+        var total = 0L
+        GZIPInputStream(raw.inputStream()).use { gzip ->
+            while (true) {
+                val read = gzip.read(buf)
+                if (read < 0) break
+                total += read
+                if (total > Kdbx.MAX_FILE_BYTES) return Kdbx.MAX_FILE_BYTES.toLong()
+            }
+        }
+        return total
+    }
+
+    /** Inflate a GZIP attachment up to [Kdbx.MAX_FILE_BYTES]; returns null if corrupt or oversized. */
+    private fun inflateBounded(raw: ByteArray): ByteArray? = runCatching {
+        val out = ByteArrayOutputStream()
+        val buf = ByteArray(8_192)
+        var total = 0
+        GZIPInputStream(raw.inputStream()).use { gzip ->
+            while (true) {
+                val read = gzip.read(buf)
+                if (read < 0) break
+                total += read
+                if (total > Kdbx.MAX_FILE_BYTES) return null
+                out.write(buf, 0, read)
+            }
+        }
+        out.toByteArray()
+    }.getOrNull()
 
     internal fun attachmentSize(database: KeePassDatabase): (BinaryReference) -> Long {
         val binaries = database.binaries
@@ -49,7 +88,7 @@ object VaultDocument {
             sizeCache[ref.hash] ?: binaries[ref.hash]?.let { data ->
                 val size = when (data) {
                     is BinaryData.Uncompressed -> data.rawContent.size.toLong()
-                    is BinaryData.Compressed -> runCatching { data.getContent().size.toLong() }.getOrDefault(0L)
+                    is BinaryData.Compressed -> runCatching { compressedSizeBounded(data.rawContent) }.getOrDefault(0L)
                 }
                 sizeCache[ref.hash] = size
                 size
@@ -115,6 +154,7 @@ object VaultDocument {
         val entry = KdbxMapper.withoutHistory(located.entry, secret)
         if (entry === located.entry) return database
         return KdbxTree.withRoot(database, KdbxTree.replaceEntry(database.content.group, entry))
+            .removeUnusedBinaries()
     }
 
     // ---- Items ----------------------------------------------------------------------
@@ -145,7 +185,7 @@ object VaultDocument {
         } else {
             KdbxTree.moveEntry(root, located, entry, target, now)
         }
-        return KdbxTree.withRoot(db, newRoot)
+        return KdbxTree.withRoot(db, newRoot).removeUnusedBinaries()
     }
 
     fun setFavorite(database: KeePassDatabase, id: String, favorite: Boolean, now: Instant): KeePassDatabase {
@@ -265,7 +305,11 @@ object VaultDocument {
     fun attachmentContent(database: KeePassDatabase, id: String, name: String): ByteArray? {
         val located = locate(database, id) ?: return null
         val ref = located.entry.binaries.firstOrNull { it.name == name } ?: return null
-        return database.binaries[ref.hash]?.getContent()
+        return when (val data = database.binaries[ref.hash]) {
+            null -> null
+            is BinaryData.Uncompressed -> data.rawContent.copyOf()
+            is BinaryData.Compressed -> inflateBounded(data.rawContent)
+        }
     }
 
     /** Total bytes of distinct attachment content in the database. */
