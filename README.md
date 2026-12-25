@@ -9,7 +9,11 @@
 [![Network Permission](https://img.shields.io/badge/Internet%20Permission-None-brightgreen.svg)](#-offline-by-design)
 [![Format](https://img.shields.io/badge/Format-KeePass%20KDBX%204.1-informational.svg)](#-security-you-actually-own)
 
-[Website](https://tesselpass.liliumapps.com) · [Privacy Policy](https://tesselpass.liliumapps.com/privacy) · [Releases](https://github.com/liliumapps/TesselPass/releases) · [Report an Issue](https://github.com/liliumapps/TesselPass/issues) · [Buy us a coffee](https://buymeacoffee.com/liliumapps)
+<a href="https://play.google.com/store/apps/details?id=com.liliumapps.tesselpass"><img src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" alt="Get it on Google Play" height="65" align="middle"></a>
+<a href="https://github.com/liliumapps/TesselPass/releases/latest"><img src="docs/badges/github-releases.svg" alt="Download the APK from GitHub Releases" height="44" align="middle"></a>
+<a href="https://buymeacoffee.com/liliumapps"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy us a coffee" height="44" align="middle"></a>
+
+[Website](https://tesselpass.liliumapps.com) · [Privacy Policy](https://tesselpass.liliumapps.com/privacy) · [Releases](https://github.com/liliumapps/TesselPass/releases) · [Report an Issue](https://github.com/liliumapps/TesselPass/issues)
 
 <br/>
 
@@ -184,7 +188,9 @@ Bug reports, translations, security reviews, and pull requests are welcome!
 
 ## ☕ Support Tessel Pass
 
-If Tessel Pass is useful to you, you can [buy us a coffee](https://buymeacoffee.com/liliumapps), once or monthly. It helps fund development.
+If Tessel Pass is useful to you, you can buy us a coffee, once or monthly. It helps fund development.
+
+<a href="https://buymeacoffee.com/liliumapps"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy us a coffee" height="50"></a>
 
 ---
 
@@ -205,5 +211,7 @@ Tessel Pass is free and open-source software licensed under the **GNU General Pu
 A GPL-3.0 Section 7 additional permission for linking with Google ML Kit's on-device text recognition library is documented in [LICENSE-EXCEPTION](LICENSE-EXCEPTION).
 
 Forks are welcome. The Tessel Pass name and logo stay with the official app, so please give your fork its own name, icon, and app ID ([ADDITIONAL-TERMS](ADDITIONAL-TERMS), [TRADEMARKS.md](TRADEMARKS.md)).
+
+Google Play and the Google Play logo are trademarks of Google LLC.
 
 Made with care by [Lilium Apps](https://liliumapps.com).
