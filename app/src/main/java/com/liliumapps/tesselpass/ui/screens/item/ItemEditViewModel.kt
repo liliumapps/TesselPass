@@ -325,7 +325,10 @@ class ItemEditViewModel @Inject constructor(
                     totpError = null,
                 )
             } else {
-                _state.value = _state.value.copy(totpError = uiText(R.string.item_edit_totp_invalid_uri))
+                _state.value = _state.value.copy(
+                    totpSecret = trimmed,
+                    totpError = uiText(R.string.item_edit_totp_invalid_uri),
+                )
             }
         } else {
             val cleaned = trimmed.replace(" ", "").uppercase()

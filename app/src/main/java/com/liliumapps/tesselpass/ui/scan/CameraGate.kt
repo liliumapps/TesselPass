@@ -86,6 +86,7 @@ fun CameraGate(
     LaunchedEffect(Unit) { if (!granted) request.launch(Manifest.permission.CAMERA) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         granted = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+        if (!granted) asked = true
     }
     when {
         granted -> content()

@@ -250,7 +250,6 @@ class AuthViewModel @Inject constructor(
                 biometricAvailable = available,
                 fingerprintNeedsKey = needsKey,
                 fingerprintSessionEnded = sessionEnded,
-                settledVaultId = targetId,
             )
         }
     }
@@ -277,7 +276,6 @@ class AuthViewModel @Inject constructor(
             _state.value = _state.value.copy(error = null, biometricAvailable = false, settledVaultId = null)
             crypto.selectVault(id)
             yubiKey.reset()
-            refreshForActiveVault()
         }
     }
 

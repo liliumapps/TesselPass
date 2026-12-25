@@ -164,6 +164,7 @@ class ScanParserTest {
         assertFalse(ScanParser.verhoeff("1234ABCD5678"))
         assertNull(ScanParser.ifsc(listOf("NATIONALITY", "INFORMATION")))
         assertEquals("SBIN0001234", ScanParser.ifsc(listOf("IFSC: SBINO001234")))
+        assertEquals("YESB0CMSNOC", ScanParser.ifsc(listOf("IFSC: YESB0CMSNOC")))
         assertNull(
             ScanParser.passportMrz(
                 listOf("P<UTOERIKSSON<<ANNA<MARIA<<<<<<<<<<<<<<<<<<<", "<<<<<<<<<0UTO7408122F1204159ZE184226B<<<<<10"),

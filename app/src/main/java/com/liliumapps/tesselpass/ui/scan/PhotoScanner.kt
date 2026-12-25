@@ -551,21 +551,19 @@ suspend fun recognizeRegion(photo: Bitmap, region: Rect): List<OcrLine> {
     val piece = withContext(Dispatchers.Default) {
         Bitmap.createBitmap(photo, crop.left, crop.top, crop.width(), crop.height(), Matrix().apply { postScale(scale, scale) }, true)
     }
-    return try {
-        recognize(piece).map { line ->
-            val b = line.box
-            OcrLine(
-                line.text,
-                Rect(
-                    crop.left + (b.left / scale).toInt(),
-                    crop.top + (b.top / scale).toInt(),
-                    crop.left + (b.right / scale).toInt(),
-                    crop.top + (b.bottom / scale).toInt(),
-                ),
-            )
-        }
-    } finally {
-        if (piece !== photo) piece.recycle()
+    // Do not recycle `piece` in finally: cancelling `regionJob` unwinds before ML Kit's worker
+    // thread finishes reading the bitmap pixels. GC reclaims the small 240px crop safely.
+    return recognize(piece).map { line ->
+        val b = line.box
+        OcrLine(
+            line.text,
+            Rect(
+                crop.left + (b.left / scale).toInt(),
+                crop.top + (b.top / scale).toInt(),
+                crop.left + (b.right / scale).toInt(),
+                crop.top + (b.bottom / scale).toInt(),
+            ),
+        )
     }
 }
 

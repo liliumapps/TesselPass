@@ -203,8 +203,9 @@ class SettingsViewModel @Inject constructor(
         _keyParts.value = parts
         viewModelScope.launch {
             val canConfirmBio = deviceBiometricAvailable && crypto.biometricConfirmCipher() != null
-            refreshBiometric()
-            _removal.value = KeyPartRemoval.start(parts, part, fingerprintAvailable = canConfirmBio, fingerprintOn = _biometric.value)
+            val bioOn = crypto.fingerprintEnabled()
+            _biometric.value = bioOn
+            _removal.value = KeyPartRemoval.start(parts, part, fingerprintAvailable = canConfirmBio, fingerprintOn = bioOn)
         }
     }
 
@@ -383,7 +384,8 @@ class SettingsViewModel @Inject constructor(
     fun changeMasterPassword(current: String, next: String) {
         if (_passwordChangeBusy.value) return
         yubiKeyJob?.cancel()
-        yubiKeyJob = viewModelScope.launch {
+        lateinit var currentJob: kotlinx.coroutines.Job
+        currentJob = viewModelScope.launch(start = kotlinx.coroutines.CoroutineStart.LAZY) {
             _passwordChangeBusy.value = true
             _passwordChangeResult.value = null
             try {
@@ -396,8 +398,13 @@ class SettingsViewModel @Inject constructor(
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } finally {
-                _passwordChangeBusy.value = false
+                if (yubiKeyJob === currentJob) {
+                    yubiKeyJob = null
+                    _passwordChangeBusy.value = false
+                }
             }
         }
+        yubiKeyJob = currentJob
+        currentJob.start()
     }
 }

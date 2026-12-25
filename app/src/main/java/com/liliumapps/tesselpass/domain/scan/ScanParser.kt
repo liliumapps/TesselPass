@@ -336,7 +336,7 @@ object ScanParser {
     private fun fixIfsc(line: String): String? =
         Regex("\\b([A-Z]{4})([0O])([A-Z0-9]{6})\\b")
             .findAll(line)
-            .firstOrNull { it.groupValues[3].any(Char::isDigit) }
+            .firstOrNull { it.groupValues[2] == "0" || it.groupValues[3].any(Char::isDigit) }
             ?.let { "${it.groupValues[1]}0${it.groupValues[3]}" }
 
     fun swift(lines: List<String>): String? =

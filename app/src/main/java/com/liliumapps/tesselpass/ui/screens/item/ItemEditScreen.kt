@@ -146,7 +146,10 @@ fun ItemEditScreen(
         topBar = {
             QpTopBar(title = stringResource(if (state.isNew) R.string.new_item_title else R.string.action_edit), onBack = onClose) {
                 IconButton(onClick = { if (viewModel.canScanToFill()) scanningPhoto = true else explainingScan = true }) { Icon(Icons.Filled.DocumentScanner, contentDescription = stringResource(R.string.item_edit_scan)) }
-                TextButton(onClick = { viewModel.save(System.currentTimeMillis()) }) { Text(stringResource(R.string.action_save)) }
+                TextButton(
+                    onClick = { viewModel.save(System.currentTimeMillis()) },
+                    enabled = state.totpError == null,
+                ) { Text(stringResource(R.string.action_save)) }
             }
         },
     ) { padding ->
