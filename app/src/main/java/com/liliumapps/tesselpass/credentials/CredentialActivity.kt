@@ -52,12 +52,17 @@ import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.provider.BiometricPromptResult
 import androidx.credentials.provider.PendingIntentHandler
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import com.liliumapps.tesselpass.BuildConfig
 import com.liliumapps.tesselpass.autofill.AppLinks
+import com.liliumapps.tesselpass.autofill.Browsers
 import com.liliumapps.tesselpass.autofill.AutofillHandoff
 import com.liliumapps.tesselpass.autofill.AutofillViewModel
 import com.liliumapps.tesselpass.autofill.TesselPassAutofillService
@@ -89,13 +94,6 @@ class CredentialActivity : FragmentActivity() {
 
     enum class Mode { UNLOCK, GET, CREATE, GET_PASSKEY, CREATE_PASSKEY }
 
-    private class PasswordVerifyPrompt(
-        val title: String,
-        val subtitle: String,
-        val onVerified: () -> Unit,
-        val onCancel: () -> Unit,
-    )
-
     @Inject lateinit var lockManager: LockManager
     @Inject lateinit var crypto: VaultCrypto
     @Inject lateinit var repository: com.liliumapps.tesselpass.data.repository.VaultRepository
@@ -103,28 +101,46 @@ class CredentialActivity : FragmentActivity() {
     @Inject lateinit var appLockManager: AppLockManager
     @Inject lateinit var recentSignIns: RecentSignIns
 
-    /** Unlocking with the cipher the single-tap prompt authorised. */
-    private var unlockingWithTap by mutableStateOf(false)
+    internal sealed interface VerifyAction {
+        data object GetPassword : VerifyAction
+        data class AssertPasskey(val plan: PasskeyFlow.GetPlan, val offer: PasskeyAccess.Offer) : VerifyAction
+        data class CreatePasskey(val plan: PasskeyFlow.CreatePlan) : VerifyAction
+    }
+
+    internal data class PasswordVerifyPrompt(
+        val title: String,
+        val subtitle: String,
+        val action: VerifyAction,
+    )
+
+    internal sealed interface FlowCompletion {
+        data class CreatePasskeySuccess(val json: String) : FlowCompletion
+        data class CreatePasskeyError(val error: CreateCredentialException) : FlowCompletion
+        data class AssertPasskeySuccess(val json: String) : FlowCompletion
+        data object AssertPasskeyCancelled : FlowCompletion
+    }
+
+    /** Survives rotation so in-flight single-tap unlocks, passkey saves, and confirmation dialogs are never dropped. */
+    class SessionViewModel : ViewModel() {
+        var initialized = false
+        var unlockedHere = false
+        var saveToken: String? = null
+        var flowStarted = false
+        var submitting = false
+        var unlockingWithTap by mutableStateOf(false)
+        var passkeyCreate by mutableStateOf<PasskeyFlow.CreatePlan?>(null)
+        var passkeyLink by mutableStateOf<Pair<PasskeyFlow.GetPlan, PasskeyAccess.Offer>?>(null)
+        internal var passwordVerify by mutableStateOf<PasswordVerifyPrompt?>(null)
+        private val _completion = MutableStateFlow<FlowCompletion?>(null)
+        internal val completion = _completion.asStateFlow()
+
+        internal fun complete(result: FlowCompletion) {
+            _completion.value = result
+        }
+    }
 
     private val viewModel: AutofillViewModel by viewModels()
-
-    /** The vault was locked when this screen opened, so the user just unlocked it here. */
-    private var unlockedHere = false
-
-    /** Opaque handoff token for [Mode.CREATE]. */
-    private var saveToken: String? = null
-
-    /** Guards against rapid double-submission of passkey create/assert. */
-    private var submitting = false
-
-    /** A passkey creation waiting for the person's confirmation (app callers). */
-    private var passkeyCreate by mutableStateOf<PasskeyFlow.CreatePlan?>(null)
-
-    /** A passkey sign-in waiting for the person to allow the app (first use by an app). */
-    private var passkeyLink by mutableStateOf<Pair<PasskeyFlow.GetPlan, PasskeyAccess.Offer>?>(null)
-
-    /** Inline master-password verification when biometrics aren't configured or "Use password" is chosen. */
-    private var passwordVerify by mutableStateOf<PasswordVerifyPrompt?>(null)
+    private val session: SessionViewModel by viewModels()
 
     // Before Android 13, the language chosen in Settings (Android applies it itself on 13 and later).
     override fun attachBaseContext(newBase: android.content.Context) {
@@ -133,8 +149,8 @@ class CredentialActivity : FragmentActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        outState.putBoolean(STATE_UNLOCKED_HERE, unlockedHere)
-        saveToken?.let { outState.putString(STATE_SAVE_TOKEN, it) }
+        outState.putBoolean(STATE_UNLOCKED_HERE, session.unlockedHere)
+        session.saveToken?.let { outState.putString(STATE_SAVE_TOKEN, it) }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -146,9 +162,13 @@ class CredentialActivity : FragmentActivity() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
 
         val mode = Mode.entries.getOrNull(intent.getIntExtra(EXTRA_MODE, -1)) ?: return finish()
-        unlockedHere = savedInstanceState?.getBoolean(STATE_UNLOCKED_HERE) ?: !crypto.isUnlocked
-        saveToken = savedInstanceState?.getString(STATE_SAVE_TOKEN)
-        if (mode == Mode.CREATE && (saveToken == null || viewModel.handoff.peek(saveToken) == null) && !prepareSave()) {
+        if (!session.initialized) {
+            session.initialized = true
+            session.unlockedHere = savedInstanceState?.getBoolean(STATE_UNLOCKED_HERE)
+                ?: (!crypto.isUnlocked || singleTap.wasCredentialUnlockedRecently())
+            session.saveToken = savedInstanceState?.getString(STATE_SAVE_TOKEN)
+        }
+        if (mode == Mode.CREATE && (session.saveToken == null || viewModel.handoff.peek(session.saveToken) == null) && !prepareSave()) {
             return finishCreateCancelled()
         }
         if (mode == Mode.CREATE_PASSKEY && !passkeyRequestValid()) return finishCreateCancelled()
@@ -157,6 +177,26 @@ class CredentialActivity : FragmentActivity() {
         setContent {
             val settings by viewModel.settings.collectAsStateWithLifecycle()
             val ready by viewModel.ready.collectAsStateWithLifecycle()
+            val completion by session.completion.collectAsStateWithLifecycle()
+            LaunchedEffect(completion) {
+                when (val done = completion) {
+                    is FlowCompletion.CreatePasskeySuccess -> {
+                        val data = Intent()
+                        PendingIntentHandler.setCreateCredentialResponse(data, CreatePublicKeyCredentialResponse(done.json))
+                        setResult(Activity.RESULT_OK, data)
+                        finish()
+                    }
+                    is FlowCompletion.CreatePasskeyError -> finishCreateError(done.error)
+                    is FlowCompletion.AssertPasskeySuccess -> {
+                        val result = Intent()
+                        PendingIntentHandler.setGetCredentialResponse(result, GetCredentialResponse(PublicKeyCredential(done.json)))
+                        setResult(Activity.RESULT_OK, result)
+                        finish()
+                    }
+                    FlowCompletion.AssertPasskeyCancelled -> cancel(Mode.GET_PASSKEY)
+                    null -> Unit
+                }
+            }
             val dark = when (settings.themeMode) {
                 ThemeMode.SYSTEM -> isSystemInDarkTheme()
                 ThemeMode.LIGHT -> false
@@ -165,19 +205,32 @@ class CredentialActivity : FragmentActivity() {
             TesselPassTheme(darkTheme = dark, accent = settings.accent, amoled = settings.amoled) {
                 BackHandler { cancel(mode) }
                 when {
-                    !ready && unlockingWithTap -> UnlockingScreen(message = stringResource(R.string.autofill_unlock_unlocking), accent = settings.accent)
+                    !ready && session.unlockingWithTap -> UnlockingScreen(message = stringResource(R.string.autofill_unlock_unlocking), accent = settings.accent)
                     !ready -> UnlockScreen(accent = settings.accent, onAddVault = null, purpose = stringResource(unlockPurpose(mode)))
-                    mode == Mode.UNLOCK -> LaunchedEffect(Unit) { answerUnlock() }
+                    mode == Mode.UNLOCK -> LaunchedEffect(Unit) {
+                        if (!session.flowStarted) {
+                            session.flowStarted = true
+                            answerUnlock()
+                        }
+                    }
                     mode == Mode.GET -> LaunchedEffect(Unit) {
-                        verifyUser(
-                            userVerification = "required",
-                            onVerified = { answerGet() },
-                            onFailed = { cancel(mode) },
-                        )
+                        if (!session.flowStarted) {
+                            session.flowStarted = true
+                            verifyUser(
+                                userVerification = "required",
+                                action = VerifyAction.GetPassword,
+                                onFailed = { cancel(mode) },
+                            )
+                        }
                     }
                     mode == Mode.GET_PASSKEY -> {
-                        LaunchedEffect(Unit) { startPasskeyGet() }
-                        passkeyLink?.let { (plan, offer) ->
+                        LaunchedEffect(Unit) {
+                            if (!session.flowStarted) {
+                                session.flowStarted = true
+                                startPasskeyGet()
+                            }
+                        }
+                        session.passkeyLink?.let { (plan, offer) ->
                             val app = plan.caller.packageName
                             PasskeyConfirmScreen(
                                 title = stringResource(R.string.passkey_sign_in),
@@ -188,10 +241,10 @@ class CredentialActivity : FragmentActivity() {
                                 note = stringResource(R.string.passkeys_link_note, appLabel(app) ?: app, plan.rpId),
                                 confirm = stringResource(R.string.passkeys_action_sign_in),
                                 onConfirm = {
-                                    passkeyLink = null
+                                    session.passkeyLink = null
                                     verifyUser(
                                         userVerification = plan.options.userVerification,
-                                        onVerified = { uv -> answerPasskey(plan, offer, uv) },
+                                        action = VerifyAction.AssertPasskey(plan, offer),
                                         onFailed = { cancel(mode) },
                                         subtitle = plan.rpId,
                                     )
@@ -201,8 +254,13 @@ class CredentialActivity : FragmentActivity() {
                         }
                     }
                     mode == Mode.CREATE_PASSKEY -> {
-                        LaunchedEffect(Unit) { startPasskeyCreate() }
-                        passkeyCreate?.let { plan ->
+                        LaunchedEffect(Unit) {
+                            if (!session.flowStarted) {
+                                session.flowStarted = true
+                                startPasskeyCreate()
+                            }
+                        }
+                        session.passkeyCreate?.let { plan ->
                             val app = plan.caller.packageName
                             PasskeyConfirmScreen(
                                 title = stringResource(R.string.passkey_create),
@@ -214,10 +272,10 @@ class CredentialActivity : FragmentActivity() {
                                 savedTo = plan.target?.title,
                                 confirm = stringResource(R.string.action_create),
                                 onConfirm = {
-                                    passkeyCreate = null
+                                    session.passkeyCreate = null
                                     verifyUser(
                                         userVerification = plan.options.userVerification,
-                                        onVerified = { uv -> createPasskey(plan, uv) },
+                                        action = VerifyAction.CreatePasskey(plan),
                                         onFailed = ::finishCreateCancelled,
                                         subtitle = plan.rpId,
                                         title = getString(R.string.passkey_create),
@@ -229,15 +287,16 @@ class CredentialActivity : FragmentActivity() {
                     }
                     else -> SaveScreen(
                         viewModel = viewModel,
-                        saveToken = saveToken,
+                        saveToken = session.saveToken,
                         appLabel = { appLabel(it) },
                         signatureOf = { AppLinks.signatureOf(this, it) },
+                        isBrowser = { Browsers.isBrowserPackage(this, it) },
                         onDone = ::finishCreated,
                         onCancel = ::finishCreateCancelled,
                     )
                 }
 
-                passwordVerify?.let { prompt ->
+                session.passwordVerify?.let { prompt ->
                     var password by remember { mutableStateOf("") }
                     var wrong by remember { mutableStateOf(false) }
                     var checking by remember { mutableStateOf(false) }
@@ -250,8 +309,8 @@ class CredentialActivity : FragmentActivity() {
                             val ok = crypto.verifyPassword(candidate)
                             checking = false
                             if (ok) {
-                                passwordVerify = null
-                                prompt.onVerified()
+                                session.passwordVerify = null
+                                completeVerifiedAction(prompt.action, userVerified = true)
                             } else {
                                 wrong = true
                             }
@@ -260,8 +319,8 @@ class CredentialActivity : FragmentActivity() {
                     AlertDialog(
                         onDismissRequest = {
                             if (!checking) {
-                                passwordVerify = null
-                                prompt.onCancel()
+                                session.passwordVerify = null
+                                cancelAction(prompt.action)
                             }
                         },
                         title = { Text(prompt.title) },
@@ -291,8 +350,8 @@ class CredentialActivity : FragmentActivity() {
                         dismissButton = {
                             TextButton(
                                 onClick = {
-                                    passwordVerify = null
-                                    prompt.onCancel()
+                                    session.passwordVerify = null
+                                    cancelAction(prompt.action)
                                 },
                                 enabled = !checking,
                             ) {
@@ -302,6 +361,22 @@ class CredentialActivity : FragmentActivity() {
                     )
                 }
             }
+        }
+    }
+
+    private fun completeVerifiedAction(action: VerifyAction, userVerified: Boolean) {
+        when (action) {
+            VerifyAction.GetPassword -> answerGet()
+            is VerifyAction.AssertPasskey -> answerPasskey(action.plan, action.offer, userVerified)
+            is VerifyAction.CreatePasskey -> createPasskey(action.plan, userVerified)
+        }
+    }
+
+    private fun cancelAction(action: VerifyAction) {
+        when (action) {
+            VerifyAction.GetPassword -> cancel(Mode.GET)
+            is VerifyAction.AssertPasskey -> cancel(Mode.GET_PASSKEY)
+            is VerifyAction.CreatePasskey -> finishCreateCancelled()
         }
     }
 
@@ -319,6 +394,7 @@ class CredentialActivity : FragmentActivity() {
 
     private fun answerUnlock() {
         val request = PendingIntentHandler.retrieveBeginGetCredentialRequest(intent) ?: return cancel(Mode.UNLOCK)
+        singleTap.markRecentCredentialUnlock()
         val result = Intent()
         PendingIntentHandler.setBeginGetCredentialResponse(result, TesselPassCredentialService.response(this, request, viewModel.items.value))
         setResult(Activity.RESULT_OK, result)
@@ -328,17 +404,16 @@ class CredentialActivity : FragmentActivity() {
     // ---- Get: verify the user, then hand over the password ---------------------------------
 
     /**
-     * Verifies the user and passes whether actual user verification (UV) occurred into [onVerified].
+     * Verifies the user and runs [action] with whether actual user verification (UV) occurred.
      *
      * Never asserts `userVerified = true` unless the platform prompt succeeded, the user just
-     * unlocked the vault on this screen, the vault's biometric Keystore cipher succeeded, or the
-     * user confirmed with their master password. When biometrics aren't configured, prompts for
-     * the master password for `required`/`preferred` UV (and never lies `FLAG_UV = 1` if UV could
-     * not be performed).
+     * unlocked the vault here (or via `Mode.UNLOCK` seconds earlier), the vault's biometric
+     * Keystore cipher succeeded, the user confirmed with their master password, or (for
+     * passwordless vaults without strong biometrics) device-credential screen lock succeeded.
      */
     private fun verifyUser(
         userVerification: String,
-        onVerified: (userVerified: Boolean) -> Unit,
+        action: VerifyAction,
         onFailed: () -> Unit,
         subtitle: String? = null,
         title: String? = null,
@@ -354,38 +429,46 @@ class CredentialActivity : FragmentActivity() {
         val uvRequired = userVerification.equals("required", ignoreCase = true)
         val uvDiscouraged = userVerification.equals("discouraged", ignoreCase = true)
 
-        fun fallbackToPasswordOrUnverified() {
+        fun fallbackToPasswordOrDeviceCredential() {
             if (uvDiscouraged) {
-                onVerified(false)
+                completeVerifiedAction(action, userVerified = false)
                 return
             }
             if (crypto.keyParts()?.password == true) {
-                passwordVerify = PasswordVerifyPrompt(
+                session.passwordVerify = PasswordVerifyPrompt(
                     title = promptTitle,
                     subtitle = promptSubtitle,
-                    onVerified = { onVerified(true) },
+                    action = action,
+                )
+            } else if (BiometricAuth.canAuthenticateDeviceCredential(this)) {
+                BiometricAuth.authenticateDeviceCredential(
+                    activity = this,
+                    title = promptTitle,
+                    subtitle = promptSubtitle,
+                    onSuccess = { completeVerifiedAction(action, userVerified = true) },
+                    onError = { onFailed() },
                     onCancel = onFailed,
                 )
             } else if (!uvRequired) {
-                onVerified(false)
+                completeVerifiedAction(action, userVerified = false)
             } else {
                 onFailed()
             }
         }
 
         when {
-            platform?.isSuccessful == true -> onVerified(true)
+            platform?.isSuccessful == true -> completeVerifiedAction(action, userVerified = true)
             platform != null -> onFailed()
-            unlockedHere -> onVerified(true)
-            uvDiscouraged -> onVerified(false)
+            session.unlockedHere -> completeVerifiedAction(action, userVerified = true)
+            uvDiscouraged -> completeVerifiedAction(action, userVerified = false)
             else -> lifecycleScope.launch {
-                val cipher = if (crypto.fingerprintAvailable() && BiometricAuth.canAuthenticate(this@CredentialActivity)) {
-                    crypto.biometricDecryptCipher()
+                val cipher = if (BiometricAuth.canAuthenticate(this@CredentialActivity)) {
+                    crypto.biometricConfirmCipher()
                 } else {
                     null
                 }
                 if (cipher == null) {
-                    fallbackToPasswordOrUnverified()
+                    fallbackToPasswordOrDeviceCredential()
                 } else {
                     BiometricAuth.authenticate(
                         activity = this@CredentialActivity,
@@ -395,7 +478,7 @@ class CredentialActivity : FragmentActivity() {
                         onSuccess = { authCipher ->
                             lifecycleScope.launch {
                                 if (crypto.verifyBiometricConfirmation(authCipher)) {
-                                    onVerified(true)
+                                    completeVerifiedAction(action, userVerified = true)
                                 } else {
                                     onFailed()
                                 }
@@ -403,18 +486,7 @@ class CredentialActivity : FragmentActivity() {
                         },
                         onError = { onFailed() },
                         onCancel = onFailed,
-                        onNegativeButton = {
-                            if (crypto.keyParts()?.password == true) {
-                                passwordVerify = PasswordVerifyPrompt(
-                                    title = promptTitle,
-                                    subtitle = promptSubtitle,
-                                    onVerified = { onVerified(true) },
-                                    onCancel = onFailed,
-                                )
-                            } else {
-                                onFailed()
-                            }
-                        },
+                        onNegativeButton = { fallbackToPasswordOrDeviceCredential() },
                     )
                 }
             }
@@ -482,11 +554,11 @@ class CredentialActivity : FragmentActivity() {
         // Trust on first use: the person confirms an app and the site it claims. A verified
         // browser's site needs no confirmation beyond picking Tessel Pass and the user check.
         if (caller is PasskeyCaller.App) {
-            passkeyCreate = plan
+            session.passkeyCreate = plan
         } else {
             verifyUser(
                 userVerification = plan.options.userVerification,
-                onVerified = { uv -> createPasskey(plan, uv) },
+                action = VerifyAction.CreatePasskey(plan),
                 onFailed = ::finishCreateCancelled,
                 subtitle = plan.rpId,
                 title = getString(R.string.passkey_create),
@@ -496,20 +568,20 @@ class CredentialActivity : FragmentActivity() {
 
     /** Saves and flushes the new passkey to disk before returning the registration response. */
     private fun createPasskey(plan: PasskeyFlow.CreatePlan, userVerified: Boolean) {
-        if (submitting) return
-        submitting = true
-        lifecycleScope.launch {
+        if (session.submitting) return
+        session.submitting = true
+        session.viewModelScope.launch {
             val result = runCatching {
                 val (item, json) = PasskeyFlow.register(plan, System.currentTimeMillis(), userVerified = userVerified)
                 repository.upsert(item)
                 crypto.flush()
                 json
             }
-            val json = result.getOrNull() ?: return@launch finishCreateError(CreateCredentialUnknownException("Couldn't save the passkey"))
-            val data = Intent()
-            PendingIntentHandler.setCreateCredentialResponse(data, CreatePublicKeyCredentialResponse(json))
-            setResult(Activity.RESULT_OK, data)
-            finish()
+            val json = result.getOrNull()
+            session.complete(
+                if (json != null) FlowCompletion.CreatePasskeySuccess(json)
+                else FlowCompletion.CreatePasskeyError(CreateCredentialUnknownException("Couldn't save the passkey")),
+            )
         }
     }
 
@@ -535,11 +607,11 @@ class CredentialActivity : FragmentActivity() {
         val plan = PasskeyFlow.planGet(caller, option.requestJson, option.clientDataHash, viewModel.items.value) ?: return cancel(Mode.GET_PASSKEY)
         val offer = plan.offers.firstOrNull { it.item.id == intent.getStringExtra(EXTRA_ITEM_ID) } ?: return cancel(Mode.GET_PASSKEY)
         if (offer.needsConfirmation) {
-            passkeyLink = plan to offer
+            session.passkeyLink = plan to offer
         } else {
             verifyUser(
                 userVerification = plan.options.userVerification,
-                onVerified = { uv -> answerPasskey(plan, offer, uv) },
+                action = VerifyAction.AssertPasskey(plan, offer),
                 onFailed = { cancel(Mode.GET_PASSKEY) },
                 subtitle = plan.rpId,
             )
@@ -547,9 +619,9 @@ class CredentialActivity : FragmentActivity() {
     }
 
     private fun answerPasskey(plan: PasskeyFlow.GetPlan, offer: PasskeyAccess.Offer, userVerified: Boolean) {
-        if (submitting) return
-        submitting = true
-        lifecycleScope.launch {
+        if (session.submitting) return
+        session.submitting = true
+        session.viewModelScope.launch {
             val json = runCatching {
                 val (linked, json) = PasskeyFlow.assert(plan, offer, System.currentTimeMillis(), userVerified = userVerified)
                 if (linked != null) {
@@ -557,11 +629,11 @@ class CredentialActivity : FragmentActivity() {
                     crypto.flush()
                 }
                 json
-            }.getOrNull() ?: return@launch cancel(Mode.GET_PASSKEY)
-            val result = Intent()
-            PendingIntentHandler.setGetCredentialResponse(result, GetCredentialResponse(PublicKeyCredential(json)))
-            setResult(Activity.RESULT_OK, result)
-            finish()
+            }.getOrNull()
+            session.complete(
+                if (json != null) FlowCompletion.AssertPasskeySuccess(json)
+                else FlowCompletion.AssertPasskeyCancelled,
+            )
         }
     }
 
@@ -577,10 +649,10 @@ class CredentialActivity : FragmentActivity() {
         val succeeded = PendingIntentHandler.retrieveProviderCreateCredentialRequest(intent)?.biometricPromptResult?.isSuccessful == true
         val cipher = singleTap.take(intent.getStringExtra(EXTRA_UNLOCK_TOKEN)) ?: return
         if (!succeeded) return
-        unlockingWithTap = true
-        lifecycleScope.launch {
+        session.unlockingWithTap = true
+        session.viewModelScope.launch {
             if (appLockManager.remainingLockMs(System.currentTimeMillis()) > 0L) {
-                unlockingWithTap = false
+                session.unlockingWithTap = false
                 return@launch
             }
             val ok = runCatching { crypto.unlockWithBiometricCipher(cipher) }.getOrNull() is VaultCrypto.UnlockResult.Success
@@ -588,10 +660,10 @@ class CredentialActivity : FragmentActivity() {
                 runCatching {
                     repository.loadIntoMemory()
                     appLockManager.recordSuccess()
-                    unlockedHere = true
+                    session.unlockedHere = true
                 }.onFailure { crypto.lock() }
             }
-            unlockingWithTap = false
+            session.unlockingWithTap = false
         }
     }
 
@@ -602,7 +674,7 @@ class CredentialActivity : FragmentActivity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM && request.biometricPromptResult?.isSuccessful == false) return false
         // A website's password is saved for that site (only when the browser is trusted).
         val who = CallerOrigin.resolve(this, request.callingAppInfo) ?: return false
-        saveToken = viewModel.handoff.put(
+        session.saveToken = viewModel.handoff.put(
             AutofillHandoff.PendingSave(
                 username = password.id,
                 password = password.password,
@@ -615,7 +687,7 @@ class CredentialActivity : FragmentActivity() {
     }
 
     private fun finishCreated() {
-        viewModel.handoff.remove(saveToken)
+        viewModel.handoff.remove(session.saveToken)
         val result = Intent()
         PendingIntentHandler.setCreateCredentialResponse(result, CreatePasswordResponse())
         setResult(Activity.RESULT_OK, result)
@@ -623,7 +695,7 @@ class CredentialActivity : FragmentActivity() {
     }
 
     private fun finishCreateCancelled() {
-        viewModel.handoff.remove(saveToken)
+        viewModel.handoff.remove(session.saveToken)
         val result = Intent()
         PendingIntentHandler.setCreateCredentialException(result, CreateCredentialCancellationException())
         setResult(Activity.RESULT_OK, result)

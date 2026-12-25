@@ -18,6 +18,8 @@ import javax.inject.Singleton
 class SingleTapUnlock @Inject constructor() {
     private val pending = mutableMapOf<String, Cipher>()
     private val random = SecureRandom()
+    /** Monotonic timestamp of the latest `Mode.UNLOCK` completion so an immediate follow-up `GET` doesn't double-prompt. */
+    private var recentUnlockNs: Long = 0L
 
     @Synchronized
     fun park(cipher: Cipher): String {
@@ -32,5 +34,25 @@ class SingleTapUnlock @Inject constructor() {
     fun take(token: String?): Cipher? = token?.let(pending::remove)
 
     @Synchronized
-    fun clear() = pending.clear()
+    fun markRecentCredentialUnlock(nowNs: Long = System.nanoTime()) {
+        recentUnlockNs = nowNs
+    }
+
+    @Synchronized
+    fun wasCredentialUnlockedRecently(nowNs: Long = System.nanoTime()): Boolean {
+        val at = recentUnlockNs
+        if (at == 0L) return false
+        val elapsed = nowNs - at
+        return elapsed in 0L..RECENT_UNLOCK_WINDOW_NS
+    }
+
+    @Synchronized
+    fun clear() {
+        pending.clear()
+        recentUnlockNs = 0L
+    }
+
+    private companion object {
+        const val RECENT_UNLOCK_WINDOW_NS = 20_000_000_000L // 20 seconds
+    }
 }
