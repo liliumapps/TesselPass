@@ -39,10 +39,10 @@ object KdbxKdf : KdfProvider {
     private const val SALT_BYTES = 32
     private const val MAX_ARGON2_MEMORY = 1024L * 1024 * 1024
     private const val MAX_ARGON2_ITERATIONS = 500L
-    /** Cap total Argon2 work (memory × iterations <= 4 GiB-passes) against CPU DoS. */
-    private const val MAX_ARGON2_WORK_BYTES = 4L * 1024 * 1024 * 1024
+    /** Cap total Argon2 work (memory × iterations <= 8 GiB-passes) against CPU DoS. */
+    private const val MAX_ARGON2_WORK_BYTES = 8L * 1024 * 1024 * 1024
     private const val MAX_ARGON2_PARALLELISM = 64
-    private const val MAX_AES_ROUNDS = 50_000_000L
+    private const val MAX_AES_ROUNDS = 100_000_000L
 
     override fun transformKey(kdfParameters: KdfParameters, compositeKey: ByteArray): ByteArray {
         checkSupported(kdfParameters)
@@ -122,9 +122,14 @@ object KdbxKdf : KdfProvider {
             params.memory >= MEMORY_BYTES.toULong() &&
             params.iterations >= MIN_ITERATIONS.toULong()
 
+    internal fun calibratedIterations(elapsedMs: Long, memoryBytes: Long): Long {
+        val maxForBudget = minOf(MAX_DEFAULT_ITERATIONS, (MAX_ARGON2_WORK_BYTES / memoryBytes).coerceAtLeast(MIN_ITERATIONS))
+        return (TARGET_MILLIS / elapsedMs.coerceAtLeast(1L)).coerceIn(MIN_ITERATIONS, maxForBudget)
+    }
+
     /**
      * Argon2id at [defaultMemoryBytes], with iterations tuned to [TARGET_MILLIS] on this device
-     * and never fewer than [MIN_ITERATIONS].
+     * and never fewer than [MIN_ITERATIONS] or above the supported work-factor budget.
      */
     fun calibrated(random: SecureRandom = SecureRandom()): KdfParameters.Argon2 {
         val memory = defaultMemoryBytes()
@@ -134,7 +139,7 @@ object KdbxKdf : KdfProvider {
         transformKey(probe, key).fill(0)
         val elapsedMs = ((System.nanoTime() - started) / 1_000_000).coerceAtLeast(1)
         key.fill(0)
-        val iterations = (TARGET_MILLIS / elapsedMs).coerceIn(MIN_ITERATIONS, MAX_DEFAULT_ITERATIONS)
+        val iterations = calibratedIterations(elapsedMs, memory)
         return argon2id(iterations = iterations, memoryBytes = memory, random = random)
     }
 }

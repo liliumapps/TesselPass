@@ -82,10 +82,14 @@ class KdbxFormatTest {
     }
 
     @Test
-    fun calibrated_neverDropsBelowTheFloor() {
+    fun calibrated_neverDropsBelowTheFloorOrExceedsBudget() {
         val kdf = KdbxKdf.calibrated()
         assertTrue(kdf.iterations >= 3UL)
         assertTrue(kdf.memory >= 64UL * 1024UL * 1024UL)
+        KdbxKdf.checkSupported(kdf)
+        // Even on an arbitrarily fast device (1ms probe at 128 MiB), calibrated stays within checkSupported().
+        val fastIterations = KdbxKdf.calibratedIterations(elapsedMs = 1L, memoryBytes = KdbxKdf.LARGE_MEMORY_BYTES)
+        KdbxKdf.checkSupported(KdbxKdf.argon2id(iterations = fastIterations, memoryBytes = KdbxKdf.LARGE_MEMORY_BYTES))
     }
 
     @Test
