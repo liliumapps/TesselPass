@@ -72,6 +72,16 @@ class AppLinksTest {
     }
 
     @Test
+    fun orphanSlot0Signature_isNotBoundToNewApp() {
+        val orphaned = login(
+            fields = mapOf("username" to "alice", "password" to "secret"),
+            custom = listOf(CustomField(AppLinks.SIGNATURE_FIELD, sigAColon)),
+        )
+        val linked = AppLinks.withApp(orphaned, "com.example.newapp", sigB, now = 100L)
+        assertEquals(sigB, AppLinks.recordedSignature(linked, "com.example.newapp"))
+    }
+
+    @Test
     fun appIds_readsKeePassAndroidAppSchemeFromUrlsAndCustomFields() {
         val item = login(
             fields = mapOf("password" to "secret", "url" to "androidapp://com.example.url"),

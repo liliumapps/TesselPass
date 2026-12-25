@@ -84,7 +84,19 @@ object AutofillMatcher {
             value.count { it == ':' } >= 2 -> "https://[$value]"
             else -> "https://$value"
         }
-        val host = runCatching { URI(withScheme).host }.getOrNull() ?: return null
+        val uri = runCatching { URI(withScheme) }.getOrNull() ?: return null
+        val host = uri.host ?: run {
+            val auth = uri.rawAuthority?.takeIf { it.isNotEmpty() && '@' !in it && '[' !in it && !it.any(Char::isWhitespace) }
+                ?: return null
+            val colon = auth.lastIndexOf(':')
+            if (colon >= 0) {
+                val port = auth.substring(colon + 1)
+                if (port.isEmpty() || !port.all(Char::isDigit)) return null
+                auth.substring(0, colon)
+            } else {
+                auth
+            }
+        }.takeIf(String::isNotEmpty) ?: return null
         // IPv6 literals are returned bracketed by URI.host; IDN.toASCII rejects brackets/colons.
         if (host.startsWith("[") && host.endsWith("]")) {
             return host.lowercase().takeIf { it.length > 2 }

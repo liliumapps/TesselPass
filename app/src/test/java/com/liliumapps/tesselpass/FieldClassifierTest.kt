@@ -51,6 +51,11 @@ class FieldClassifierTest {
     fun oneTimeCodeNamesAndHints() {
         assertEquals(FieldKind.OTP, kind(FieldInfo(autofillHints = listOf("one-time-password"))))
         assertEquals(FieldKind.OTP, kind(FieldInfo(autofillHints = listOf("2faAppOTPCode"))))
+        assertEquals(FieldKind.OTP, kind(FieldInfo(hint = "Enter 2FA code")))
+        assertEquals(FieldKind.OTP, kind(FieldInfo(idEntry = "input_2FA")))
+        assertEquals(FieldKind.OTP, kind(FieldInfo(idEntry = "OTPCode")))
+        assertEquals(FieldKind.USERNAME, kind(FieldInfo(htmlTag = "input", htmlAttributes = mapOf("type" to "text", "name" to "userid"))))
+        assertEquals(FieldKind.NEW_PASSWORD, kind(FieldInfo(htmlTag = "input", htmlAttributes = mapOf("type" to "password", "name" to "newpassword"))))
         assertEquals(FieldKind.OTP, kind(FieldInfo(htmlTag = "input", htmlAttributes = mapOf("type" to "text", "name" to "mfa"))))
         assertEquals(FieldKind.OTP, kind(FieldInfo(htmlTag = "input", htmlAttributes = mapOf("type" to "tel", "id" to "verification_pin"))))
         // A password field named "code" is still the password.

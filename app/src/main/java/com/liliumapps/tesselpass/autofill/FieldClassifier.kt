@@ -86,10 +86,12 @@ object FieldClassifier {
     private fun matchesNewPassword(words: String, tokens: Set<String>): Boolean =
         NEW_PASSWORD.any { it in words } || NEW_PASSWORD_TOKENS.any { it in tokens }
 
-    /** Split identifiers and labels on punctuation and camelCase boundaries for exact-word matching. */
+    /** Split identifiers and labels on punctuation and camelCase/acronym boundaries for exact-word matching. */
     private fun tokenize(parts: List<String>): Set<String> = buildSet {
         for (part in parts) {
-            val splitCamel = part.replace(CAMEL_BOUNDARY, "$1 $2")
+            val splitCamel = part
+                .replace(ACRONYM_BOUNDARY, "$1 $2")
+                .replace(CAMEL_BOUNDARY, "$1 $2")
             for (token in splitCamel.split(NON_WORD)) {
                 if (token.isNotEmpty()) add(token.lowercase())
             }
@@ -165,7 +167,8 @@ object FieldClassifier {
         InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD,
     )
 
-    private val CAMEL_BOUNDARY = Regex("([a-z0-9])([A-Z])")
+    private val ACRONYM_BOUNDARY = Regex("([A-Z]+)([A-Z][a-z])")
+    private val CAMEL_BOUNDARY = Regex("([a-z])([A-Z])")
     private val NON_WORD = Regex("[^\\p{L}\\p{N}]+")
 
     private val SEARCH = listOf("search", "query", "suche", "buscar", "recherche")
@@ -175,14 +178,14 @@ object FieldClassifier {
         "비밀번호", "पासवर्ड", "कूटशब्द", "şifre", "hasło", "haslo",
     )
     private val PASSWORD_TOKENS = setOf("pass", "pwd")
-    private val NEW_PASSWORD = listOf("confirm", "repeat", "retype", "neue", "nouveau", "nuevo", "novo")
+    private val NEW_PASSWORD = listOf("confirm", "repeat", "retype", "newpassword", "neue", "nouveau", "nuevo", "novo")
     private val NEW_PASSWORD_TOKENS = setOf("new")
     private val USERNAME = listOf(
-        "login", "email", "e-mail", "account", "identifier", "username", "benutzer",
+        "login", "email", "e-mail", "account", "identifier", "username", "userid", "benutzer",
         "usuario", "utilisateur", "nom d'utilisateur", "correo", "логин", "почта", "ユーザー", "用户名", "아이디", "उपयोगकर्ता",
     )
     private val USERNAME_TOKENS = setOf("user", "mail")
-    private val OTP = listOf("one-time", "onetime", "totp", "verification code", "verificationcode", "auth code", "authcode", "security code")
+    private val OTP = listOf("one-time", "onetime", "totp", "otpcode", "2facode", "verification code", "verificationcode", "auth code", "authcode", "security code")
     private val OTP_TOKENS = setOf("otp", "2fa")
     /** Exact web field names and ids used for one-time codes (from KeePassDX's list and common sites). */
     private val OTP_FIELD_NAMES = setOf(

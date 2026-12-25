@@ -118,7 +118,7 @@ object AppLinks {
         var suffix = findAppSlotSuffix(result, pkg)
         if (suffix == null) {
             val slot0Occupied = cleanPkg(result.fields["appId"]) != null ||
-                result.customFields.any { it.label == APP_FIELD && it.value.isNotBlank() }
+                result.customFields.any { (it.label == APP_FIELD || it.label == SIGNATURE_FIELD) && it.value.isNotBlank() }
             if (!slot0Occupied) {
                 suffix = ""
                 result = if (result.type == ItemType.LOGIN) {
@@ -161,7 +161,7 @@ object AppLinks {
             var suffix = findAppSlotSuffix(result, p)
             if (suffix == null) {
                 val slot0Occupied = cleanPkg(result.fields["appId"]) != null ||
-                    result.customFields.any { it.label == APP_FIELD && it.value.isNotBlank() }
+                    result.customFields.any { (it.label == APP_FIELD || it.label == SIGNATURE_FIELD) && it.value.isNotBlank() }
                 if (!slot0Occupied) {
                     suffix = ""
                     result = if (result.type == ItemType.LOGIN) {

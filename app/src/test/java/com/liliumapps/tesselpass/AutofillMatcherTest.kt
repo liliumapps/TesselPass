@@ -101,4 +101,11 @@ class AutofillMatcherTest {
             ),
         )
     }
+
+    @Test
+    fun normalizeHost_handlesUnicodeIdnAndRejectsUserInfo() {
+        assertEquals("xn--bcher-kva.example", AutofillMatcher.normalizeHost("https://bücher.example/login"))
+        assertEquals("xn--mnchen-3ya.de", AutofillMatcher.normalizeHost("https://münchen.de:8443"))
+        assertEquals(null, AutofillMatcher.normalizeHost("https://user@bücher.example"))
+    }
 }

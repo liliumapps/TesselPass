@@ -389,14 +389,23 @@ class ItemEditViewModel @Inject constructor(
         val existing = s.id?.let { repository.getById(it) }
         // Only the active type's fields are stored; values typed under another type are dropped.
         val schemaKeys = type.schema.map { it.key }.toSet()
+        val filteredFields = s.fields.filter { (key, value) -> key in schemaKeys && value.isNotEmpty() }
+        // If slot-0 appId was manually changed or cleared, drop any positional slot-0 signature
+        // so the previous app's certificate isn't silently bound to a different package.
+        val oldAppId = original?.fields?.get("appId")?.trim().orEmpty()
+        val newAppId = filteredFields["appId"]?.trim().orEmpty()
+        val appIdChanged = oldAppId.isNotEmpty() && oldAppId != newAppId
+        val cleanedCustomFields = s.customFields
+            .filter { it.label.isNotBlank() }
+            .filterNot { appIdChanged && it.label == AppLinks.SIGNATURE_FIELD && '=' !in it.value }
         val item = VaultItem(
             id = s.id ?: java.util.UUID.randomUUID().toString(),
             type = type,
             title = s.title.trim(),
             folderId = s.folderId,
             favorite = s.favorite,
-            fields = s.fields.filter { (key, value) -> key in schemaKeys && value.isNotEmpty() },
-            customFields = s.customFields.filter { it.label.isNotBlank() },
+            fields = filteredFields,
+            customFields = cleanedCustomFields,
             totpSecret = s.totpSecret.takeIf { it.isNotBlank() },
             totpDigits = s.totpDigits,
             totpPeriod = s.totpPeriod,
