@@ -12,7 +12,7 @@ This tiny companion app requests zero Android permissions and never connects to 
 • Higher limits: unlimited vaults, folders, and tags, plus larger attachments (20 MB per file / 64 MB per item)
 
 <b>Core security stays free</b>
-YubiKey (USB & NFC), hardware-backed biometrics, 2FA authenticator with auto-copy TOTP, Android Autofill, Security Health audit, and standard KeePass KDBX 4.1 compatibility are always free in Tessel Pass.
+YubiKey (USB & NFC), hardware-backed biometrics, 2FA authenticator with auto-copy TOTP, Android Autofill, Passkeys (Credential Manager on Android 14+), on-device FIDO CXF credential transfer, Security Health audit, and standard KeePass KDBX 4.1 compatibility are always free in Tessel Pass.
 
 Requires the main <b>Tessel Pass</b> app to be installed.
 
