@@ -259,6 +259,14 @@ class VaultKeyStore @Inject constructor(
         }
     }
 
+    suspend fun clearBiometricWrap(id: String) {
+        store.edit {
+            it.remove(Keys.bioWrap(id))
+            it.remove(Keys.bioIv(id))
+            it.remove(Keys.bioSeed(id))
+        }
+    }
+
     // ---- Brute-force lockout state (active vault) -----------------------------------
     // Persisted (not just held in a ViewModel) so a failed-attempt streak — and its
     // lockout — survives the app being killed and relaunched between guesses.

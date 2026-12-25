@@ -302,22 +302,28 @@ class VaultStorage @Inject constructor(
     // Only the location is remembered, with a lasting read grant; the file itself stays where
     // the user keeps it (ideally away from the vault).
 
-    suspend fun rememberKeyFile(uri: Uri) = withContext(Dispatchers.IO) {
-        val previous = active().keyFileUri
+    suspend fun rememberKeyFile(uri: Uri) = rememberKeyFile(active().id, uri)
+
+    suspend fun rememberKeyFile(vaultId: String, uri: Uri) = withContext(Dispatchers.IO) {
+        val previous = keyStore.readProfiles().firstOrNull { it.id == vaultId }?.keyFileUri
         runCatching { resolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
-        keyStore.updateActive { it.copy(keyFileUri = uri.toString(), keyFileName = displayName(uri) ?: context.getString(R.string.vault_key_file_default_name)) }
+        keyStore.updateProfile(vaultId) { it.copy(keyFileUri = uri.toString(), keyFileName = displayName(uri) ?: context.getString(R.string.vault_key_file_default_name)) }
         previous?.let(Uri::parse)?.takeIf { it != uri }?.let { releaseIfUnused(it, Intent.FLAG_GRANT_READ_URI_PERMISSION, excludingVaultId = null) }
     }
 
     /** Which YubiKey slot protects the vault (null: none). */
-    suspend fun setYubiKey(slot: Int?) {
+    suspend fun setYubiKey(slot: Int?) = setYubiKey(active().id, slot)
+
+    suspend fun setYubiKey(vaultId: String, slot: Int?) {
         require(slot == null || slot == 1 || slot == 2) { "YubiKey slots are 1 and 2" }
-        keyStore.updateActive { it.copy(yubiKeySlot = slot) }
+        keyStore.updateProfile(vaultId) { it.copy(yubiKeySlot = slot) }
     }
 
-    suspend fun forgetKeyFile() = withContext(Dispatchers.IO) {
-        val previous = active().keyFileUri
-        keyStore.updateActive { it.copy(keyFileUri = null, keyFileName = null) }
+    suspend fun forgetKeyFile() = forgetKeyFile(active().id)
+
+    suspend fun forgetKeyFile(vaultId: String) = withContext(Dispatchers.IO) {
+        val previous = keyStore.readProfiles().firstOrNull { it.id == vaultId }?.keyFileUri
+        keyStore.updateProfile(vaultId) { it.copy(keyFileUri = null, keyFileName = null) }
         previous?.let(Uri::parse)?.let { releaseIfUnused(it, Intent.FLAG_GRANT_READ_URI_PERMISSION, excludingVaultId = null) }
     }
 

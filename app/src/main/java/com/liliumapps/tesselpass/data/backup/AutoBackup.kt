@@ -112,10 +112,15 @@ class AutoBackup @Inject constructor(
                 zone = ZoneId.systemDefault(),
                 protect = protect,
             )
+            if (keyStore.readProfiles().none { it.id == id }) return false
             store.update(id) { it.copy(files = files, lastBackupAt = now, lastAttemptAt = now, lastFailure = null) }
             true
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
-            recordFailure(id, if (e is SecurityException || e is FileNotFoundException || e is IllegalArgumentException) BackupFailure.FOLDER_UNAVAILABLE else BackupFailure.WRITE_FAILED)
+            if (keyStore.readProfiles().any { it.id == id }) {
+                recordFailure(id, if (e is SecurityException || e is FileNotFoundException || e is IllegalArgumentException) BackupFailure.FOLDER_UNAVAILABLE else BackupFailure.WRITE_FAILED)
+            }
             false
         } finally {
             _busy.value = false
