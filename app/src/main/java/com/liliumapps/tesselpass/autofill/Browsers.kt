@@ -3,7 +3,7 @@ package com.liliumapps.tesselpass.autofill
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
+import androidx.core.net.toUri
 import com.liliumapps.tesselpass.R
 import org.json.JSONObject
 
@@ -39,7 +39,7 @@ object Browsers {
      * Whether [pkg] is a verified browser whose reported web domain may be trusted for autofill.
      */
     fun isTrusted(context: Context, pkg: String): Boolean {
-        if (pkg.isBlank() || pkg in DISALLOWED_PACKAGES) return false
+        if (pkg.isBlank() || pkg in DISALLOWED_PACKAGES || pkg in NON_BROWSER_PACKAGES) return false
         val pinned = pinnedCertificates(context)
         val expectedCerts = pinned[pkg]
         if (expectedCerts != null) {
@@ -48,13 +48,22 @@ object Browsers {
         }
         // Unlisted browsers (e.g. F-Droid forks) are trusted only when explicitly chosen as the
         // device's default browser by the user, preventing sideloaded package-squatting attacks.
-        val browserIntent = Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com"))
+        val browserIntent = Intent(Intent.ACTION_VIEW, "https://".toUri())
             .addCategory(Intent.CATEGORY_BROWSABLE)
         val defaultPkg = runCatching {
             context.packageManager.resolveActivity(browserIntent, PackageManager.MATCH_DEFAULT_ONLY)
                 ?.activityInfo?.packageName
         }.getOrNull()
-        return defaultPkg == pkg && defaultPkg !in DISALLOWED_PACKAGES
+        return defaultPkg == pkg && defaultPkg !in DISALLOWED_PACKAGES && defaultPkg !in NON_BROWSER_PACKAGES
+    }
+
+    /**
+     * True if [pkg] is a known or trusted web browser whose package ID must never be pinned as a
+     * native app link on a saved login (preventing website logins from matching every site).
+     */
+    fun isBrowserPackage(context: Context, pkg: String): Boolean {
+        if (pkg.isBlank() || pkg in NON_BROWSER_PACKAGES) return false
+        return pkg in pinnedCertificates(context) || isTrusted(context, pkg)
     }
 
     internal fun parsePinnedCertificates(json: String): Map<String, Set<String>> {

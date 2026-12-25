@@ -22,6 +22,7 @@ import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import dagger.hilt.android.AndroidEntryPoint
 import com.liliumapps.tesselpass.BuildConfig
 import com.liliumapps.tesselpass.R
@@ -90,14 +91,16 @@ class AutofillActivity : FragmentActivity() {
             }
             TesselPassTheme(darkTheme = dark, accent = settings.accent, amoled = settings.amoled) {
                 BackHandler { cancel(saveToken) }
+                val trustedBrowser = remember(form?.packageName) { form != null && Browsers.isTrusted(this, form.packageName) }
+                val isBrowserPkg = remember(form?.packageName) { form != null && Browsers.isBrowserPackage(this, form.packageName) }
                 val purpose = form?.let { f ->
-                    val target = f.webDomain?.takeIf { Browsers.isTrusted(this, f.packageName) } ?: appLabel(f.packageName)
+                    val target = f.webDomain?.takeIf { trustedBrowser } ?: appLabel(f.packageName)
                     if (target != null) getString(R.string.autofill_purpose_fill, target) else getString(R.string.autofill_purpose_fill_this_app)
                 } ?: getString(R.string.autofill_purpose_save)
                 // A quick fill (code copy) needs no screen once unlocked; wait until real settings load.
                 if (ready && mode == Mode.FILL_ITEM) {
                     val realSettings = loadedSettings ?: return@TesselPassTheme
-                    val target = FillTarget(form!!, trustedBrowser = Browsers.isTrusted(this, form.packageName))
+                    val target = FillTarget(form!!, trustedBrowser = trustedBrowser)
                     val matches = AutofillResponses(this).candidates(items, target, realSettings.autofillCards) { AppLinks.signatureOf(this, form.packageName) }
                     // Only an item that still fits this app or site (it was offered for it).
                     val item = matches.firstOrNull { it.id == intent.getStringExtra(EXTRA_ITEM_ID) }
@@ -115,20 +118,22 @@ class AutofillActivity : FragmentActivity() {
                             saveToken = saveToken,
                             appLabel = { appLabel(it) },
                             signatureOf = { AppLinks.signatureOf(this, it) },
+                            isBrowser = { Browsers.isBrowserPackage(this, it) },
                             onDone = { finishWith(null) },
                             onCancel = { cancel(saveToken) },
                         )
                         else -> {
-                            val target = FillTarget(form!!, trustedBrowser = Browsers.isTrusted(this, form.packageName))
+                            val target = FillTarget(form!!, trustedBrowser = trustedBrowser)
                             val matches = AutofillResponses(this).candidates(items, target, settings.autofillCards) { AppLinks.signatureOf(this, form.packageName) }
                             PickScreen(
                                 viewModel = viewModel,
                                 target = target,
                                 appLabel = appLabel(form.packageName),
                                 suggested = matches,
+                                canRemember = target.trustedDomain != null || !isBrowserPkg,
                                 onPick = { item, remember ->
                                     val fill = { finishWithItem(mode, item, form, settings.autofillOtp) }
-                                    if (remember) viewModel.link(item, target, AppLinks.signatureOf(this, form.packageName), fill) else fill()
+                                    if (remember) viewModel.link(item, target, AppLinks.signatureOf(this, form.packageName), isBrowser = isBrowserPkg, done = fill) else fill()
                                 },
                                 onBlock = {
                                     viewModel.block(target.trustedDomain ?: form.packageName) { cancel(saveToken) }

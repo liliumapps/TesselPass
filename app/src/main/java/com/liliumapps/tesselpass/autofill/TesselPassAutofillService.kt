@@ -109,21 +109,30 @@ class TesselPassAutofillService : AutofillService() {
     }
 
     override fun onSaveRequest(request: SaveRequest, callback: SaveCallback) {
-        // The last context has what was typed; earlier ones may hold a username from a
-        // previous step of a two-page sign-in.
-        val forms = request.fillContexts.map { AutofillParser.parse(it.structure) }
+        // The last context has what was typed (possibly inside a now-invisible container when
+        // FLAG_SAVE_ON_ALL_VIEWS_INVISIBLE fires); earlier ones may hold a username from step 1
+        // or the visible webDomain before the container hid.
+        val forms = request.fillContexts.map { AutofillParser.parse(it.structure, includeInvisible = true) }
         val last = forms.lastOrNull() ?: return callback.onSuccess()
         val password = last.valueOf(FieldKind.NEW_PASSWORD, FieldKind.PASSWORD)
         if (password.isNullOrEmpty() || last.packageName.isBlank() || last.packageName == packageName) return callback.onSuccess()
         val username = forms.asReversed().firstNotNullOfOrNull { it.valueOf(FieldKind.USERNAME) }.orEmpty()
+        val domainForm = forms.asReversed().firstOrNull { it.webDomain != null }
         val trusted = Browsers.isTrusted(this, last.packageName)
-        val secureScheme = last.webScheme == null || last.webScheme.equals("https", ignoreCase = true)
+        val isBrowser = trusted || Browsers.isBrowserPackage(this, last.packageName)
+        val rawDomain = domainForm?.webDomain
+        val rawScheme = domainForm?.webScheme
+        val secureScheme = rawScheme == null || rawScheme.equals("https", ignoreCase = true)
+        val webDomain = if (trusted && secureScheme) rawDomain else null
+        // Never fall back to saving a browser's cleartext HTTP or unknown-domain page as a native
+        // app login for the browser itself (which would offer that password on every site).
+        if (isBrowser && webDomain == null) return callback.onSuccess()
         val token = handoff.put(
             AutofillHandoff.PendingSave(
                 username = username,
                 password = password,
                 packageName = last.packageName,
-                webDomain = if (trusted && secureScheme) last.webDomain else null,
+                webDomain = webDomain,
             ),
         )
         val intent = AutofillActivity.pendingIntent(this, AutofillActivity.Mode.SAVE, saveToken = token)

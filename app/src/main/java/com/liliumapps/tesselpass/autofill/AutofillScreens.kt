@@ -111,6 +111,7 @@ fun PickScreen(
     appLabel: String?,
     /** Logins that already fit this app or site, shown first. */
     suggested: List<VaultItem>,
+    canRemember: Boolean = true,
     onPick: (VaultItem, remember: Boolean) -> Unit,
     onBlock: () -> Unit,
     onCancel: () -> Unit,
@@ -171,13 +172,13 @@ fun PickScreen(
                         item(key = "h-rest") { SectionHeader(stringResource(if (top.isEmpty()) R.string.autofill_pick_a_login else R.string.autofill_pick_other_logins)) }
                         item(key = "g-rest") {
                             QpGroup {
-                                rest.forEach { entry -> item { PickRow(entry) { onPick(entry, remember) } } }
+                                rest.forEach { entry -> item { PickRow(entry) { onPick(entry, canRemember && remember) } } }
                             }
                         }
                     }
                 }
             }
-            if (rest.isNotEmpty()) {
+            if (rest.isNotEmpty() && canRemember) {
                 // Picking from the other logins can link that login to this app or site.
                 QpGroup(Modifier.padding(horizontal = 16.dp).padding(top = 4.dp)) {
                     item { QpSwitchRow(title = stringResource(R.string.autofill_pick_remember), checked = remember, onCheckedChange = { remember = it }) }
@@ -211,6 +212,7 @@ fun SaveScreen(
     saveToken: String? = null,
     appLabel: (String) -> String?,
     signatureOf: (String) -> String?,
+    isBrowser: (String) -> Boolean = { false },
     onDone: () -> Unit,
     onCancel: () -> Unit,
 ) {
@@ -240,6 +242,7 @@ fun SaveScreen(
     var username by rememberSaveable { mutableStateOf(pending.username) }
     var password by remember { mutableStateOf(pending.password) }
     var asNew by rememberSaveable { mutableStateOf(false) }
+    var saving by remember { mutableStateOf(false) }
 
     if (unchanged) {
         // Signed in with the saved password: nothing to save.
@@ -248,18 +251,23 @@ fun SaveScreen(
     }
 
     val updating = sameUser != null && !asNew
+    val browserPkg = remember(pending.packageName) { isBrowser(pending.packageName) }
     val save = {
-        if (updating) {
-            viewModel.save(pending, saveToken, sameUser!!.title, username, password, existing = sameUser, signature = signature, done = onDone, onError = onCancel)
-        } else {
-            viewModel.save(pending, saveToken, title, username, password, existing = null, signature = signature, done = onDone, onError = onCancel)
+        if (!saving && password.isNotEmpty() && (updating || title.isNotBlank())) {
+            saving = true
+            val onErr = { saving = false; onCancel() }
+            if (updating) {
+                viewModel.save(pending, saveToken, sameUser!!.title, username, password, existing = sameUser, signature = signature, isBrowser = browserPkg, done = onDone, onError = onErr)
+            } else {
+                viewModel.save(pending, saveToken, title, username, password, existing = null, signature = signature, isBrowser = browserPkg, done = onDone, onError = onErr)
+            }
         }
     }
     Scaffold(
         containerColor = MaterialTheme.ext.appBackground,
         topBar = {
             QpTopBar(title = stringResource(if (updating) R.string.autofill_save_title_update else R.string.autofill_save_title_new), onBack = onCancel) {
-                TextButton(onClick = save, enabled = password.isNotEmpty() && (updating || title.isNotBlank())) { Text(stringResource(R.string.action_save)) }
+                TextButton(onClick = save, enabled = !saving && password.isNotEmpty() && (updating || title.isNotBlank())) { Text(stringResource(R.string.action_save)) }
             }
         },
     ) { padding ->

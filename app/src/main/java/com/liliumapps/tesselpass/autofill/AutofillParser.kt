@@ -60,14 +60,42 @@ object AutofillParser {
         val webScheme: String?,
     )
 
-    fun parse(structure: AssistStructure): ParsedForm {
-        val nodes = mutableListOf<CollectedNode>()
+    fun parse(structure: AssistStructure, includeInvisible: Boolean = false): ParsedForm {
+        val rawNodes = mutableListOf<CollectedNode>()
+        val windowDomains = linkedSetOf<Pair<String, String?>>()
         val webView = BooleanArray(1)
         for (i in 0 until structure.windowNodeCount) {
             val window = structure.getWindowNodeAt(i)
             // Menus, spinners and other pop-ups aren't forms; filling over them is just noise.
             if (window.title?.toString()?.startsWith(POPUP_WINDOW_TITLE) == true) continue
-            collect(window.rootViewNode, inheritedDomain = null, inheritedScheme = null, out = nodes, webView = webView)
+            collect(
+                node = window.rootViewNode,
+                inheritedDomain = null,
+                inheritedScheme = null,
+                parentVisible = true,
+                includeInvisible = includeInvisible,
+                out = rawNodes,
+                windowDomains = windowDomains,
+                webView = webView,
+            )
+        }
+
+        // Android Autofill Compatibility Mode (Edge, Samsung Internet, Opera, Vivaldi, DuckDuckGo,
+        // etc.) puts webDomain on the toolbar URL bar sibling instead of the form fields. Only use
+        // that window-level domain when no field carries its own webDomain and the visible domain
+        // is unambiguous — preserving strict per-frame isolation for native browser autofill.
+        val distinctWindowHosts = windowDomains.map { it.first }.distinct()
+        val compatFallback = if (rawNodes.none { it.webDomain != null } && distinctWindowHosts.size == 1) {
+            val host = distinctWindowHosts.single()
+            val scheme = windowDomains.firstNotNullOfOrNull { (d, s) -> s?.takeIf { d == host } }
+            host to scheme
+        } else {
+            null
+        }
+        val nodes = if (compatFallback != null) {
+            rawNodes.map { it.copy(webDomain = compatFallback.first, webScheme = compatFallback.second) }
+        } else {
+            rawNodes
         }
 
         val fields = mutableListOf<FormField>()
@@ -90,15 +118,19 @@ object AutofillParser {
                 plain += index to entry
             }
         }
-        // A login form with no field marked as the username: the text field right before the
-        // first password *in the same web origin* is the username (never crossing iframe origins).
-        if (fields.none { it.kind == FieldKind.USERNAME }) {
-            val firstPassword = fields.firstOrNull { it.kind == FieldKind.PASSWORD || it.kind == FieldKind.NEW_PASSWORD }
-            val passwordIndex = firstPassword?.let { p -> nodes.indexOfFirst { it.node.autofillId == p.id } } ?: -1
+        // A login form with no username in the password field's origin: the plain text field right
+        // before that password *in the same web origin* is the username (never crossing iframes).
+        val targetPassword = fields.firstOrNull { it.focused && (it.kind == FieldKind.PASSWORD || it.kind == FieldKind.NEW_PASSWORD) }
+            ?: fields.firstOrNull { includeInvisible && !it.text.isNullOrEmpty() && (it.kind == FieldKind.NEW_PASSWORD || it.kind == FieldKind.PASSWORD) }
+            ?: fields.firstOrNull { it.kind == FieldKind.PASSWORD || it.kind == FieldKind.NEW_PASSWORD }
+        if (targetPassword != null &&
+            fields.none { it.kind == FieldKind.USERNAME && it.webDomain == targetPassword.webDomain && it.webScheme == targetPassword.webScheme }
+        ) {
+            val passwordIndex = nodes.indexOfFirst { it.node.autofillId == targetPassword.id }
             plain.lastOrNull { (index, entry) ->
                 index < passwordIndex &&
-                    entry.webDomain == firstPassword?.webDomain &&
-                    entry.webScheme == firstPassword?.webScheme
+                    entry.webDomain == targetPassword.webDomain &&
+                    entry.webScheme == targetPassword.webScheme
             }?.let { (_, entry) ->
                 val node = entry.node
                 fields.add(
@@ -117,11 +149,32 @@ object AutofillParser {
 
         val uniqueFields = fields.distinctBy { it.id }
         val focusedNode = nodes.firstOrNull { it.node.isFocused }
-        // Isolate filling to the focused/active field's origin so cross-origin iframes cannot
-        // receive credentials belonging to a parent page (or vice versa).
-        val activeField = uniqueFields.firstOrNull { it.focused } ?: uniqueFields.firstOrNull()
-        val activeDomain = activeField?.webDomain ?: focusedNode?.webDomain
-        val activeScheme = if (activeField?.webDomain != null) activeField.webScheme else focusedNode?.webScheme
+        val focusedField = uniqueFields.firstOrNull { it.focused }
+        // Isolate filling to the focused/active origin so cross-origin iframes cannot receive
+        // credentials belonging to a parent page (or vice versa). During save (when focus may have
+        // moved to a submit button), prefer the origin of a populated password field.
+        val activeDomain: String?
+        val activeScheme: String?
+        when {
+            focusedField != null -> {
+                activeDomain = focusedField.webDomain
+                activeScheme = focusedField.webScheme
+            }
+            focusedNode != null -> {
+                activeDomain = focusedNode.webDomain
+                activeScheme = focusedNode.webScheme
+            }
+            else -> {
+                val savePassword = if (includeInvisible) {
+                    uniqueFields.firstOrNull { (it.kind == FieldKind.NEW_PASSWORD || it.kind == FieldKind.PASSWORD) && !it.text.isNullOrEmpty() }
+                } else {
+                    null
+                }
+                val fallbackField = savePassword ?: uniqueFields.firstOrNull()
+                activeDomain = fallbackField?.webDomain ?: compatFallback?.first
+                activeScheme = if (fallbackField != null) fallbackField.webScheme else compatFallback?.second
+            }
+        }
         val scopedFields = if (activeDomain != null) {
             uniqueFields.filter { it.webDomain == activeDomain && it.webScheme == activeScheme }
         } else {
@@ -147,19 +200,26 @@ object AutofillParser {
         node: AssistStructure.ViewNode,
         inheritedDomain: String?,
         inheritedScheme: String?,
+        parentVisible: Boolean,
+        includeInvisible: Boolean,
         out: MutableList<CollectedNode>,
+        windowDomains: MutableSet<Pair<String, String?>>,
         webView: BooleanArray,
     ) {
-        // Ignore invisible / GONE subtrees completely so hidden nodes cannot spoof web domains.
-        if (node.visibility != View.VISIBLE) return
-        val ownDomain = node.webDomain?.trim()?.takeIf { it.isNotEmpty() }?.lowercase()
-        val ownScheme = node.webScheme?.trim()?.takeIf { it.isNotEmpty() }?.lowercase()
+        val visible = parentVisible && node.visibility == View.VISIBLE
+        if (!visible && !includeInvisible) return
+        // Hidden/GONE nodes can never supply or spoof a web origin.
+        val ownDomain = if (visible) node.webDomain?.trim()?.takeIf { it.isNotEmpty() }?.lowercase() else null
+        val ownScheme = if (visible) node.webScheme?.trim()?.takeIf { it.isNotEmpty() }?.lowercase() else null
         val domain = ownDomain ?: inheritedDomain
-        // A new webDomain starts a fresh origin context: don't inherit an ancestor's scheme onto it.
+        // Only reset inheritedScheme when transitioning to a *different* webDomain.
         val scheme = when {
-            ownDomain != null -> ownScheme
+            ownDomain != null && ownDomain != inheritedDomain -> ownScheme
             ownScheme != null -> ownScheme
             else -> inheritedScheme
+        }
+        if (visible && ownDomain != null) {
+            windowDomains += ownDomain to scheme
         }
         val cls = node.className.orEmpty()
         if (
@@ -175,7 +235,7 @@ object AutofillParser {
             out += CollectedNode(node, domain, scheme)
         }
         for (i in 0 until node.childCount) {
-            collect(node.getChildAt(i), domain, scheme, out, webView)
+            collect(node.getChildAt(i), domain, scheme, visible, includeInvisible, out, windowDomains, webView)
         }
     }
 

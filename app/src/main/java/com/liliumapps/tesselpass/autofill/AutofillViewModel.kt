@@ -35,10 +35,14 @@ class AutofillViewModel @Inject constructor(
     val settings: StateFlow<AppSettings> = settingsRepository.settings.stateIn(viewModelScope, SharingStarted.Eagerly, AppSettings())
 
     /** Remember that [item] belongs to the target's website or app (with its certificate). */
-    fun link(item: VaultItem, target: FillTarget, signature: String?, done: () -> Unit) {
+    fun link(item: VaultItem, target: FillTarget, signature: String?, isBrowser: Boolean = false, done: () -> Unit) {
         val now = System.currentTimeMillis()
-        val updated = target.trustedDomain?.let { AppLinks.withWebsite(item, it, now) }
-            ?: AppLinks.withApp(item, target.form.packageName, signature, now)
+        val domain = target.trustedDomain
+        val updated = when {
+            domain != null -> AppLinks.withWebsite(item, domain, now)
+            target.trustedBrowser || isBrowser -> item
+            else -> AppLinks.withApp(item, target.form.packageName, signature, now)
+        }
         viewModelScope.launch {
             if (updated != item) {
                 runCatching {
@@ -59,6 +63,7 @@ class AutofillViewModel @Inject constructor(
         password: String,
         existing: VaultItem?,
         signature: String?,
+        isBrowser: Boolean = false,
         done: () -> Unit,
         onError: () -> Unit = done,
     ) {
@@ -73,8 +78,11 @@ class AutofillViewModel @Inject constructor(
             createdAt = now,
             updatedAt = now,
         )
-        val linked = pending.webDomain?.let { AppLinks.withWebsite(base, it, now) }
-            ?: AppLinks.withApp(base, pending.packageName, signature, now)
+        val linked = when {
+            pending.webDomain != null -> AppLinks.withWebsite(base, pending.webDomain, now)
+            isBrowser -> base
+            else -> AppLinks.withApp(base, pending.packageName, signature, now)
+        }
         viewModelScope.launch {
             val saved = runCatching {
                 repository.upsert(linked)
