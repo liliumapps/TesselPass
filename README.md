@@ -9,7 +9,7 @@
 [![Network Permission](https://img.shields.io/badge/Internet%20Permission-None-brightgreen.svg)](#-offline-by-design)
 [![Format](https://img.shields.io/badge/Format-KeePass%20KDBX%204.1-informational.svg)](#-security-you-actually-own)
 
-[Website](https://tesselpass.liliumapps.com) · [Privacy Policy](https://tesselpass.liliumapps.com/privacy) · [Releases](https://github.com/liliumapps/TesselPass/releases) · [Report an Issue](https://github.com/liliumapps/TesselPass/issues)
+[Website](https://tesselpass.liliumapps.com) · [Privacy Policy](https://tesselpass.liliumapps.com/privacy) · [Releases](https://github.com/liliumapps/TesselPass/releases) · [Report an Issue](https://github.com/liliumapps/TesselPass/issues) · [Buy us a coffee](https://buymeacoffee.com/liliumapps)
 
 <br/>
 
@@ -179,6 +179,12 @@ Requires **JDK 17** and the **Android SDK** (`compileSdk 36`, `minSdk 30` / Andr
 Bug reports, translations, security reviews, and pull requests are welcome!
 - Found a bug or have a feature idea? [Open an issue](https://github.com/liliumapps/TesselPass/issues).
 - Found a security vulnerability? Please report it privately as described in [SECURITY.md](SECURITY.md).
+
+---
+
+## ☕ Support Tessel Pass
+
+If Tessel Pass is useful to you, you can [buy us a coffee](https://buymeacoffee.com/liliumapps), once or monthly. It helps fund development.
 
 ---
 
