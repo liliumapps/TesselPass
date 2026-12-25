@@ -1,14 +1,19 @@
 package com.liliumapps.tesselpass.ui
 
 import android.net.Uri
+import androidx.lifecycle.HasDefaultViewModelProviderFactory
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -68,11 +73,18 @@ class AppViewModel @Inject constructor(
 
     /** Scoped ViewModelStore for all post-unlock NavHost ViewModels; survives rotation, cleared on lock. */
     private var unlockedStore: ViewModelStore? = null
+    private val _unlockSession = MutableStateFlow(0L)
+    val unlockSession: StateFlow<Long> = _unlockSession.asStateFlow()
 
-    fun unlockedViewModelStoreOwner(): ViewModelStoreOwner {
+    fun unlockedViewModelStoreOwner(parent: ViewModelStoreOwner?): ViewModelStoreOwner {
         val store = unlockedStore ?: ViewModelStore().also { unlockedStore = it }
-        return object : ViewModelStoreOwner {
+        val factoryParent = parent as? HasDefaultViewModelProviderFactory
+        return object : ViewModelStoreOwner, HasDefaultViewModelProviderFactory {
             override val viewModelStore: ViewModelStore get() = store
+            override val defaultViewModelProviderFactory: ViewModelProvider.Factory
+                get() = factoryParent?.defaultViewModelProviderFactory ?: ViewModelProvider.NewInstanceFactory()
+            override val defaultViewModelCreationExtras: CreationExtras
+                get() = factoryParent?.defaultViewModelCreationExtras ?: CreationExtras.Empty
         }
     }
 
@@ -122,6 +134,7 @@ class AppViewModel @Inject constructor(
         viewModelScope.launch {
             crypto.unlocked.collect { unlocked ->
                 if (unlocked) {
+                    _unlockSession.value += 1L
                     savedStateHandle[KEY_ADDING_VAULT] = false
                     savedStateHandle[KEY_SETUP_STEP] = null
                     savedStateHandle[KEY_OPEN_FILE_URI] = null

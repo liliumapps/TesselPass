@@ -24,6 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -34,6 +35,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import kotlinx.coroutines.launch
 import com.liliumapps.tesselpass.R
 import androidx.compose.ui.res.stringResource
@@ -78,6 +80,7 @@ fun TesselPassApp(
     appViewModel: AppViewModel = hiltViewModel(),
 ) {
     val uiState by appViewModel.uiState.collectAsStateWithLifecycle()
+    val unlockSession by appViewModel.unlockSession.collectAsStateWithLifecycle()
     val pendingExternalFile by incomingFileUri.collectAsStateWithLifecycle()
     val vaultLimitNotice by appViewModel.vaultLimitNotice.collectAsStateWithLifecycle()
     val settings = uiState.settings
@@ -156,7 +159,28 @@ fun TesselPassApp(
         }
         CompositionLocalProvider(LocalToast provides toast) {
             Box(Modifier.fillMaxSize().paperDotGrid()) {
-                if (preUnlockPage != LockedPage.UNLOCK && (uiState.phase == AppPhase.LOCKED || uiState.phase == AppPhase.SETUP)) {
+                // Host TesselPassNavHost outside AnimatedContent so leaving UNLOCKED disposes it
+                // immediately on the lock frame (zero secret fade-out and no NavHost recomposition
+                // against a cleared ViewModelStore).
+                if (uiState.phase == AppPhase.UNLOCKED) {
+                    key(unlockSession) {
+                        val parentOwner = LocalViewModelStoreOwner.current
+                        val unlockedOwner = remember(unlockSession, parentOwner) {
+                            appViewModel.unlockedViewModelStoreOwner(parentOwner)
+                        }
+                        TesselPassNavHost(
+                            viewModelStoreOwner = unlockedOwner,
+                            onLockNow = {
+                                appViewModel.lockNow()
+                                // Optionally leave the app too; it opens on the unlock screen next time.
+                                if (settings.closeOnLock) {
+                                    appViewModel.endQuickUnlock()
+                                    (context as? Activity)?.finishAndRemoveTask()
+                                }
+                            },
+                        )
+                    }
+                } else if (preUnlockPage != LockedPage.UNLOCK && (uiState.phase == AppPhase.LOCKED || uiState.phase == AppPhase.SETUP)) {
                     when (preUnlockPage) {
                         LockedPage.SETTINGS -> MinimalSettingsScreen(
                             onBack = { preUnlockPage = LockedPage.UNLOCK },
@@ -168,63 +192,51 @@ fun TesselPassApp(
                         LockedPage.UNLOCK -> Unit
                     }
                 } else {
-                AnimatedContent(
-                    targetState = uiState.phase,
-                    // Snap immediately when locking/recovering (no 220ms secret fade-out or lingering dialogs)
-                    // or while the unlock cover is visible.
-                    transitionSpec = {
-                        if (cover.visible || targetState == AppPhase.LOCKED || targetState == AppPhase.RECOVERY) {
-                            EnterTransition.None togetherWith ExitTransition.None
-                        } else {
-                            fadeIn() togetherWith fadeOut()
-                        }
-                    },
-                    label = "phase",
-                ) { phase ->
-                    when (phase) {
-                        // While a vault opens, the loader above covers this.
-                        AppPhase.LOADING -> if (uiState.opening) {
-                            Box(Modifier.fillMaxSize())
-                        } else {
-                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                TesselPassLogo(size = 80.dp, accent = effectiveAccent)
+                    AnimatedContent(
+                        targetState = uiState.phase,
+                        transitionSpec = {
+                            if (cover.visible || initialState == AppPhase.UNLOCKED || targetState == AppPhase.LOCKED || targetState == AppPhase.RECOVERY) {
+                                EnterTransition.None togetherWith ExitTransition.None
+                            } else {
+                                fadeIn() togetherWith fadeOut()
                             }
-                        }
-                        AppPhase.RECOVERY -> VaultRecoveryScreen(
-                            onReset = appViewModel::resetDamagedVault,
-                            linkLost = uiState.linkLost,
-                            onFindFile = { uri -> appViewModel.relinkVault(uri) { toast(context.resources.resolve(it)) } },
-                            onRetry = appViewModel::retryVaultFile,
-                        )
-                        AppPhase.SETUP -> SetupFlow(
-                            accent = settings.accent,
-                            onCancel = if (uiState.addingVault) appViewModel::cancelAddVault else null,
-                            showIntro = Onboarding.startsWithIntro(settings.onboardingComplete, uiState.addingVault),
-                            onIntroSeen = appViewModel::completeOnboarding,
-                            step = uiState.setupStep,
-                            onStepChange = appViewModel::setSetupStep,
-                            openFileUri = uiState.openFileUri,
-                            onPickOpenFile = { pickOpenVaultFile.launch(arrayOf("*/*")) },
-                            onSettings = { preUnlockPage = LockedPage.SETTINGS },
-                        )
-                        AppPhase.LOCKED -> UnlockScreen(
-                            accent = effectiveAccent,
-                            onAddVault = appViewModel::addVault,
-                            onSettings = { preUnlockPage = LockedPage.SETTINGS },
-                        )
-                        AppPhase.UNLOCKED -> TesselPassNavHost(
-                            viewModelStoreOwner = remember(uiState.phase) { appViewModel.unlockedViewModelStoreOwner() },
-                            onLockNow = {
-                                appViewModel.lockNow()
-                                // Optionally leave the app too; it opens on the unlock screen next time.
-                                if (settings.closeOnLock) {
-                                    appViewModel.endQuickUnlock()
-                                    (context as? Activity)?.finishAndRemoveTask()
+                        },
+                        label = "phase",
+                    ) { phase ->
+                        when (phase) {
+                            // While a vault opens, the loader above covers this.
+                            AppPhase.LOADING -> if (uiState.opening) {
+                                Box(Modifier.fillMaxSize())
+                            } else {
+                                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                    TesselPassLogo(size = 80.dp, accent = effectiveAccent)
                                 }
-                            },
-                        )
+                            }
+                            AppPhase.RECOVERY -> VaultRecoveryScreen(
+                                onReset = appViewModel::resetDamagedVault,
+                                linkLost = uiState.linkLost,
+                                onFindFile = { uri -> appViewModel.relinkVault(uri) { toast(context.resources.resolve(it)) } },
+                                onRetry = appViewModel::retryVaultFile,
+                            )
+                            AppPhase.SETUP -> SetupFlow(
+                                accent = settings.accent,
+                                onCancel = if (uiState.addingVault) appViewModel::cancelAddVault else null,
+                                showIntro = Onboarding.startsWithIntro(settings.onboardingComplete, uiState.addingVault),
+                                onIntroSeen = appViewModel::completeOnboarding,
+                                step = uiState.setupStep,
+                                onStepChange = appViewModel::setSetupStep,
+                                openFileUri = uiState.openFileUri,
+                                onPickOpenFile = { pickOpenVaultFile.launch(arrayOf("*/*")) },
+                                onSettings = { preUnlockPage = LockedPage.SETTINGS },
+                            )
+                            AppPhase.LOCKED -> UnlockScreen(
+                                accent = effectiveAccent,
+                                onAddVault = appViewModel::addVault,
+                                onSettings = { preUnlockPage = LockedPage.SETTINGS },
+                            )
+                            AppPhase.UNLOCKED -> Unit
+                        }
                     }
-                }
                 }
                 UnlockCover(cover, accent = effectiveAccent)
                 // A KDBX 3.1 vault becomes KDBX 4 when saved; say so once it's open, before any edit.
