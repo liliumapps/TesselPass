@@ -1,8 +1,10 @@
 package com.liliumapps.tesselpass.credentials
 
+import android.content.Intent
 import android.os.Build
 import android.os.CancellationSignal
 import android.os.Handler
+import android.os.IBinder
 import android.os.Looper
 import android.widget.Toast
 import androidx.annotation.RequiresApi
@@ -52,6 +54,15 @@ class TesselPassCredentialEventsService : CredentialProviderEventsService() {
     @Inject lateinit var recentSignIns: RecentSignIns
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    override fun onBind(intent: Intent?): IBinder? {
+        // CredentialProviderEventsService.onBind() reflectively instantiates the class named in
+        // EVENTS_SERVICE_PROVIDER_KEY. Allowlist only the Play Services provider so untrusted
+        // local apps cannot instantiate arbitrary classes inside this process.
+        val providerClass = intent?.extras?.getString(EVENTS_SERVICE_PROVIDER_KEY)
+        if (providerClass != PLAY_SERVICES_EVENTS_PROVIDER) return null
+        return super.onBind(intent)
+    }
 
     override fun onDestroy() {
         scope.cancel()
@@ -133,9 +144,9 @@ class TesselPassCredentialEventsService : CredentialProviderEventsService() {
                 callback.onError(CreateCredentialNoCreateOptionException("User verification required"))
                 return@launch
             }
-            // Only silently upgrade an existing login without a passkey that was just used to sign in.
+            // Only silently upgrade an existing login without an active passkey that was just used to sign in.
             val target = plan.target
-            if (target == null || Passkeys.of(target) != null || !recentSignIns.wasUsedRecently(caller, plan.rpId, plan.options.userName)) {
+            if (target == null || Passkeys.of(target)?.hidden == false || !recentSignIns.wasUsedRecently(caller, plan.rpId, plan.options.userName)) {
                 callback.onError(CreateCredentialNoCreateOptionException("No recent matching sign-in"))
                 return@launch
             }
@@ -164,5 +175,12 @@ class TesselPassCredentialEventsService : CredentialProviderEventsService() {
                 Toast.makeText(applicationContext, text, Toast.LENGTH_SHORT).show()
             }
         }
+    }
+
+    private companion object {
+        const val EVENTS_SERVICE_PROVIDER_KEY =
+            "androidx.credentials.providerevents.service.EVENTS_SERVICE_PROVIDER_KEY"
+        const val PLAY_SERVICES_EVENTS_PROVIDER =
+            "androidx.credentials.providerevents.playservices.CredentialEventsProviderPlayServices"
     }
 }

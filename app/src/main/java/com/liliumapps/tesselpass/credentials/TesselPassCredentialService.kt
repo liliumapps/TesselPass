@@ -51,8 +51,8 @@ import javax.inject.Inject
  * site's logins only when the browser is on the bundled privileged-browser list ([CallerOrigin]),
  * and only for https pages. Passkeys follow [PasskeyCaller] and [PasskeyAccess].
  *
- * The Signal API and conditional create (through `CredentialProviderEventsService`, item C2)
- * aren't supported yet.
+ * The Signal API and conditional passkey creation are handled by
+ * [TesselPassCredentialEventsService].
  */
 @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
 @AndroidEntryPoint

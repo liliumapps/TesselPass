@@ -70,6 +70,7 @@ androidx-autofill = { group = "androidx.autofill", name = "autofill", version.re
 # Credential Manager provider (passwords on Android 14+)
 androidx-credentials = { group = "androidx.credentials", name = "credentials", version.ref = "credentials" }
 androidx-credentials-providerevents = { group = "androidx.credentials.providerevents", name = "providerevents", version.ref = "providerevents" }
+androidx-credentials-providerevents-play-services = { group = "androidx.credentials.providerevents", name = "providerevents-play-services", version.ref = "providerevents" }
 
 # Compose
 compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }

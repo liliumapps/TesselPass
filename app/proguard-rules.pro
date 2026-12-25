@@ -34,3 +34,11 @@
 -keep class app.keemobile.kotpass.database.EncoderKt {
     private static app.keemobile.kotpass.database.KeePassDatabase encodeAsBinary(app.keemobile.kotpass.database.KeePassDatabase, java.io.OutputStream, app.keemobile.kotpass.xml.XmlContentParser, java.util.List, app.keemobile.kotpass.cryptography.format.KdfProvider);
 }
+
+# androidx.credentials.providerevents:providerevents-play-services:1.0.0-beta01 omits consumer
+# keep rules; these classes are instantiated reflectively by ProviderFactory and the manifest.
+-if class androidx.credentials.providerevents.service.CredentialProviderEventsService
+-keep class androidx.credentials.providerevents.playservices.CredentialEventsProviderPlayServices { *; }
+-if class androidx.credentials.providerevents.ProviderEventsManager
+-keep class androidx.credentials.providerevents.playservices.ProviderEventsApiProviderPlayServices { *; }
+-keep class androidx.credentials.providerevents.playservices.ImportExportFileProvider { *; }

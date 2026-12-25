@@ -167,6 +167,7 @@ dependencies {
     implementation(libs.androidx.autofill)
     implementation(libs.androidx.credentials)
     implementation(libs.androidx.credentials.providerevents)
+    implementation(libs.androidx.credentials.providerevents.play.services)
 
     // Hilt
     implementation(libs.hilt.android)
