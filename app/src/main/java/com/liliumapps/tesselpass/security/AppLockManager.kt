@@ -46,7 +46,7 @@ class AppLockManager @Inject constructor(
     }
 
     /** Returned by [beginAttempt] so [cancelAttempt] can undo only that attempt atomically. */
-    data class AttemptToken(val before: VaultKeyStore.LockState, val recordedAt: Long)
+    data class AttemptToken(val snapshot: VaultKeyStore.AttemptSnapshot?)
 
     val status: Flow<Status> =
         combine(keyStore.lockState, settingsRepository.settings) { lock, settings ->
@@ -75,15 +75,12 @@ class AppLockManager @Inject constructor(
      * the check is cancelled or the app is killed before it ends. [recordSuccess] clears it, and
      * [cancelAttempt] with the returned token undoes it when the password couldn't be checked.
      */
-    suspend fun beginAttempt(now: Long): AttemptToken {
-        val before = keyStore.readLockState()
-        keyStore.recordFailedAttempt(now)
-        return AttemptToken(before, now)
-    }
+    suspend fun beginAttempt(now: Long): AttemptToken =
+        AttemptToken(keyStore.beginFailedAttempt(now))
 
     /** The attempt never checked the password (a file or key error): don't count it. */
     suspend fun cancelAttempt(token: AttemptToken) {
-        keyStore.cancelFailedAttempt(token.before, token.recordedAt)
+        token.snapshot?.let { keyStore.cancelFailedAttempt(it) }
     }
 
     /**

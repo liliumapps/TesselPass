@@ -32,10 +32,10 @@ class AttachmentCache @Inject constructor(
     private val cleanupScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     /** Write [content] under its own name in a fresh directory and return a shareable URI. */
-    suspend fun share(name: String, content: ByteArray): Uri = withContext(Dispatchers.IO) {
+    suspend fun share(name: String, content: ByteArray, allowed: () -> Boolean = { true }): Uri = withContext(Dispatchers.IO) {
         val startedEpoch = clearEpoch.get()
         val file = synchronized(ioLock) {
-            if (clearEpoch.get() != startedEpoch) throw CancellationException("Attachment cache cleared")
+            if (!allowed() || clearEpoch.get() != startedEpoch) throw CancellationException("Attachment cache cleared")
             val dir = File(root, UUID.randomUUID().toString()).apply { mkdirs() }
             val target = File(dir, safeName(name))
             target.writeBytes(content)

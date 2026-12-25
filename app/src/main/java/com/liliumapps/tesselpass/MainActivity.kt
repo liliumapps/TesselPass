@@ -79,10 +79,11 @@ class MainActivity : FragmentActivity() {
                 ?: intent.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.uri
             else -> null
         }
-        // Only content:// URIs granted by another app; reject file:// and our own FileProvider authorities.
+        // Only content:// URIs granted by another app; reject file:// and our own FileProvider
+        // authorities (including multi-user `<userId>@<authority>` prefixes stripped by ContentResolver).
         if (uri?.scheme != ContentResolver.SCHEME_CONTENT) return null
-        val authority = uri.authority.orEmpty()
-        if (authority == packageName || authority.startsWith("$packageName.")) return null
+        val authority = uri.authority.orEmpty().substringAfterLast('@')
+        if (authority.isEmpty() || authority == packageName || authority.startsWith("$packageName.")) return null
         return uri
     }
 

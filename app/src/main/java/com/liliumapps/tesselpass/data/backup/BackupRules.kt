@@ -33,6 +33,7 @@ object BackupRules {
         var safe = cleaned
         while (safe.isNotEmpty() && safe.toByteArray(Charsets.UTF_8).size > MAX_PREFIX_BYTES) {
             safe = safe.dropLast(1)
+            if (safe.isNotEmpty() && Character.isHighSurrogate(safe.last())) safe = safe.dropLast(1)
         }
         safe = safe.trim().ifEmpty { "Tessel Pass" }
         return "$safe ${STAMP.format(at.atZone(zone))}.kdbx"

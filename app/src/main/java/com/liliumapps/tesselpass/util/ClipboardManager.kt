@@ -50,11 +50,10 @@ class SecureClipboard @Inject constructor(
             }
             clip.description.extras = extras
         }
-        clipboard.setPrimaryClip(clip)
-        val clipTime = clipboard.primaryClipDescription?.timestamp
         synchronized(lock) {
+            clipboard.setPrimaryClip(clip)
             hasSensitiveClip = sensitive
-            ourClipTime = clipTime
+            ourClipTime = clipboard.primaryClipDescription?.timestamp
             clearJob?.cancel()
             clearJob = null
             if (clearAfterSeconds > 0) {

@@ -162,6 +162,7 @@ class NfcYubiKey private constructor(private val isoDep: IsoDep) : YubiKeyConnec
 
     private fun <T> nfc(isCancelled: () -> Boolean = { false }, block: (OtpApduProtocol) -> T): T =
         synchronized(this) {
+            if (isCancelled()) throw YubiKeyException(YubiKeyException.Reason.CANCELLED, "Cancelled")
             if (closed) throw YubiKeyException(YubiKeyException.Reason.DISCONNECTED, "The YubiKey moved away")
             val protocol = OtpApduProtocol(isoDep::transceive)
             try {
@@ -185,6 +186,7 @@ class NfcYubiKey private constructor(private val isoDep: IsoDep) : YubiKeyConnec
                 throw YubiKeyException(YubiKeyException.Reason.DISCONNECTED, "NFC tag is stale", e)
             } finally {
                 protocol.lastStatus?.let { lastStatus = it }
+                if (closed) runCatching { isoDep.close() }
             }
         }
 

@@ -302,29 +302,47 @@ class VaultKeyStore @Inject constructor(
 
     suspend fun readLockState(): LockState = lockState.first()
 
-    /** Record another failed attempt; stamps [now] as the (re)start of the lockout window. */
-    suspend fun recordFailedAttempt(now: Long): LockState {
-        var result = LockState(0, 0L)
+    /** Atomic snapshot of a failed attempt recorded by [beginFailedAttempt] so it can be undone cleanly. */
+    data class AttemptSnapshot(
+        val vaultId: String,
+        val recordedAt: Long,
+        val previousLockoutAt: Long?,
+        val previousLockoutElapsed: Long?,
+        val previousLockoutBoot: Int?,
+    )
+
+    /**
+     * Atomically capture prior lockout metadata and record a failed attempt in a single DataStore
+     * edit, targeting a fixed vault ID so concurrent switches or reboots cannot corrupt rollback.
+     */
+    suspend fun beginFailedAttempt(now: Long): AttemptSnapshot? {
+        var snapshot: AttemptSnapshot? = null
         store.edit {
             val id = it.activeId() ?: return@edit
+            snapshot = AttemptSnapshot(
+                vaultId = id,
+                recordedAt = now,
+                previousLockoutAt = it[Keys.lockout(id)],
+                previousLockoutElapsed = it[Keys.lockoutElapsed(id)],
+                previousLockoutBoot = it[Keys.lockoutBoot(id)],
+            )
             val attempts = (it[Keys.failed(id)] ?: 0) + 1
             val elapsed = SystemClock.elapsedRealtime()
             it[Keys.failed(id)] = attempts
             it[Keys.lockout(id)] = now
             it[Keys.lockoutElapsed(id)] = elapsed
             it[Keys.lockoutBoot(id)] = bootCount()
-            result = LockState(attempts, now, elapsed)
         }
-        return result
+        return snapshot
     }
 
     /**
      * Undo one failed attempt that turned out not to have checked the password (e.g. a damaged
-     * file error), without clobbering any newer concurrent failure recorded by another screen.
+     * file error), preserving post-reboot lockout protection and newer concurrent failures.
      */
-    suspend fun cancelFailedAttempt(before: LockState, recordedAt: Long) {
+    suspend fun cancelFailedAttempt(snapshot: AttemptSnapshot) {
         store.edit {
-            val id = it.activeId() ?: return@edit
+            val id = snapshot.vaultId
             val current = it[Keys.failed(id)] ?: 0
             if (current <= 0) return@edit
             val next = (current - 1).coerceAtLeast(0)
@@ -337,15 +355,10 @@ class VaultKeyStore @Inject constructor(
             }
             it[Keys.failed(id)] = next
             // Only roll back timestamps when no newer concurrent failure overwrote them.
-            if (it[Keys.lockout(id)] == recordedAt) {
-                if (before.lockoutStartedAt > 0L) it[Keys.lockout(id)] = before.lockoutStartedAt else it.remove(Keys.lockout(id))
-                if (before.lockoutStartedElapsed > 0L) {
-                    it[Keys.lockoutElapsed(id)] = before.lockoutStartedElapsed
-                    it[Keys.lockoutBoot(id)] = bootCount()
-                } else {
-                    it.remove(Keys.lockoutElapsed(id))
-                    if (!before.rebooted) it.remove(Keys.lockoutBoot(id))
-                }
+            if (it[Keys.lockout(id)] == snapshot.recordedAt) {
+                if (snapshot.previousLockoutAt != null) it[Keys.lockout(id)] = snapshot.previousLockoutAt else it.remove(Keys.lockout(id))
+                if (snapshot.previousLockoutElapsed != null) it[Keys.lockoutElapsed(id)] = snapshot.previousLockoutElapsed else it.remove(Keys.lockoutElapsed(id))
+                if (snapshot.previousLockoutBoot != null) it[Keys.lockoutBoot(id)] = snapshot.previousLockoutBoot else it.remove(Keys.lockoutBoot(id))
             }
         }
     }

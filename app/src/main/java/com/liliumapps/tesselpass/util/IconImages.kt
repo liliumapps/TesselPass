@@ -34,7 +34,7 @@ object IconImages {
                 val shorter = min(w, h)
                 val longer = max(w, h)
                 val byShort = max(1, shorter / (SIZE * 2))
-                val byLong = max(1, (longer + MAX_DECODE_DIM - 1) / MAX_DECODE_DIM)
+                val byLong = ((longer.toLong() + MAX_DECODE_DIM - 1L) / MAX_DECODE_DIM).coerceAtLeast(1L).toInt()
                 val scale = max(byShort, byLong)
                 decoder.setTargetSize(max(1, w / scale), max(1, h / scale))
             }
