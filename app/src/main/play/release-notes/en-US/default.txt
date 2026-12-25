@@ -1,0 +1,5 @@
+• Passkey Signal API & conditional passkey creation (Android 14/15+)
+• KeePassDX-compatible app link format (AndroidApp & signature pinning)
+• Hardened autofill browser certificate checks, HTTPS-only matching, and iframe origin isolation
+• Stronger vault save atomicity, auto-lock on screen off, and cleared unlocked screen state on lock
+• Fixed KDBX merge/relink edge cases, YubiKey NFC/USB reliability, camera OCR stability, and Pro unlocker verification

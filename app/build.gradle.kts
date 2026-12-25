@@ -46,8 +46,8 @@ android {
         applicationId = "com.liliumapps.tesselpass"
         minSdk = 30
         targetSdk = 36
-        versionCode = 4
-        versionName = "2.0.2"
+        versionCode = 5
+        versionName = "2.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Early access: shows an "Early access" badge and note in the app. To end it, set this to
