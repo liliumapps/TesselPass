@@ -18,12 +18,12 @@ val localProps = Properties().apply {
     val f = rootProject.file("local.properties")
     if (f.isFile) f.inputStream().use(::load)
 }
-val proSigningCertSha256: String = (
-    providers.gradleProperty("proSigningCertSha256").orNull
-        ?: System.getenv("TESSEL_PRO_SIGNING_CERT_SHA256")
-        ?: localProps.getProperty("pro.signing.cert.sha256")
-        ?: OFFICIAL_PRO_SIGNING_CERT_SHA256
-).trim()
+val proSigningCertSha256: String = sequenceOf(
+    providers.gradleProperty("proSigningCertSha256").orNull,
+    System.getenv("TESSEL_PRO_SIGNING_CERT_SHA256"),
+    localProps.getProperty("pro.signing.cert.sha256"),
+    OFFICIAL_PRO_SIGNING_CERT_SHA256,
+).mapNotNull { it?.trim()?.takeIf(String::isNotEmpty) }.first()
 
 fun signingProp(envName: String, propName: String): String? =
     (System.getenv(envName) ?: localProps.getProperty(propName))?.trim()?.takeIf { it.isNotEmpty() }

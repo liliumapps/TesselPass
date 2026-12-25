@@ -24,17 +24,21 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Run unit tests and verify zero network permissions and translations
+      - name: Run unit tests, androidTest compile, and verify zero network permissions and translations
         run: >
           ./gradlew
           :app:testDebugUnitTest
           :app:testReleaseUnitTest
+          :app:compileDebugAndroidTestKotlin
           :app:verifyNoNetworkPermissionsDebug
           :app:verifyNoNetworkPermissionsRelease
           :app:verifyTranslationsRelease
           :pro:verifyNoNetworkPermissionsDebug
           :pro:verifyNoNetworkPermissionsRelease
           :pro:verifyTranslationsRelease
+
+      - name: Run Android Lint (release)
+        run: ./gradlew :app:lintRelease :pro:lintRelease
 
       # Minified (R8) release builds, unsigned here, so keep-rule breakage shows up before publishing.
       - name: Build release APKs

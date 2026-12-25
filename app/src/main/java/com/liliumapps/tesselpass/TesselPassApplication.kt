@@ -24,6 +24,9 @@ class TesselPassApplication : Application() {
         com.liliumapps.tesselpass.data.AppLanguages.applyToProcess(this)
         // Decrypted copies left behind if the process died before the vault locked.
         attachments.clear()
+        // Remove any legacy ML Kit datatransport SQLite DB from older installs now that its
+        // scheduler/transport components are stripped from the manifest.
+        runCatching { deleteDatabase("com.google.android.datatransport.events") }
         // Website matching reads the bundled Public Suffix List on first use.
         PublicSuffixes.init(this)
     }
