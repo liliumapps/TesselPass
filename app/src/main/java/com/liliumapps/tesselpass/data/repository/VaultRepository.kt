@@ -89,14 +89,26 @@ class VaultRepository @Inject constructor(
     }
 
     private suspend fun publish(database: KeePassDatabase) {
-        val projection = withContext(Dispatchers.Default) { VaultDocument.project(database) }
-        synchronized(cacheLock) {
-            check(crypto.isUnlocked && crypto.currentDocument() === database) { "Vault locked or switched while loading" }
-            _items.value = projection.items
-            _folders.value = projection.folders
-            _templates.value = projection.templates
-            _hasTrash.value = projection.hasTrash
-            _loaded.value = true
+        val startedGen = crypto.sessionGeneration
+        var target = database
+        while (true) {
+            val projection = withContext(Dispatchers.Default) { VaultDocument.project(target) }
+            val retryDoc = synchronized(cacheLock) {
+                check(crypto.isUnlocked && crypto.sessionGeneration == startedGen) { "Vault locked or switched while loading" }
+                val latest = crypto.currentDocument()
+                if (latest != null && latest !== target) {
+                    latest
+                } else {
+                    _items.value = projection.items
+                    _folders.value = projection.folders
+                    _templates.value = projection.templates
+                    _hasTrash.value = projection.hasTrash
+                    _loaded.value = true
+                    null
+                }
+            }
+            if (retryDoc == null) return
+            target = retryDoc
         }
     }
 

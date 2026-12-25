@@ -79,6 +79,10 @@ class VaultCrypto @Inject constructor(
     @Volatile
     private var document: KeePassDatabase? = null
     private val sessionLock = Any()
+    private val _sessionGeneration = java.util.concurrent.atomic.AtomicLong(0L)
+
+    /** Increments on every vault open/lock so [VaultRepository] distinguishes session changes from in-session updates. */
+    val sessionGeneration: Long get() = _sessionGeneration.get()
 
     /**
      * The open vault's YubiKey challenge result (SHA-256 of its response to the KDF seed), or null
@@ -766,6 +770,7 @@ class VaultCrypto @Inject constructor(
     /** Close the session. A save already queued still completes with its own snapshot. */
     fun lock() {
         synchronized(sessionLock) {
+            _sessionGeneration.incrementAndGet()
             document = null
             sessionChallenge?.fill(0)
             sessionChallenge = null
@@ -1479,6 +1484,7 @@ class VaultCrypto @Inject constructor(
         vaultId: String?,
     ) {
         synchronized(sessionLock) {
+            _sessionGeneration.incrementAndGet()
             document = database
             replaceSessionChallenge(challengeResult)
             sessionVaultId = vaultId
