@@ -42,7 +42,8 @@ class PasswordStrengthTest {
         val phrase = PasswordGenerator.generatePassphrase(
             PasswordGenerator.PassphraseOptions(wordCount = 5, separator = "-", capitalize = true, includeNumber = false),
         )
-        assertEquals(5, phrase.split("-").size)
+        // Split only between capitalised words so hyphenated EFF words (e.g. "T-shirt") stay intact.
+        assertEquals(phrase, 5, phrase.split(Regex("-(?=[A-Z])")).size)
     }
 
     @Test
@@ -54,6 +55,9 @@ class PasswordStrengthTest {
 
     @Test
     fun passphrasesAreScoredAsWordsNotLetters() {
+        // Hyphenated EFF words like "T-shirt" or "Yo-yo" must still score as words, not random chars.
+        assertTrue(PasswordStrength.evaluate("Dove-T-shirt").entropyBits < PasswordStrength.MIN_VAULT_BITS)
+        assertTrue(PasswordStrength.evaluate("Yo-yo-Drop-down").entropyBits < PasswordStrength.MIN_VAULT_BITS)
         // Two EFF words carry ~26 bits; separators and capitals mustn't inflate that.
         repeat(100) {
             val phrase = PasswordGenerator.generatePassphrase(

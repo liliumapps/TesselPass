@@ -66,9 +66,14 @@ object PasswordStrength {
     )
 
     private val zxcvbn by lazy {
+        // Include hyphen-stripped forms of hyphenated EFF words (e.g. "t-shirt" -> "tshirt")
+        // so stripping passphrase separators doesn't inflate their score.
+        val effWords = PasswordGenerator.wordlist
+            .flatMap { w -> if ('-' in w) listOf(w, w.replace("-", "")) else listOf(w) }
+            .distinct()
         ZxcvbnBuilder()
             .dictionaries(StandardDictionaries.loadAllDictionaries())
-            .dictionary(Dictionary("eff_large_wordlist", PasswordGenerator.wordlist))
+            .dictionary(Dictionary("eff_large_wordlist", effWords))
             .keyboards(StandardKeyboards.loadAllKeyboards())
             .build()
     }
@@ -84,7 +89,7 @@ object PasswordStrength {
         // passphrase by ~25 bits. An attacker tries the common separators and casings
         // cheaply, so also score the bare lowercase words and keep the lower estimate.
         val words = candidate.split(SEPARATORS).filter { it.isNotEmpty() }
-        if (words.size >= 2 && words.all { it.isWordLike() || it.all(Char::isDigit) } && words.count { it.isWordLike() } >= 2) {
+        if (words.size >= 2 && words.all { it.isWordLike() || it.all(Char::isLetter) || it.all(Char::isDigit) } && words.count { it.isWordLike() } >= 2) {
             val bare = synchronized(zxcvbn) { zxcvbn.measure(words.joinToString("").lowercase()) }
             bits = minOf(bits, bitsOf(bare) + SEPARATOR_AND_CASE_BITS)
         }
