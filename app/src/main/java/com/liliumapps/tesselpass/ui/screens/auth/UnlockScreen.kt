@@ -85,7 +85,6 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.liliumapps.tesselpass.BuildConfig
 import com.liliumapps.tesselpass.R
 import com.liliumapps.tesselpass.domain.Limits
 import com.liliumapps.tesselpass.domain.ProFeature
@@ -97,9 +96,7 @@ import com.liliumapps.tesselpass.ui.design.KeyFileChoice
 import com.liliumapps.tesselpass.ui.design.KeyPage
 import com.liliumapps.tesselpass.ui.design.KeyPageContent
 import com.liliumapps.tesselpass.ui.design.LeadingIcon
-import com.liliumapps.tesselpass.ui.design.BadgeTone
 import com.liliumapps.tesselpass.ui.design.LogoMotion
-import com.liliumapps.tesselpass.ui.design.QpBadge
 import com.liliumapps.tesselpass.ui.design.PrimaryButton
 import com.liliumapps.tesselpass.ui.design.ProBadge
 import com.liliumapps.tesselpass.ui.design.ProRequiredDialog
@@ -431,10 +428,6 @@ fun UnlockScreen(
                             color = MaterialTheme.ext.textHigh,
                             modifier = Modifier.weight(1f, fill = false),
                         )
-                        if (BuildConfig.EARLY_ACCESS) {
-                            Spacer(Modifier.width(8.dp))
-                            QpBadge(stringResource(R.string.early_access), BadgeTone.Accent)
-                        }
                     }
                     if (onAddVault != null) {
                         if (vaultLimitReached) {

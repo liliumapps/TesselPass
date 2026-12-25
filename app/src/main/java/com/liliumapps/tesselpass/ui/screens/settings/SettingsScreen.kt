@@ -81,7 +81,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.LocalActivity
 import androidx.annotation.StringRes
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -386,16 +385,7 @@ fun SettingsScreen(
                     )
                 }
             }
-            if (BuildConfig.EARLY_ACCESS) {
-                Text(
-                    stringResource(R.string.early_access_note),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.ext.textMed,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth().padding(top = 16.dp, start = 24.dp, end = 24.dp),
-                )
-            }
-            TextButton(onClick = onCredits, modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 4.dp)) {
+            TextButton(onClick = onCredits, modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 12.dp)) {
                 Text(stringResource(R.string.settings_version_credits, BuildConfig.VERSION_NAME), color = MaterialTheme.ext.textLow)
             }
         }
@@ -864,16 +854,7 @@ fun MinimalSettingsScreen(
                 item { ShareAppRow { shareApp(context, it) } }
             }
 
-            if (BuildConfig.EARLY_ACCESS) {
-                Text(
-                    stringResource(R.string.early_access_note),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.ext.textMed,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth().padding(top = 16.dp, start = 24.dp, end = 24.dp),
-                )
-            }
-            TextButton(onClick = onCredits, modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 4.dp)) {
+            TextButton(onClick = onCredits, modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 12.dp)) {
                 Text(stringResource(R.string.settings_version_credits, BuildConfig.VERSION_NAME), color = MaterialTheme.ext.textLow)
             }
         }

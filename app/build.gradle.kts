@@ -50,9 +50,6 @@ android {
         versionName = "2.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        // Early access: shows an "Early access" badge and note in the app. To end it, set this to
-        // false and drop "Beta" from app_name in src/main/res/values/strings.xml.
-        buildConfigField("Boolean", "EARLY_ACCESS", "true")
         buildConfigField("String", "PRO_SIGNING_CERT_SHA256", "\"${proSigningCertSha256.replace("\"", "\\\"")}\"")
         vectorDrawables {
             useSupportLibrary = true

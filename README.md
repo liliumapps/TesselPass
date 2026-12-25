@@ -4,7 +4,6 @@
 
 **Your passwords, 2FA codes, and private documents — completely offline on Android.**
 
-[![Status: Early access](https://img.shields.io/badge/Status-Early%20access-7C4DFF.svg)](#-tessel-pass)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 [![Android](https://img.shields.io/badge/Android-11%2B-3DDC84?logo=android&logoColor=white)](https://developer.android.com)
 [![Network Permission](https://img.shields.io/badge/Internet%20Permission-None-brightgreen.svg)](#-offline-by-design)
@@ -17,8 +16,6 @@
 <img src="app/src/main/play/listings/en-US/graphics/feature-graphic/feature-graphic.png" alt="Tessel Pass — Open-source, offline & KeePass-compatible" width="760" />
 
 </div>
-
-> **Early access (beta):** Tessel Pass is still young: it may contain bugs and may change between releases. Keep a backup of your vault (Settings → Import & export, or automatic backups in Pro), and please [report any bugs](https://github.com/liliumapps/TesselPass/issues) you find.
 
 ---
 
