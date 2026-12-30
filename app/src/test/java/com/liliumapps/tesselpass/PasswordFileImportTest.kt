@@ -1,0 +1,329 @@
+package com.liliumapps.tesselpass
+
+import com.liliumapps.tesselpass.credentials.Passkeys
+import com.liliumapps.tesselpass.domain.ItemType
+import com.liliumapps.tesselpass.security.Pbkdf2
+import com.liliumapps.tesselpass.transfer.importers.BitwardenImport
+import com.liliumapps.tesselpass.transfer.importers.CsvColumnMap
+import com.liliumapps.tesselpass.transfer.importers.CsvImport
+import com.liliumapps.tesselpass.transfer.importers.FileImportState
+import com.liliumapps.tesselpass.transfer.importers.ImportFormat
+import com.liliumapps.tesselpass.transfer.importers.ImportFormatException
+import com.liliumapps.tesselpass.transfer.importers.ImportWrongPasswordException
+import com.liliumapps.tesselpass.transfer.importers.PasswordFileImport
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
+import org.junit.Test
+import java.io.ByteArrayOutputStream
+import java.util.Base64
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
+import javax.crypto.Cipher
+import javax.crypto.Mac
+import javax.crypto.spec.IvParameterSpec
+import javax.crypto.spec.SecretKeySpec
+
+/** Unit tests for offline password manager file importers (test fixtures only). */
+class PasswordFileImportTest {
+
+    @Test
+    fun chromeCsvAutoDetectsAndParsesMultilineNotes() {
+        val csv = """
+            name,url,username,password,note
+            GitHub,https://github.com,alice,secret-1,"Line 1
+            Line ""quoted"" 2"
+            Example,https://example.com,bob,secret-2,
+        """.trimIndent()
+        val state = PasswordFileImport.read(csv.toByteArray(), "Chrome Passwords.csv", 1_000L)
+        assertTrue(state is FileImportState.Ready)
+        val parsed = (state as FileImportState.Ready).parsed
+        assertEquals(ImportFormat.CSV, parsed.format)
+        assertEquals(2, parsed.items.size)
+        assertEquals("GitHub", parsed.items[0].title)
+        assertEquals("alice", parsed.items[0].fields["username"])
+        assertEquals("secret-1", parsed.items[0].fields["password"])
+        assertEquals("https://github.com", parsed.items[0].fields["url"])
+        assertEquals("Line 1\nLine \"quoted\" 2", parsed.items[0].notes)
+    }
+
+    @Test
+    fun applePasswordsAndLastPassCsvPreserveTotpAndFolders() {
+        val csv = """
+            url,username,password,totp,extra,name,grouping,fav
+            https://bank.example,alice,pw123,JBSWY3DPEHPK3PXP,PIN 1234,My Bank,Finance,1
+        """.trimIndent()
+        val parsed = (PasswordFileImport.read(csv.toByteArray(), "lastpass.csv", 1_000L) as FileImportState.Ready).parsed
+        assertEquals("LastPass", parsed.sourceLabel)
+        val item = parsed.items.single()
+        assertEquals("My Bank", item.title)
+        assertEquals("JBSWY3DPEHPK3PXP", item.totpSecret)
+        assertTrue(item.favorite)
+        assertEquals("Finance", parsed.folders.single().name)
+        assertEquals(parsed.folders.single().id, item.folderId)
+    }
+
+    @Test
+    fun unknownCsvHeadersRequestColumnMapping() {
+        val csv = "col_a,col_b,col_c\nfoo,bar,baz\n"
+        val state = PasswordFileImport.read(csv.toByteArray(), "custom.csv", 1_000L)
+        assertTrue(state is FileImportState.NeedsCsvMapping)
+        val mappingState = state as FileImportState.NeedsCsvMapping
+        assertEquals(listOf("col_a", "col_b", "col_c"), mappingState.headers)
+        val mapped = CsvImport.parseWithMapping(
+            mappingState.rawCsv,
+            CsvColumnMap(title = 0, username = 1, password = 2),
+            "Custom",
+            1_000L,
+        )
+        assertEquals("foo", mapped.items.single().title)
+        assertEquals("bar", mapped.items.single().fields["username"])
+        assertEquals("baz", mapped.items.single().fields["password"])
+    }
+
+    @Test
+    fun bitwardenPlainJsonImportsLoginsCardsIdentitiesNotesAndPasskeys() {
+        val json = """
+            {
+              "encrypted": false,
+              "folders": [{"id": "f1", "name": "Work"}],
+              "items": [
+                {
+                  "type": 1, "name": "GitHub", "folderId": "f1", "favorite": true, "notes": "Dev",
+                  "fields": [{"name": "Org", "value": "Acme", "type": 0}, {"name": "PIN", "value": "9999", "type": 1}],
+                  "login": {
+                    "username": "alice", "password": "pw", "totp": "otpauth://totp/GitHub:alice?secret=JBSWY3DPEHPK3PXP",
+                    "uris": [{"uri": "https://github.com"}, {"uri": "https://gist.github.com"}],
+                    "fido2Credentials": [{"rpId": "github.com", "credentialId": "Y3JlZA", "userHandle": "dXNlcg", "userName": "alice", "keyValue": "MIIB"}]
+                  }
+                },
+                {
+                  "type": 3, "name": "Visa",
+                  "card": {"cardholderName": "Alice", "number": "4111111111111111", "brand": "Visa", "expMonth": "5", "expYear": "2029", "code": "123"}
+                },
+                {
+                  "type": 4, "name": "Me",
+                  "identity": {"firstName": "Alice", "lastName": "Smith", "email": "a@example.com", "phone": "555-0100", "passportNumber": "P123"}
+                },
+                {"type": 2, "name": "Door", "notes": "4321"}
+              ]
+            }
+        """.trimIndent()
+        val parsed = (PasswordFileImport.read(json.toByteArray(), "bw.json", 1_000L) as FileImportState.Ready).parsed
+        assertEquals(ImportFormat.BITWARDEN_JSON, parsed.format)
+        assertEquals(4, parsed.items.size)
+        assertEquals("Work", parsed.folders.single().name)
+
+        val login = parsed.items[0]
+        assertEquals("alice", login.fields["username"])
+        assertEquals("JBSWY3DPEHPK3PXP", login.totpSecret)
+        assertTrue(login.allUrls.contains("https://gist.github.com"))
+        assertTrue(login.customFields.any { it.label == "PIN" && it.secret && it.value == "9999" })
+        val pk = Passkeys.of(login)!!
+        assertEquals("github.com", pk.rpId)
+        assertEquals("alice", pk.username)
+
+        val card = parsed.items[1]
+        assertEquals(ItemType.CARD, card.type)
+        assertEquals("05/29", card.fields["expiry"])
+        assertEquals("123", card.fields["cvv"])
+
+        val identity = parsed.items[2]
+        assertEquals(ItemType.IDENTITY, identity.type)
+        assertEquals("Alice Smith", identity.fields["fullName"])
+        assertEquals("P123", identity.fields["passport"])
+
+        val note = parsed.items[3]
+        assertEquals(ItemType.NOTE, note.type)
+        assertEquals("4321", note.notes)
+    }
+
+    @Test
+    fun bitwardenPasswordProtectedEncryptedJsonDecryptsAndRejectsWrongPassword() {
+        val innerJson = """{"encrypted":false,"folders":[],"items":[{"type":1,"name":"Secret","login":{"username":"u","password":"p"}}]}"""
+        val password = "export-password-123"
+        val salt = "salty-salt-value"
+        val iterations = 1_000
+        val masterKey = Pbkdf2.hmacSha256(password.toByteArray(), salt.toByteArray(), iterations, 32)
+        val encKey = BitwardenImport.hkdfExpandSha256(masterKey, "enc".toByteArray())
+        val macKey = BitwardenImport.hkdfExpandSha256(masterKey, "mac".toByteArray())
+
+        fun encrypt(plain: ByteArray): String {
+            val iv = ByteArray(16) { (it + 1).toByte() }
+            val ct = Cipher.getInstance("AES/CBC/PKCS5Padding").run {
+                init(Cipher.ENCRYPT_MODE, SecretKeySpec(encKey, "AES"), IvParameterSpec(iv))
+                doFinal(plain)
+            }
+            val mac = Mac.getInstance("HmacSHA256").run {
+                init(SecretKeySpec(macKey, "HmacSHA256"))
+                update(iv)
+                update(ct)
+                doFinal()
+            }
+            val b64 = Base64.getEncoder()
+            return "2.${b64.encodeToString(iv)}|${b64.encodeToString(ct)}|${b64.encodeToString(mac)}"
+        }
+
+        val encJson = """
+            {
+              "encrypted": true,
+              "passwordProtected": true,
+              "salt": "$salt",
+              "kdfType": 0,
+              "kdfIterations": $iterations,
+              "encKeyValidation_MAC": "${encrypt("validation-uuid".toByteArray())}",
+              "data": "${encrypt(innerJson.toByteArray())}"
+            }
+        """.trimIndent()
+
+        val state = PasswordFileImport.read(encJson.toByteArray(), "bw-enc.json", 1_000L)
+        assertTrue(state is FileImportState.NeedsPassword)
+        val needs = state as FileImportState.NeedsPassword
+        try {
+            needs.decrypt("wrong-password".toCharArray())
+            fail("Expected ImportWrongPasswordException")
+        } catch (_: ImportWrongPasswordException) {
+            // expected
+        }
+        val parsed = needs.decrypt(password.toCharArray())
+        assertEquals("Secret", parsed.items.single().title)
+        assertEquals("p", parsed.items.single().fields["password"])
+    }
+
+    @Test
+    fun onePassword1puxImportsItemsAndAttachments() {
+        val exportData = """
+            {
+              "accounts": [{
+                "vaults": [{
+                  "attrs": {"name": "Shared"},
+                  "items": [{
+                    "categoryUuid": "001", "favIndex": 1, "createdAt": 1700000000, "updatedAt": 1700000100,
+                    "overview": {"title": "GitLab", "url": "https://gitlab.com", "tags": ["dev"]},
+                    "details": {
+                      "notesPlain": "Team account",
+                      "loginFields": [
+                        {"designation": "username", "value": "alice"},
+                        {"designation": "password", "value": "hunter2"}
+                      ],
+                      "sections": [{
+                        "fields": [
+                          {"id": "totp_1", "title": "one-time password", "value": {"totp": "otpauth://totp/GitLab:alice?secret=JBSWY3DPEHPK3PXP"}},
+                          {"id": "f1", "title": "Recovery", "value": {"file": {"documentId": "doc42", "fileName": "codes.txt"}}}
+                        ]
+                      }]
+                    }
+                  }]
+                }]
+              }]
+            }
+        """.trimIndent()
+        val zip = buildZip(
+            "export.data" to exportData.toByteArray(),
+            "files/doc42__codes.txt" to "1111-2222".toByteArray(),
+        )
+        val parsed = (PasswordFileImport.read(zip, "vault.1pux", 1_000L) as FileImportState.Ready).parsed
+        assertEquals(ImportFormat.ONE_PASSWORD_1PUX, parsed.format)
+        assertEquals("Shared", parsed.folders.single().name)
+        val item = parsed.items.single()
+        assertEquals("GitLab", item.title)
+        assertEquals("hunter2", item.fields["password"])
+        assertEquals("JBSWY3DPEHPK3PXP", item.totpSecret)
+        assertEquals(listOf("dev"), item.tags)
+        assertEquals(1, parsed.attachments.size)
+        assertEquals("codes.txt", parsed.attachments.single().name)
+        assertArrayEquals("1111-2222".toByteArray(), parsed.attachments.single().content)
+    }
+
+    @Test
+    fun protonPassZipImportsLoginsAndCards() {
+        val dataJson = """
+            {
+              "version": "1.0.0", "encrypted": false,
+              "vaults": {
+                "v1": {
+                  "name": "Work",
+                  "items": [
+                    {
+                      "state": 1, "createTime": 1700000000, "modifyTime": 1700000050,
+                      "data": {
+                        "type": "login",
+                        "metadata": {"name": "Proton", "note": "Main"},
+                        "content": {"itemEmail": "a@pm.me", "itemUsername": "alice", "password": "pw", "totpUri": "JBSWY3DPEHPK3PXP", "urls": ["https://proton.me"]}
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+        """.trimIndent()
+        val zip = buildZip("Proton Pass/data.json" to dataJson.toByteArray())
+        val parsed = (PasswordFileImport.read(zip, "ProtonPass.zip", 1_000L) as FileImportState.Ready).parsed
+        assertEquals(ImportFormat.PROTON_PASS, parsed.format)
+        val item = parsed.items.single()
+        assertEquals("Proton", item.title)
+        assertEquals("alice", item.fields["username"])
+        assertEquals("JBSWY3DPEHPK3PXP", item.totpSecret)
+        assertEquals("Work", parsed.folders.single().name)
+    }
+
+    @Test
+    fun keepassXmlImportsGroupsEntriesAndRejectsDtd() {
+        val xml = """
+            <?xml version="1.0" encoding="utf-8"?>
+            <KeePassFile>
+              <Meta><RecycleBinUUID>BIN1</RecycleBinUUID></Meta>
+              <Root>
+                <Group>
+                  <Name>Root</Name>
+                  <Group>
+                    <Name>Servers</Name>
+                    <Entry>
+                      <Tags>ops;prod</Tags>
+                      <String><Key>Title</Key><Value>Bastion</Value></String>
+                      <String><Key>UserName</Key><Value>root</Value></String>
+                      <String><Key>Password</Key><Value Protected="True">s3cr3t</Value></String>
+                      <String><Key>URL</Key><Value>https://bastion.example</Value></String>
+                      <String><Key>API Key</Key><Value Protected="True">tok_123</Value></String>
+                    </Entry>
+                  </Group>
+                  <Group>
+                    <UUID>BIN1</UUID>
+                    <Name>Recycle Bin</Name>
+                    <Entry><String><Key>Title</Key><Value>Deleted</Value></String></Entry>
+                  </Group>
+                </Group>
+              </Root>
+            </KeePassFile>
+        """.trimIndent()
+        val parsed = (PasswordFileImport.read(xml.toByteArray(), "export.xml", 1_000L) as FileImportState.Ready).parsed
+        assertEquals(ImportFormat.KEEPASS_XML, parsed.format)
+        assertEquals(1, parsed.items.size)
+        val item = parsed.items.single()
+        assertEquals("Bastion", item.title)
+        assertEquals("s3cr3t", item.fields["password"])
+        assertEquals(listOf("ops", "prod"), item.tags)
+        assertTrue(item.customFields.any { it.label == "API Key" && it.secret && it.value == "tok_123" })
+        assertEquals("Servers", parsed.folders.single().name)
+
+        try {
+            PasswordFileImport.read("<!DOCTYPE foo><KeePassFile/>".toByteArray(), "bad.xml", 1_000L)
+            fail("Expected ImportFormatException on DTD")
+        } catch (_: ImportFormatException) {
+            // expected
+        }
+    }
+
+    private fun buildZip(vararg entries: Pair<String, ByteArray>): ByteArray {
+        val out = ByteArrayOutputStream()
+        ZipOutputStream(out).use { zos ->
+            for ((name, bytes) in entries) {
+                zos.putNextEntry(ZipEntry(name))
+                zos.write(bytes)
+                zos.closeEntry()
+            }
+        }
+        return out.toByteArray()
+    }
+}
