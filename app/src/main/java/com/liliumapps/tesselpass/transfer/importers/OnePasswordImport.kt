@@ -17,6 +17,7 @@ import org.json.JSONObject
 object OnePasswordImport {
 
     private const val SOURCE = "1Password"
+    private const val ARCHIVED_TAG = "Archived"
 
     fun parse(zipEntries: Map<String, ByteArray>, nowMillis: Long): ParsedVaultImport {
         val rawData = zipEntries["export.data"] ?: throw ImportFormatException("Missing export.data in .1pux archive")
@@ -49,7 +50,7 @@ object OnePasswordImport {
                 for (i in 0 until vaultItems.length()) {
                     if (items.size >= PasswordFileImport.MAX_ITEMS) break
                     val raw = vaultItems.optJSONObject(i)
-                    if (raw == null || raw.optInt("state", 0) == 2) { skipped++; continue } // state 2 = archived/trashed
+                    if (raw == null || raw.optText("state") == "trashed") { skipped++; continue }
                     val parsed = parseItem(raw, folderId, filesByDocId, nowMillis)
                     if (parsed == null) {
                         skipped++
@@ -199,7 +200,8 @@ object OnePasswordImport {
             totpAlgorithm = totp?.algorithm ?: "SHA1",
             totpSteam = totp?.steam == true,
             totpCounter = totp?.counter,
-            tags = tags,
+            // Archived items come along, marked so they can be found (or deleted) together.
+            tags = if (raw.optText("state") == "archived") tags + ARCHIVED_TAG else tags,
             notes = notes,
             createdAt = created,
             updatedAt = updated,

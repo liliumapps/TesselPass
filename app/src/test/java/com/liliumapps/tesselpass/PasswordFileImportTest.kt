@@ -541,6 +541,13 @@ class PasswordFileImportTest {
             1_000L,
         ) as FileImportState.Ready).parsed
 
+    @Test
+    fun onePasswordArchivedItemsAreTagged() {
+        val archived = onePasswordItem("003", """"notesPlain": "old"""").replace(""""state": "active"""", """"state": "archived"""")
+        val items = parseOnePassword(onePasswordItem("003", """"notesPlain": "new""""), archived).items
+        assertEquals(listOf(emptyList(), listOf("Archived")), items.map { it.tags })
+    }
+
     private fun buildZip(vararg entries: Pair<String, ByteArray>): ByteArray {
         val out = ByteArrayOutputStream()
         ZipOutputStream(out).use { zos ->
