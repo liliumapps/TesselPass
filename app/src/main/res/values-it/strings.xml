@@ -1639,6 +1639,7 @@ L\'archivio rimane sempre crittografato con la tua chiave principale.</string>
     <string name="db_settings_benchmarking">Test in corso…</string>
     <string name="db_settings_benchmark_result">Lo sblocco richiede ~%1$d ms su questo telefono</string>
     <string name="db_settings_number_invalid">Inserisci un numero intero in ogni campo numerico. Per la cronologia, -1 significa nessun limite.</string>
+    <string name="db_settings_out_of_memory">Memoria libera insufficiente per queste impostazioni. Scegli meno memoria.</string>
     <string name="db_settings_compression">Compressione GZip</string>
     <string name="db_settings_compression_subtitle">Mantiene il file .kdbx più piccolo (consigliato)</string>
     <string name="db_settings_recycle_bin">Usa cestino</string>

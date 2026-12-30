@@ -1703,6 +1703,7 @@
     <string name="db_settings_benchmarking">Проверка…</string>
     <string name="db_settings_benchmark_result">Разблокировка займёт ~%1$d мс на этом телефоне</string>
     <string name="db_settings_number_invalid">Введите целое число в каждое числовое поле. Для истории -1 означает без ограничений.</string>
+    <string name="db_settings_out_of_memory">Недостаточно свободной памяти для этих настроек. Выберите меньше памяти.</string>
     <string name="db_settings_compression">Сжатие GZip</string>
     <string name="db_settings_compression_subtitle">Уменьшает размер файла .kdbx (рекомендуется)</string>
     <string name="db_settings_recycle_bin">Использовать корзину</string>

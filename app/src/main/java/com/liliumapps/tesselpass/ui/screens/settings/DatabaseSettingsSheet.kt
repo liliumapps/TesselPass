@@ -222,6 +222,8 @@ internal fun DatabaseSettingsSheet(
                                         benchMs = withContext(Dispatchers.Default) { DatabaseSettings.benchmarkMillis(snap) }
                                     } catch (e: Exception) {
                                         error = describe(e)
+                                    } catch (_: OutOfMemoryError) {
+                                        error = resources.getString(R.string.db_settings_out_of_memory)
                                     } finally {
                                         benching = false
                                     }

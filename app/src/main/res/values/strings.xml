@@ -2016,6 +2016,7 @@ Your vault stays encrypted with your master key at all times.</string>
     <string name="db_settings_benchmarking">Testing…</string>
     <string name="db_settings_benchmark_result">Unlock takes ~%1$d ms on this phone</string>
     <string name="db_settings_number_invalid">Enter a whole number in every number field. For history, -1 means no limit.</string>
+    <string name="db_settings_out_of_memory">Not enough free memory for these settings. Choose less memory.</string>
     <string name="db_settings_compression">GZip compression</string>
     <string name="db_settings_compression_subtitle">Keep the .kdbx file smaller (recommended)</string>
     <string name="db_settings_recycle_bin">Use recycle bin (Trash)</string>

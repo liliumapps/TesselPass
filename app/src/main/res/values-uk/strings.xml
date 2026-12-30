@@ -1703,6 +1703,7 @@
     <string name="db_settings_benchmarking">Перевірка…</string>
     <string name="db_settings_benchmark_result">Розблокування триває ~%1$d мс на цьому телефоні</string>
     <string name="db_settings_number_invalid">Введіть ціле число в кожне числове поле. Для історії -1 означає без обмежень.</string>
+    <string name="db_settings_out_of_memory">Недостатньо вільної пам\'яті для цих налаштувань. Виберіть менше пам\'яті.</string>
     <string name="db_settings_compression">Стиснення GZip</string>
     <string name="db_settings_compression_subtitle">Зменшує розмір файлу .kdbx (рекомендовано)</string>
     <string name="db_settings_recycle_bin">Використовувати кошик</string>

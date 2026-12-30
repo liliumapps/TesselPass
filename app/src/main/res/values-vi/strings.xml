@@ -1523,6 +1523,7 @@ Kho của bạn luôn được mã hóa bằng khóa chính mọi lúc.</string>
     <string name="db_settings_benchmarking">Đang kiểm tra…</string>
     <string name="db_settings_benchmark_result">Mở khóa mất khoảng ~%1$d ms trên điện thoại này</string>
     <string name="db_settings_number_invalid">Nhập số nguyên vào mỗi ô số. Với lịch sử, -1 nghĩa là không giới hạn.</string>
+    <string name="db_settings_out_of_memory">Không đủ bộ nhớ trống cho các cài đặt này. Hãy chọn ít bộ nhớ hơn.</string>
     <string name="db_settings_compression">Nén GZip</string>
     <string name="db_settings_compression_subtitle">Giữ tệp .kdbx nhỏ gọn hơn (khuyên dùng)</string>
     <string name="db_settings_recycle_bin">Dùng thùng rác</string>

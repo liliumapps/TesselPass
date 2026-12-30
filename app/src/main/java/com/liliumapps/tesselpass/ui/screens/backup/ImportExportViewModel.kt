@@ -175,6 +175,9 @@ class ImportExportViewModel @Inject constructor(
             } catch (_: ImportFormatException) {
                 pendingEncryptedFile = null
                 _state.value = ImportExportUiState(error = uiText(R.string.backup_file_unsupported))
+            } catch (_: VirtualMachineError) {
+                pendingEncryptedFile = null
+                _state.value = ImportExportUiState(error = uiText(R.string.backup_import_failed))
             } catch (e: Exception) {
                 pendingEncryptedFile = null
                 _state.value = ImportExportUiState(error = e.userMessage(uiText(R.string.backup_import_failed)))
@@ -193,6 +196,8 @@ class ImportExportViewModel @Inject constructor(
                     CsvImport.parseWithMapping(csv.rawCsv, mapping, csv.sourceLabel, System.currentTimeMillis())
                 }
                 showFilePreview(parsed, wasEncrypted = false)
+            } catch (_: VirtualMachineError) {
+                _state.value = ImportExportUiState(error = uiText(R.string.backup_import_failed))
             } catch (e: Exception) {
                 _state.value = ImportExportUiState(error = e.userMessage(uiText(R.string.backup_import_failed)))
             }

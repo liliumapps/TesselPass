@@ -1639,6 +1639,7 @@ Votre coffre reste chiffré à tout moment avec votre clé principale.</string>
     <string name="db_settings_benchmarking">Test…</string>
     <string name="db_settings_benchmark_result">Déverrouillage en ~%1$d ms sur ce téléphone</string>
     <string name="db_settings_number_invalid">Saisissez un nombre entier dans chaque champ numérique. Pour l\'historique, -1 signifie sans limite.</string>
+    <string name="db_settings_out_of_memory">Pas assez de mémoire libre pour ces réglages. Choisissez moins de mémoire.</string>
     <string name="db_settings_compression">Compression GZip</string>
     <string name="db_settings_compression_subtitle">Réduit la taille du fichier .kdbx (recommandé)</string>
     <string name="db_settings_recycle_bin">Utiliser la corbeille</string>
