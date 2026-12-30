@@ -6,6 +6,7 @@ import com.liliumapps.tesselpass.credentials.WebAuthn
 import com.liliumapps.tesselpass.domain.ItemType
 import com.liliumapps.tesselpass.domain.VaultItem
 import java.nio.ByteBuffer
+import java.util.Base64
 import java.util.UUID
 
 /** Turns other password managers' passkey encodings into the ones [com.liliumapps.tesselpass.credentials.Passkeys] stores. */
@@ -53,6 +54,10 @@ internal object ImportPasskeys {
             Passkeys.withPasskey(login, passkey, now)
         }
     }
+
+    /** A PKCS#8 private key as PEM. */
+    fun pem(der: ByteArray): String =
+        "-----BEGIN PRIVATE KEY-----\n" + Base64.getMimeEncoder(64, "\n".toByteArray()).encodeToString(der) + "\n-----END PRIVATE KEY-----"
 
     /** Base64 in either alphabet, padded or not, as unpadded base64url; null when it isn't base64. */
     fun base64Url(raw: String): String? = WebAuthn.b64decode(raw)?.let(WebAuthn::b64)

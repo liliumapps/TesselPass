@@ -10,7 +10,6 @@ import com.liliumapps.tesselpass.transfer.importers.PasswordFileImport.objects
 import com.liliumapps.tesselpass.transfer.importers.PasswordFileImport.optText
 import com.liliumapps.tesselpass.transfer.importers.PasswordFileImport.parseTotp
 import org.json.JSONObject
-import java.util.Base64
 
 /** Proton Pass JSON / ZIP (`data.json`) importer: logins, passkeys, TOTP, cards, identities, notes. */
 object ProtonPassImport {
@@ -28,6 +27,7 @@ object ProtonPassImport {
         val folders = folderCache()
         val items = mutableListOf<VaultItem>()
         var skipped = 0
+        var unreadablePasskeys = 0
 
         val vaultKeys = vaultsObj.keys()
         while (vaultKeys.hasNext()) {
@@ -40,7 +40,12 @@ object ProtonPassImport {
                 val raw = vaultItems.optJSONObject(i)
                 if (raw == null || raw.optInt("state", 1) == 2) { skipped++; continue } // state 2 = trashed
                 val parsed = parseItem(raw, folderId, nowMillis)
-                if (parsed == null) skipped++ else items += parsed
+                if (parsed == null) {
+                    skipped++
+                } else {
+                    items += parsed.items
+                    unreadablePasskeys += parsed.unreadablePasskeys
+                }
             }
         }
         return ParsedVaultImport(
@@ -49,10 +54,13 @@ object ProtonPassImport {
             items = items,
             folders = folders.values.toList(),
             skipped = skipped,
+            unreadablePasskeys = unreadablePasskeys,
         )
     }
 
-    private fun parseItem(raw: JSONObject, folderId: String?, nowMillis: Long): List<VaultItem>? {
+    private class Parsed(val items: List<VaultItem>, val unreadablePasskeys: Int)
+
+    private fun parseItem(raw: JSONObject, folderId: String?, nowMillis: Long): Parsed? {
         val data = raw.optJSONObject("data") ?: return null
         val metadata = data.optJSONObject("metadata") ?: JSONObject()
         val content = data.optJSONObject("content") ?: JSONObject()
@@ -66,6 +74,7 @@ object ProtonPassImport {
         val customFields = mutableListOf<CustomField>()
         var totpRaw: String? = null
         val passkeys = mutableListOf<Passkey>()
+        var unreadablePasskeys = 0
 
         val itemType = when (type) {
             "login" -> {
@@ -82,24 +91,19 @@ object ProtonPassImport {
                 urls.drop(1).forEachIndexed { idx, extra -> customFields += CustomField("KP2A_URL_${idx + 1}", extra) }
 
                 content.optJSONArray("passkeys").objects().forEach { pk ->
-                    val rpId = pk.optText("domain").trim()
-                    val credId = pk.optText("credentialId").trim()
-                    val keyB64 = pk.optText("key").trim()
-                    if (rpId.isNotEmpty() && credId.isNotEmpty() && keyB64.isNotEmpty()) {
-                        val der = runCatching { Base64.getDecoder().decode(keyB64) }.getOrNull()
-                            ?: runCatching { Base64.getUrlDecoder().decode(keyB64.trimEnd('=')) }.getOrNull()
-                        if (der != null && der.isNotEmpty()) {
-                            val pem = "-----BEGIN PRIVATE KEY-----\n" +
-                                Base64.getMimeEncoder(64, "\n".toByteArray()).encodeToString(der) +
-                                "\n-----END PRIVATE KEY-----"
-                            passkeys += Passkey(
-                                rpId = rpId.lowercase(),
-                                username = pk.optText("userName").ifBlank { user },
-                                credentialId = credId.trimEnd('='),
-                                userHandle = pk.optText("userHandle").trimEnd('='),
-                                privateKeyPem = pem,
-                            )
-                        }
+                    val rpId = pk.optText("rpId").ifBlank { pk.optText("domain") }.trim()
+                    val credentialId = ImportPasskeys.base64Url(pk.optText("credentialId"))
+                    val pem = ProtonPasskeyContent.privateKeyPem(pk.optText("content"))
+                    if (rpId.isEmpty() || credentialId == null || pem == null) {
+                        unreadablePasskeys++
+                    } else {
+                        passkeys += Passkey(
+                            rpId = rpId.lowercase(),
+                            username = pk.optText("userName").ifBlank { user },
+                            credentialId = credentialId,
+                            userHandle = ImportPasskeys.base64Url(pk.optText("userHandle").ifBlank { pk.optText("userId") }).orEmpty(),
+                            privateKeyPem = pem,
+                        )
                     }
                 }
                 ItemType.LOGIN
@@ -166,6 +170,6 @@ object ProtonPassImport {
             updatedAt = updated,
             passwordUpdatedAt = updated,
         )
-        return ImportPasskeys.attach(item, passkeys, updated)
+        return Parsed(ImportPasskeys.attach(item, passkeys, updated), unreadablePasskeys)
     }
 }

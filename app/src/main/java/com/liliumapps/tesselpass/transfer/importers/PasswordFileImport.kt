@@ -40,6 +40,8 @@ data class ParsedVaultImport(
     val folders: List<Folder>,
     val attachments: List<ImportedAttachment> = emptyList(),
     val skipped: Int = 0,
+    /** Passkeys left out because their key is damaged or of a kind Tessel Pass can't sign with. */
+    val unreadablePasskeys: Int = 0,
 )
 
 /** Column indexes chosen for a generic CSV file (-1 means unused). */

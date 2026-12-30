@@ -1,6 +1,7 @@
 package com.liliumapps.tesselpass
 
 import com.liliumapps.tesselpass.credentials.Passkeys
+import com.liliumapps.tesselpass.credentials.WebAuthn
 import com.liliumapps.tesselpass.domain.ItemType
 import com.liliumapps.tesselpass.security.Pbkdf2
 import com.liliumapps.tesselpass.transfer.importers.BitwardenImport
@@ -12,12 +13,17 @@ import com.liliumapps.tesselpass.transfer.importers.ImportFormatException
 import com.liliumapps.tesselpass.transfer.importers.ImportPasskeys
 import com.liliumapps.tesselpass.transfer.importers.ImportWrongPasswordException
 import com.liliumapps.tesselpass.transfer.importers.PasswordFileImport
+import com.liliumapps.tesselpass.transfer.importers.ProtonPasskeyContent
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
 import java.io.ByteArrayOutputStream
+import java.math.BigInteger
+import java.security.KeyFactory
+import java.security.interfaces.ECPrivateKey
+import java.security.spec.PKCS8EncodedKeySpec
 import java.util.Base64
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
@@ -411,6 +417,72 @@ class PasswordFileImportTest {
 
     private fun parse(text: String, fileName: String = "export.json") =
         (PasswordFileImport.read(text.toByteArray(), fileName, 1_000L) as FileImportState.Ready).parsed
+
+    @Test
+    fun protonPasskeysImportWithTheirPrivateKey() {
+        val scalar = ByteArray(32) { (it + 1).toByte() }
+        val item = parse(protonLogin(""""passkeys": [
+            {"rpId": "example.com", "domain": "login.example.com", "userName": "alice", "credentialId": "+/8B", "userHandle": "dXNlcg==",
+             "content": "${protonPasskey("EC2", 1, scalar)}"}]""")).items.single()
+        val passkey = Passkeys.of(item)!!
+        assertEquals("example.com", passkey.rpId)
+        assertEquals("-_8B", passkey.credentialId)
+        assertEquals("dXNlcg", passkey.userHandle)
+        val key = WebAuthn.PrivateKeys.fromPem(passkey.privateKeyPem) as ECPrivateKey
+        assertEquals(BigInteger(1, scalar), key.s)
+        assertEquals(256, key.params.order.bitLength())
+    }
+
+    @Test
+    fun protonEd25519PasskeysAreReadAndUnknownKindsAreCounted() {
+        val seed = ByteArray(32) { it.toByte() }
+        val pem = ProtonPasskeyContent.privateKeyPem(protonPasskey("OKP", 6, seed))!!
+        assertEquals("Ed25519", KeyFactory.getInstance("Ed25519").generatePrivate(PKCS8EncodedKeySpec(der(pem))).algorithm.replace("EdDSA", "Ed25519"))
+
+        val parsed = parse(protonLogin(""""passkeys": [
+            {"rpId": "example.com", "credentialId": "AQID", "content": "${protonPasskey("AKP", 1, seed)}"},
+            {"rpId": "example.com", "credentialId": "AQID", "content": "not msgpack"}]"""))
+        assertEquals(2, parsed.unreadablePasskeys)
+        assertEquals(null, Passkeys.of(parsed.items.single()))
+    }
+
+    private fun der(pem: String): ByteArray = Base64.getMimeDecoder().decode(pem.lines().filterNot { it.startsWith("-----") }.joinToString(""))
+
+    private fun protonLogin(content: String, vault: String = "") = """
+        {"version": "1.33.0", "userId": "u", "vaults": {"v1": {"name": "Personal", $vault "items": [
+          {"itemId": "i1", "state": 1, "createTime": 1700000000, "modifyTime": 1700000050, "data": {
+            "type": "login", "metadata": {"name": "Example", "note": ""}, "extraFields": [],
+            "content": {"itemEmail": "", "itemUsername": "alice", "password": "pw", "totpUri": "", $content}}}
+        ]}}}
+    """.trimIndent()
+
+    /** A Proton Pass passkey `content` as proton-pass-common writes it (rmp-serde, named fields). */
+    private fun protonPasskey(kty: String, curve: Int, secret: ByteArray): String {
+        fun tag(t: String, c: Any?) = mapOf("t" to t, "c" to c)
+        val key = mapOf(
+            "kty" to tag("assign", kty),
+            "kid" to emptyList<Any>(),
+            "alg" to tag("assign", "ES256"),
+            "kops" to emptyList<Any>(),
+            "biv" to emptyList<Any>(),
+            "par" to listOf(
+                listOf(tag("int", -1), tag("int", mapOf("inner" to List(16) { if (it == 0) curve else 0 }))),
+                listOf(tag("int", -2), tag("bytes", List(32) { 200 })),
+                listOf(tag("int", -4), tag("bytes", secret.map { it.toInt() and 0xff })),
+            ),
+        )
+        val passkey = msgPack(mapOf("key" to key, "cid" to listOf(1, 2, 3), "rid" to "example.com", "uhd" to null, "cnt" to null))
+        return Base64.getEncoder().encodeToString(msgPack(mapOf("c" to passkey.map { it.toInt() and 0xff }, "v" to 1)))
+    }
+
+    private fun msgPack(value: Any?): ByteArray = when (value) {
+        null -> byteArrayOf(0xc0.toByte())
+        is Int -> if (value in -32..127) byteArrayOf(value.toByte()) else byteArrayOf(0xcc.toByte(), value.toByte())
+        is String -> byteArrayOf((0xa0 or value.length).toByte()) + value.toByteArray()
+        is List<*> -> value.fold(byteArrayOf(0xdc.toByte(), (value.size shr 8).toByte(), value.size.toByte())) { acc, v -> acc + msgPack(v) }
+        is Map<*, *> -> value.entries.fold(byteArrayOf((0x80 or value.size).toByte())) { acc, (k, v) -> acc + msgPack(k) + msgPack(v) }
+        else -> error("Unsupported")
+    }
 
     private fun buildZip(vararg entries: Pair<String, ByteArray>): ByteArray {
         val out = ByteArrayOutputStream()
