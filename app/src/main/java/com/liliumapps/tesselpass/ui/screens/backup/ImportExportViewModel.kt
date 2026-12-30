@@ -199,7 +199,7 @@ class ImportExportViewModel @Inject constructor(
         }
     }
 
-    private suspend fun showFilePreview(parsed: ParsedVaultImport, wasEncrypted: Boolean, mode: DedupMode = DedupMode.SKIP) {
+    private suspend fun showFilePreview(parsed: ParsedVaultImport, wasEncrypted: Boolean, mode: DedupMode = DedupMode.MERGE) {
         pendingParsedImport = parsed
         pendingImportWasEncrypted = wasEncrypted
         val plan = withContext(Dispatchers.Default) {

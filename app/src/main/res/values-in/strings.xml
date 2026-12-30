@@ -1400,6 +1400,8 @@
     <string name="backup_import_dedup_skip">Lewati duplikat</string>
     <string name="backup_import_dedup_merge">Gabungkan detail yang kurang ke entri yang ada</string>
     <string name="backup_import_dedup_keep_both">Impor semua sebagai entri baru</string>
+    <string name="backup_import_merge_note">Yang tersimpan di sini tetap ada. Kata sandi atau nilai berbeda dari file ditambahkan ke entri sebagai kolom tambahan.</string>
+    <string name="backup_import_skip_differs">Entri cocok yang detail berbedanya tidak akan diimpor: %1$d</string>
     <string name="backup_import_attachments_missing">Lampiran yang tidak dapat diimpor (terlalu besar atau tidak ada di file): %1$d</string>
     <string name="backup_import_passkeys_unreadable">Kunci sandi yang tidak dapat diimpor: %1$d</string>
     <string name="backup_cleanup_title">Hapus file ekspor tidak terenkripsi Anda</string>

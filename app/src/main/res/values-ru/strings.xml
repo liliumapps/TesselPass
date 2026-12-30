@@ -1568,6 +1568,8 @@
     <string name="backup_import_dedup_skip">Пропустить дубликаты</string>
     <string name="backup_import_dedup_merge">Дополнить существующие записи недостающими данными</string>
     <string name="backup_import_dedup_keep_both">Импортировать всё как новые записи</string>
+    <string name="backup_import_merge_note">Сохранённое здесь остаётся. Другой пароль или значение из файла добавляется в запись как дополнительное поле.</string>
+    <string name="backup_import_skip_differs">Совпадающие записи, отличия которых не будут импортированы: %1$d</string>
     <string name="backup_import_attachments_missing">Вложения, которые нельзя импортировать (слишком большие или отсутствуют в файле): %1$d</string>
     <string name="backup_import_passkeys_unreadable">Ключи доступа, которые нельзя импортировать: %1$d</string>
     <string name="backup_cleanup_title">Удалите незашифрованный файл экспорта</string>

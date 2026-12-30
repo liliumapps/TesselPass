@@ -1456,6 +1456,8 @@
     <string name="backup_import_dedup_skip">Duplikate überspringen</string>
     <string name="backup_import_dedup_merge">Fehlende Details in vorhandene Einträge übernehmen</string>
     <string name="backup_import_dedup_keep_both">Alles als neue Einträge importieren</string>
+    <string name="backup_import_merge_note">Was hier gespeichert ist, bleibt. Ein abweichendes Passwort oder ein anderer Wert aus der Datei wird dem Eintrag als zusätzliches Feld hinzugefügt.</string>
+    <string name="backup_import_skip_differs">Übereinstimmende Einträge, deren abweichende Details nicht importiert werden: %1$d</string>
     <string name="backup_import_attachments_missing">Anhänge, die nicht importiert werden können (zu groß oder nicht in der Datei): %1$d</string>
     <string name="backup_import_passkeys_unreadable">Passkeys, die nicht importiert werden können: %1$d</string>
     <string name="backup_cleanup_title">Unverschlüsselte Exportdatei löschen</string>

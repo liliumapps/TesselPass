@@ -1456,6 +1456,8 @@
     <string name="backup_import_dedup_skip">Yinelenenleri atla</string>
     <string name="backup_import_dedup_merge">Eksik bilgileri mevcut öğelerle birleştir</string>
     <string name="backup_import_dedup_keep_both">Her şeyi yeni öğe olarak içe aktar</string>
+    <string name="backup_import_merge_note">Burada kayıtlı olanlar kalır. Dosyadaki farklı bir parola veya değer, öğeye ek alan olarak eklenir.</string>
+    <string name="backup_import_skip_differs">Farklı bilgileri içe aktarılmayacak eşleşen öğeler: %1$d</string>
     <string name="backup_import_attachments_missing">İçe aktarılamayan ekler (çok büyük veya dosyada yok): %1$d</string>
     <string name="backup_import_passkeys_unreadable">İçe aktarılamayan geçiş anahtarları: %1$d</string>
     <string name="backup_cleanup_title">Şifresiz dışa aktarım dosyasını silin</string>

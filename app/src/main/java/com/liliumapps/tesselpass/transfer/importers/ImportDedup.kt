@@ -1,6 +1,6 @@
 package com.liliumapps.tesselpass.transfer.importers
 
-import com.liliumapps.tesselpass.domain.Duplicates
+import com.liliumapps.tesselpass.credentials.Passkeys
 import com.liliumapps.tesselpass.domain.Folder
 import com.liliumapps.tesselpass.domain.ItemType
 import com.liliumapps.tesselpass.domain.SecurityAnalyzer
@@ -11,7 +11,7 @@ import java.util.UUID
 enum class DedupMode {
     /** Leave existing items untouched and skip matching imported items. */
     SKIP,
-    /** Fill missing fields, TOTP, tags, notes and passkeys into the existing item. */
+    /** Add what the existing item lacks, keeping values that differ as extra fields (see [ImportMerge]). */
     MERGE,
     /** Keep both existing and imported items as separate entries. */
     KEEP_BOTH,
@@ -30,14 +30,16 @@ data class DedupPlan(
     /** Attachments left out: missing from the export, or more than the vault can hold. */
     val lostAttachments: Int = 0,
     val unreadablePasskeys: Int = 0,
+    /** Of [skippedDuplicates], those holding something the vault's entry doesn't. */
+    val skippedDifferent: Int = 0,
 ) {
     /** True when something in the export won't be in the vault, so the file is still needed. */
-    val leavesSomethingOut: Boolean get() = skippedInvalid > 0 || lostAttachments > 0 || unreadablePasskeys > 0
+    val leavesSomethingOut: Boolean get() = skippedInvalid > 0 || lostAttachments > 0 || unreadablePasskeys > 0 || skippedDifferent > 0
 }
 
 /**
  * Matches imported items against existing vault items by UUID or content (registrable site/title +
- * username, or type + title for notes/Wi-Fi/cards) and reuses existing folders by path.
+ * username, or type + title for Wi-Fi/cards, plus the text for notes) and reuses existing folders by path.
  */
 object ImportDedup {
 
@@ -72,11 +74,14 @@ object ImportDedup {
 
         val toAdd = mutableListOf<VaultItem>()
         val toUpdateById = linkedMapOf<String, VaultItem>()
-        val attachmentIdRemap = mutableMapOf<String, String>()
+        val attachments = mutableListOf<ImportedAttachment>()
+        val attachmentsByItem = parsed.attachments.groupBy { it.itemId }
+        val passkeyIds = activeExisting.mapNotNullTo(mutableSetOf()) { Passkeys.of(it)?.credentialId }
         val usedIds = existingItems.mapTo(mutableSetOf()) { it.id }
 
         var duplicateCount = 0
         var skippedDuplicates = 0
+        var skippedDifferent = 0
         var mergedCount = 0
 
         for (raw in parsed.items) {
@@ -85,40 +90,37 @@ object ImportDedup {
             val existingMatch = existingById[incoming.id]
                 ?: matchKey(incoming)?.let { existingByKey[it] }
 
-            if (existingMatch != null) {
+            val incomingAttachments = attachmentsByItem[raw.id].orEmpty()
+            if (existingMatch != null && mode != DedupMode.KEEP_BOTH) {
                 duplicateCount++
-                when (mode) {
-                    DedupMode.SKIP -> {
-                        skippedDuplicates++
-                    }
-                    DedupMode.MERGE -> {
-                        val base = toUpdateById[existingMatch.id] ?: existingMatch
-                        val merged = Duplicates.merge(base, listOf(incoming)).copy(
-                            folderId = base.folderId ?: incoming.folderId,
-                            updatedAt = nowMillis,
-                        )
-                        toUpdateById[existingMatch.id] = merged
-                        attachmentIdRemap[raw.id] = existingMatch.id
-                        mergedCount++
-                    }
-                    DedupMode.KEEP_BOTH -> {
-                        val freshId = if (usedIds.add(incoming.id)) incoming.id else UUID.randomUUID().toString().also(usedIds::add)
-                        toAdd += incoming.copy(id = freshId)
-                        attachmentIdRemap[raw.id] = freshId
-                    }
+                val base = toUpdateById[existingMatch.id] ?: existingMatch
+                val merged = ImportMerge.merge(base, incoming)
+                val newAttachments = incomingAttachments.filter { att ->
+                    existingMatch.attachments.none { it.name == att.name && it.size == att.content.size.toLong() }
+                }
+                // An entry holds one passkey, so a different one gets an entry of its own.
+                val otherPasskey = Passkeys.of(incoming)?.takeIf { it.credentialId !in passkeyIds && it.credentialId != Passkeys.of(merged)?.credentialId }
+                if (merged === base && newAttachments.isEmpty() && otherPasskey == null) {
+                    skippedDuplicates++
+                } else if (mode == DedupMode.SKIP) {
+                    skippedDuplicates++
+                    skippedDifferent++
+                } else {
+                    mergedCount++
+                    toUpdateById[existingMatch.id] = merged.copy(folderId = base.folderId ?: incoming.folderId, updatedAt = nowMillis)
+                    attachments += newAttachments.map { it.copy(itemId = existingMatch.id) }
+                    otherPasskey?.let { toAdd += ImportPasskeys.itemFor(it, incoming, nowMillis) }
                 }
             } else {
+                if (existingMatch != null) duplicateCount++
                 val freshId = if (usedIds.add(incoming.id)) incoming.id else UUID.randomUUID().toString().also(usedIds::add)
                 toAdd += incoming.copy(id = freshId)
-                attachmentIdRemap[raw.id] = freshId
+                attachments += incomingAttachments.map { it.copy(itemId = freshId) }
             }
+            Passkeys.of(incoming)?.let { passkeyIds += it.credentialId }
         }
 
-        val keptAttachments = parsed.attachments.mapNotNull { att ->
-            val targetId = attachmentIdRemap[att.itemId] ?: return@mapNotNull null
-            att.copy(itemId = targetId)
-        }
-        val fittingAttachments = AttachmentBudget.fit(keptAttachments, existingItems.sumOf { item -> item.attachments.sumOf { it.size } })
+        val fittingAttachments = AttachmentBudget.fit(attachments, existingItems.sumOf { item -> item.attachments.sumOf { it.size } })
         val newFoldersById = newFolders.associateBy { it.id }
         val usedNewFolderIds = mutableSetOf<String>()
         for (item in toAdd + toUpdateById.values) {
@@ -135,9 +137,10 @@ object ImportDedup {
             attachments = fittingAttachments,
             duplicateCount = duplicateCount,
             skippedDuplicates = skippedDuplicates,
+            skippedDifferent = skippedDifferent,
             mergedCount = mergedCount,
             skippedInvalid = parsed.skipped,
-            lostAttachments = parsed.missingAttachments + keptAttachments.size - fittingAttachments.size,
+            lostAttachments = parsed.missingAttachments + attachments.size - fittingAttachments.size,
             unreadablePasskeys = parsed.unreadablePasskeys,
         )
     }
@@ -152,7 +155,8 @@ object ImportDedup {
                 val last4 = item.fields["number"]?.filter(Char::isDigit)?.takeLast(4).orEmpty()
                 "${item.type.name}|$title|$last4"
             }
-            ItemType.NOTE -> "${item.type.name}|$title"
+            // Notes often share a title, so only the same text is the same note.
+            ItemType.NOTE -> "${item.type.name}|$title|${item.notes.trim()}"
             else -> "${item.type.name}|$title"
         }
     }

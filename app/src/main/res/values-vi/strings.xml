@@ -1400,6 +1400,8 @@
     <string name="backup_import_dedup_skip">Bỏ qua mục trùng lặp</string>
     <string name="backup_import_dedup_merge">Gộp thông tin còn thiếu vào mục hiện có</string>
     <string name="backup_import_dedup_keep_both">Nhập tất cả thành mục mới</string>
+    <string name="backup_import_merge_note">Dữ liệu đã lưu ở đây được giữ lại. Mật khẩu hoặc giá trị khác trong tệp sẽ được thêm vào mục dưới dạng trường bổ sung.</string>
+    <string name="backup_import_skip_differs">Mục trùng khớp có thông tin khác sẽ không được nhập: %1$d</string>
     <string name="backup_import_attachments_missing">Tệp đính kèm không thể nhập (quá lớn hoặc không có trong tệp): %1$d</string>
     <string name="backup_import_passkeys_unreadable">Khóa truy cập không thể nhập: %1$d</string>
     <string name="backup_cleanup_title">Xóa tệp xuất không mã hóa</string>

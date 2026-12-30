@@ -1889,6 +1889,8 @@
     <string name="backup_import_dedup_skip">Skip duplicates</string>
     <string name="backup_import_dedup_merge">Merge missing details into existing entries</string>
     <string name="backup_import_dedup_keep_both">Import everything as new entries</string>
+    <string name="backup_import_merge_note">What\'s saved here stays. A different password or value from the file is added to the entry as an extra field.</string>
+    <string name="backup_import_skip_differs">Matching entries whose different details won\'t be imported: %1$d</string>
     <string name="backup_import_attachments_missing">Attachments that can\'t be imported (too large or missing from the file): %1$d</string>
     <string name="backup_import_passkeys_unreadable">Passkeys that can\'t be imported: %1$d</string>
     <string name="backup_cleanup_title">Delete your unencrypted export file</string>

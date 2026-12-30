@@ -1568,6 +1568,8 @@
     <string name="backup_import_dedup_skip">Pomiń duplikaty</string>
     <string name="backup_import_dedup_merge">Scal brakujące dane z istniejącymi wpisami</string>
     <string name="backup_import_dedup_keep_both">Importuj wszystko jako nowe wpisy</string>
+    <string name="backup_import_merge_note">To, co jest tu zapisane, pozostaje. Inne hasło lub wartość z pliku zostanie dodane do wpisu jako dodatkowe pole.</string>
+    <string name="backup_import_skip_differs">Pasujące wpisy, których odmienne dane nie zostaną zaimportowane: %1$d</string>
     <string name="backup_import_attachments_missing">Załączniki, których nie można zaimportować (za duże lub brak ich w pliku): %1$d</string>
     <string name="backup_import_passkeys_unreadable">Klucze dostępu, których nie można zaimportować: %1$d</string>
     <string name="backup_cleanup_title">Usuń nieszyfrowany plik eksportu</string>

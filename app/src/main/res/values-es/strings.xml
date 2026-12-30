@@ -1548,6 +1548,8 @@
     <string name="backup_import_dedup_skip">Omitir duplicados</string>
     <string name="backup_import_dedup_merge">Combinar detalles faltantes en entradas existentes</string>
     <string name="backup_import_dedup_keep_both">Importar todo como entradas nuevas</string>
+    <string name="backup_import_merge_note">Lo guardado aquí se mantiene. Una contraseña o un valor distinto del archivo se añade a la entrada como campo adicional.</string>
+    <string name="backup_import_skip_differs">Entradas coincidentes cuyos detalles distintos no se importarán: %1$d</string>
     <string name="backup_import_attachments_missing">Archivos adjuntos que no se pueden importar (demasiado grandes o ausentes del archivo): %1$d</string>
     <string name="backup_import_passkeys_unreadable">Llaves de acceso que no se pueden importar: %1$d</string>
     <string name="backup_cleanup_title">Elimina tu archivo exportado sin cifrar</string>

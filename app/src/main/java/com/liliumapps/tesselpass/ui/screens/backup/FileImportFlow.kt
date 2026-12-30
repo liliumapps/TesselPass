@@ -147,6 +147,11 @@ internal fun FileImportDialogs(
                     ).joinToString(" ")
                     Text(summary)
 
+                    if (plan.skippedDifferent > 0) {
+                        InfoNote(stringResource(R.string.backup_import_skip_differs, plan.skippedDifferent), tone = BadgeTone.Warn)
+                    }
+                    if (plan.mergedCount > 0) InfoNote(stringResource(R.string.backup_import_merge_note))
+
                     if (plan.duplicateCount > 0) {
                         Text(
                             stringResource(R.string.backup_import_dedup_title),

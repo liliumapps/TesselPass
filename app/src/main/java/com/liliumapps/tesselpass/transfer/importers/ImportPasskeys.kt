@@ -37,23 +37,27 @@ internal object ImportPasskeys {
      */
     fun attach(item: VaultItem, passkeys: List<Passkey>, now: Long): List<VaultItem> {
         val first = passkeys.firstOrNull() ?: return listOf(item)
-        return listOf(Passkeys.withPasskey(item, first, now)) + passkeys.drop(1).map { passkey ->
-            val login = VaultItem(
-                type = ItemType.LOGIN,
-                title = item.title,
-                folderId = item.folderId,
-                fields = buildMap {
-                    if (passkey.username.isNotEmpty()) put("username", passkey.username)
-                    put("url", item.url ?: "https://${passkey.rpId}")
-                },
-                tags = item.tags,
-                createdAt = item.createdAt,
-                updatedAt = item.updatedAt,
-                passwordUpdatedAt = item.passwordUpdatedAt,
-            )
-            Passkeys.withPasskey(login, passkey, now)
-        }
+        return listOf(Passkeys.withPasskey(item, first, now)) + passkeys.drop(1).map { itemFor(it, item, now) }
     }
+
+    /** An item just for [passkey], named and filed like [source], the login it came with. */
+    fun itemFor(passkey: Passkey, source: VaultItem, now: Long): VaultItem = Passkeys.withPasskey(
+        VaultItem(
+            type = ItemType.LOGIN,
+            title = source.title,
+            folderId = source.folderId,
+            fields = buildMap {
+                if (passkey.username.isNotEmpty()) put("username", passkey.username)
+                put("url", source.url ?: "https://${passkey.rpId}")
+            },
+            tags = source.tags,
+            createdAt = source.createdAt,
+            updatedAt = source.updatedAt,
+            passwordUpdatedAt = source.passwordUpdatedAt,
+        ),
+        passkey,
+        now,
+    )
 
     /** A PKCS#8 private key as PEM. */
     fun pem(der: ByteArray): String =

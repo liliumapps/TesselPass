@@ -1,6 +1,9 @@
 package com.liliumapps.tesselpass
 
+import com.liliumapps.tesselpass.credentials.Passkey
+import com.liliumapps.tesselpass.credentials.Passkeys
 import com.liliumapps.tesselpass.domain.Attachment
+import com.liliumapps.tesselpass.domain.CustomField
 import com.liliumapps.tesselpass.domain.Folder
 import com.liliumapps.tesselpass.domain.ItemType
 import com.liliumapps.tesselpass.domain.VaultItem
@@ -51,6 +54,8 @@ class ImportDedupTest {
         val plan = ImportDedup.plan(parsed(listOf(impDup, impFresh), listOf(impWork)), listOf(existingGithub), listOf(workFolder), DedupMode.SKIP, 500L)
         assertEquals(1, plan.duplicateCount)
         assertEquals(1, plan.skippedDuplicates)
+        assertEquals(1, plan.skippedDifferent)
+        assertEquals(true, plan.leavesSomethingOut)
         assertEquals(0, plan.mergedCount)
         assertEquals(1, plan.toAdd.size)
         assertEquals("GitLab", plan.toAdd.single().title)
@@ -80,6 +85,8 @@ class ImportDedupTest {
         assertEquals("JBSWY3DPEHPK3PXP", merged.totpSecret)
         assertEquals(listOf("dev"), merged.tags)
         assertEquals("Imported note", merged.notes)
+        // The file's password differs, so it stays available rather than being dropped.
+        assertEquals("other-pw", merged.customFields.single { it.label == "Password (imported)" && it.secret }.value)
         assertEquals(existingGithub.id, plan.attachments.single().itemId)
     }
 
@@ -119,5 +126,59 @@ class ImportDedupTest {
         assertEquals(listOf("small"), plan.attachments.map { it.name })
         assertEquals(3, plan.lostAttachments)
         assertEquals(true, plan.leavesSomethingOut)
+    }
+
+    @Test
+    fun importingTheSameThingAgainChangesNothing() {
+        val incoming = existingGithub.copy(
+            id = "imp",
+            fields = existingGithub.fields + ("password" to "other-pw"),
+            customFields = listOf(CustomField("PIN", "1", secret = true)),
+            totpSecret = "JBSWY3DPEHPK3PXP",
+        )
+        val first = ImportDedup.plan(parsed(listOf(incoming)), listOf(existingGithub), listOf(workFolder), DedupMode.MERGE, 500L).toUpdate.single()
+        for (mode in listOf(DedupMode.SKIP, DedupMode.MERGE)) {
+            val again = ImportDedup.plan(parsed(listOf(incoming)), listOf(first), listOf(workFolder), mode, 600L)
+            assertEquals(emptyList<VaultItem>(), again.toUpdate + again.toAdd)
+            assertEquals(1, again.skippedDuplicates)
+            assertEquals(0, again.skippedDifferent)
+        }
+    }
+
+    @Test
+    fun differentFieldsCodesAndPasskeysAreAllKept() {
+        fun passkey(id: String) = Passkey("github.com", "alice", id, "dXNlcg", "key-$id")
+        val existing = Passkeys.withPasskey(
+            existingGithub.copy(totpSecret = "KRSXG5CTMVRXEZLU", customFields = listOf(CustomField("PIN", "1", secret = true))), passkey("AQID"), 100L,
+        )
+        val incoming = Passkeys.withPasskey(
+            existingGithub.copy(
+                id = "imp",
+                fields = existingGithub.fields + ("url" to "https://www.github.com/login"),
+                totpSecret = "JBSWY3DPEHPK3PXP",
+                customFields = listOf(CustomField("PIN", "2", secret = true)),
+            ),
+            passkey("BAUG"),
+            100L,
+        )
+        val plan = ImportDedup.plan(parsed(listOf(incoming)), listOf(existing), listOf(workFolder), DedupMode.MERGE, 500L)
+        val merged = plan.toUpdate.single()
+        assertEquals("KRSXG5CTMVRXEZLU", merged.totpSecret)
+        assertEquals("AQID", Passkeys.of(merged)!!.credentialId)
+        assertEquals("2", merged.customFields.single { it.label == "PIN (imported)" && it.secret }.value)
+        assertEquals(true, merged.customFields.single { it.label == "TOTP (imported)" && it.secret }.value.contains("JBSWY3DPEHPK3PXP"))
+        assertEquals(listOf("https://github.com"), merged.allUrls)
+        assertEquals("BAUG", Passkeys.of(plan.toAdd.single())!!.credentialId)
+
+        val again = ImportDedup.plan(parsed(listOf(incoming)), listOf(merged, plan.toAdd.single()), listOf(workFolder), DedupMode.MERGE, 600L)
+        assertEquals(emptyList<VaultItem>(), again.toUpdate + again.toAdd)
+    }
+
+    @Test
+    fun notesWithTheSameTitleButOtherTextAreBothKept() {
+        val note = VaultItem(id = "n1", type = ItemType.NOTE, title = "Codes", notes = "one")
+        val plan = ImportDedup.plan(parsed(listOf(note.copy(id = "n2", notes = "two"), note.copy(id = "n3"))), listOf(note), emptyList(), DedupMode.SKIP, 500L)
+        assertEquals(listOf("two"), plan.toAdd.map { it.notes })
+        assertEquals(1, plan.skippedDuplicates)
     }
 }

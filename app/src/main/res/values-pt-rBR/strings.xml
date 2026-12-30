@@ -1548,6 +1548,8 @@
     <string name="backup_import_dedup_skip">Ignorar duplicados</string>
     <string name="backup_import_dedup_merge">Mesclar detalhes ausentes nos itens existentes</string>
     <string name="backup_import_dedup_keep_both">Importar tudo como novos itens</string>
+    <string name="backup_import_merge_note">O que está salvo aqui permanece. Uma senha ou um valor diferente do arquivo é adicionado ao item como campo extra.</string>
+    <string name="backup_import_skip_differs">Itens correspondentes cujos detalhes diferentes não serão importados: %1$d</string>
     <string name="backup_import_attachments_missing">Anexos que não podem ser importados (grandes demais ou ausentes do arquivo): %1$d</string>
     <string name="backup_import_passkeys_unreadable">Chaves de acesso que não podem ser importadas: %1$d</string>
     <string name="backup_cleanup_title">Exclua seu arquivo exportado sem criptografia</string>
