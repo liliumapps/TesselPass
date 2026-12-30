@@ -4,6 +4,7 @@ import com.liliumapps.tesselpass.domain.CustomField
 import com.liliumapps.tesselpass.domain.FieldKind
 import com.liliumapps.tesselpass.domain.ItemType
 import com.liliumapps.tesselpass.domain.VaultItem
+import com.liliumapps.tesselpass.security.Totp
 import com.liliumapps.tesselpass.transfer.importers.PasswordFileImport.folderCache
 import com.liliumapps.tesselpass.transfer.importers.PasswordFileImport.folderFor
 import com.liliumapps.tesselpass.transfer.importers.PasswordFileImport.optText
@@ -106,7 +107,7 @@ object OnePasswordImport {
 
         val fields = linkedMapOf<String, String>()
         val customFields = mutableListOf<CustomField>()
-        var totpRaw: String? = null
+        var totp: Totp.Config? = null
         val itemAttachments = mutableListOf<Pair<String, ByteArray>>()
 
         // Standard loginFields (username / password)
@@ -155,7 +156,9 @@ object OnePasswordImport {
                     val valueObj = field.optJSONObject("value") ?: continue
                     val totpValue = valueObj.optString("totp", "").takeIf { it.isNotEmpty() && !valueObj.isNull("totp") }
                     if (totpValue != null) {
-                        totpRaw = totpValue
+                        // An item generates one code; further secrets stay as hidden fields.
+                        val config = if (totp == null) parseTotp(totpValue) else null
+                        if (config != null) totp = config else customFields += CustomField(label, totpValue, secret = true)
                         continue
                     }
                     val fileObj = valueObj.optJSONObject("file")
@@ -193,7 +196,6 @@ object OnePasswordImport {
             urls.forEachIndexed { idx, extra -> customFields += CustomField("KP2A_URL_${idx + 1}", extra) }
         }
 
-        val totp = parseTotp(totpRaw)
         val item = VaultItem(
             type = itemType,
             title = title.ifBlank { fields["username"] ?: "Imported" },

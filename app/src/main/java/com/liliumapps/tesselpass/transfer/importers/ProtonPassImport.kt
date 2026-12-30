@@ -5,6 +5,7 @@ import com.liliumapps.tesselpass.domain.CustomField
 import com.liliumapps.tesselpass.domain.FieldKind
 import com.liliumapps.tesselpass.domain.ItemType
 import com.liliumapps.tesselpass.domain.VaultItem
+import com.liliumapps.tesselpass.security.Totp
 import com.liliumapps.tesselpass.transfer.importers.PasswordFileImport.folderCache
 import com.liliumapps.tesselpass.transfer.importers.PasswordFileImport.folderFor
 import com.liliumapps.tesselpass.transfer.importers.PasswordFileImport.objects
@@ -86,7 +87,7 @@ object ProtonPassImport {
 
         val fields = linkedMapOf<String, String>()
         val customFields = mutableListOf<CustomField>()
-        var totpRaw: String? = null
+        var totp: Totp.Config? = null
         val passkeys = mutableListOf<Passkey>()
         var unreadablePasskeys = 0
 
@@ -97,7 +98,9 @@ object ProtonPassImport {
                 val email = content.optText("itemEmail")
                 if (email.isNotEmpty() && email != user) customFields += CustomField("Email", email)
                 content.optText("password").takeIf { it.isNotEmpty() }?.let { fields["password"] = it }
-                totpRaw = content.optText("totpUri").takeIf { it.isNotEmpty() }
+                val totpUri = content.optText("totpUri")
+                totp = parseTotp(totpUri)
+                if (totp == null && totpUri.isNotBlank()) customFields += CustomField("TOTP", totpUri, secret = true)
                 // Newer exports list addresses in autofillUrls, which wins over the older urls.
                 val urls = content.optJSONArray("autofillUrls").objects().map { it.optText("url").trim() }.filter { it.isNotEmpty() }
                     .ifEmpty {
@@ -182,7 +185,11 @@ object ProtonPassImport {
             val fieldName = ef.optText("fieldName").trim().ifEmpty { "Field" }
             val efData = ef.optJSONObject("data") ?: continue
             when (ef.optText("type").lowercase()) {
-                "totp" -> if (totpRaw == null) totpRaw = efData.optText("totpUri").takeIf { it.isNotEmpty() }
+                "totp" -> efData.optText("totpUri").takeIf { it.isNotEmpty() }?.let { uri ->
+                    // An item generates one code; further secrets stay as hidden fields.
+                    val config = if (totp == null) parseTotp(uri) else null
+                    if (config != null) totp = config else customFields += CustomField(fieldName, uri, secret = true)
+                }
                 "hidden" -> efData.optText("content").takeIf { it.isNotEmpty() }?.let { customFields += CustomField(fieldName, it, secret = true) }
                 "timestamp" -> efData.optText("timestamp").takeIf { it.isNotEmpty() }?.let { raw ->
                     val day = ISO_DAY.find(raw)?.value
@@ -192,7 +199,6 @@ object ProtonPassImport {
             }
         }
 
-        val totp = parseTotp(totpRaw)
         val item = VaultItem(
             type = itemType,
             title = title.ifBlank { fields["username"] ?: "Imported" },

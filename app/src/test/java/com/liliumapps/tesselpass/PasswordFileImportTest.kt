@@ -560,6 +560,21 @@ class PasswordFileImportTest {
         assertEquals(mapOf("birth date" to "1990-05-01", "gender" to "female", "related" to "abc"), item.customFields.associate { it.label to it.value })
     }
 
+    @Test
+    fun unreadableAndFurtherOneTimeCodesAreKeptAsHiddenFields() {
+        val second = "otpauth://totp/B?secret=KRSXG5CTMVRXEZLU"
+        val onePassword = parseOnePassword(onePasswordItem("001", """"sections": [{"fields": [
+            {"id": "TOTP_0", "title": "broken", "value": {"totp": "not a secret!"}},
+            {"id": "TOTP_1", "title": "code", "value": {"totp": "JBSWY3DPEHPK3PXP"}},
+            {"id": "TOTP_2", "title": "second", "value": {"totp": "$second"}}]}]""")).items.single()
+        assertEquals("JBSWY3DPEHPK3PXP", onePassword.totpSecret)
+        assertEquals(mapOf("broken" to "not a secret!", "second" to second), onePassword.customFields.associate { it.label to it.value })
+        assertTrue(onePassword.customFields.all { it.secret })
+
+        val proton = parse(protonLogin(""""urls": []""").replace(""""totpUri": """"", """"totpUri": "not a secret!"""")).items.single()
+        assertEquals("not a secret!", proton.customFields.single { it.label == "TOTP" && it.secret }.value)
+    }
+
     private fun buildZip(vararg entries: Pair<String, ByteArray>): ByteArray {
         val out = ByteArrayOutputStream()
         ZipOutputStream(out).use { zos ->
