@@ -81,7 +81,7 @@ internal fun DatabaseSettingsSheet(
     /** Fields that aren't shown for the chosen key derivation keep their saved value. */
     val argon2 = kdfKind != DatabaseKdfKind.AES_KDF
     fun numbersValid(): Boolean =
-        histItemsText.toIntOrNull() != null && histSizeText.toIntOrNull() != null &&
+        histItemsText.toIntOrNull() != null && (histSizeText.toIntOrNull()?.let { it <= DatabaseSettings.MAX_HISTORY_MB } == true) &&
             (!initial.isVer4 || if (argon2) {
                 memoryText.toIntOrNull() != null && iterText.toLongOrNull() != null && parallelText.toIntOrNull() != null
             } else {

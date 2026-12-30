@@ -36,6 +36,9 @@ object DatabaseSettings {
 
     private const val MB = 1024 * 1024
 
+    /** The most whole MB a KDBX file can hold here (a 32-bit byte count). */
+    const val MAX_HISTORY_MB = Int.MAX_VALUE / MB
+
     fun read(database: KeePassDatabase): DatabaseSettingsSnapshot {
         val header = database.header
         val meta = database.content.meta
@@ -67,7 +70,7 @@ object DatabaseSettings {
             aesRounds = database.header.transformRounds.toLong().coerceAtLeast(1L)
         }
 
-        val maxSizeMb = if (meta.historyMaxSize < 0) -1 else (meta.historyMaxSize / MB).coerceAtLeast(1)
+        val maxSizeMb = if (meta.historyMaxSize < 0) -1 else meta.historyMaxSize / MB
         return DatabaseSettingsSnapshot(
             formatVersion = version,
             isVer4 = isVer4,
@@ -147,8 +150,13 @@ object DatabaseSettings {
     ): KeePassDatabase {
         val cipherUuid = if (snapshot.cipher == DatabaseCipher.CHACHA20) BaseCiphers.ChaCha20.uuid else BaseCiphers.Aes.uuid
         val compression = if (snapshot.compressed) DatabaseHeader.Compression.GZip else DatabaseHeader.Compression.None
-        val historyMaxItems = snapshot.historyMaxItems.coerceIn(-1, 500)
-        val historyMaxSize = if (snapshot.historyMaxSizeMb < 0) -1 else snapshot.historyMaxSizeMb.coerceIn(1, 64) * MB
+        val historyMaxItems = snapshot.historyMaxItems.coerceAtLeast(-1)
+        // Shown in whole MB: an untouched limit (below 1 MB, or not a whole number) stays as it is.
+        val historyMaxSize = when {
+            snapshot.historyMaxSizeMb == read(database).historyMaxSizeMb -> database.content.meta.historyMaxSize
+            snapshot.historyMaxSizeMb < 0 -> -1
+            else -> snapshot.historyMaxSizeMb.coerceAtMost(MAX_HISTORY_MB) * MB
+        }
         val defaultUser = snapshot.defaultUsername.trim()
         val description = snapshot.description.trim()
 

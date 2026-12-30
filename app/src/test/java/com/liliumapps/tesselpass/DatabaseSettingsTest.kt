@@ -4,6 +4,7 @@ import app.keemobile.kotpass.cryptography.format.BaseCiphers
 import app.keemobile.kotpass.database.KeePassDatabase
 import app.keemobile.kotpass.database.header.DatabaseHeader
 import app.keemobile.kotpass.database.header.KdfParameters
+import app.keemobile.kotpass.database.modifiers.modifyContent
 import com.liliumapps.tesselpass.KdbxTestSupport.newDatabase
 import com.liliumapps.tesselpass.KdbxTestSupport.reopen
 import com.liliumapps.tesselpass.data.kdbx.DatabaseCipher
@@ -94,5 +95,16 @@ class DatabaseSettingsTest {
         }
         val aes = DatabaseSettings.buildKdf(initial.copy(kdfKind = DatabaseKdfKind.AES_KDF, aesRounds = 6_000)) as KdfParameters.Aes
         assertEquals(6_000UL, aes.rounds)
+    }
+
+    @Test
+    fun smallAndLargeHistoryLimitsSurviveOtherChanges() {
+        val now = Instant.ofEpochSecond(1_700_000_000)
+        for ((items, bytes) in listOf(1_000 to 0, 10 to 300 * 1024, -1 to -1, 10 to 100 * 1024 * 1024)) {
+            val db = newDatabase().modifyContent { copy(meta = meta.copy(historyMaxItems = items, historyMaxSize = bytes)) }
+            val updated = DatabaseSettings.apply(db, DatabaseSettings.read(db).copy(description = "x"), allowKdfChange = false, now = now)
+            assertEquals(items, updated.content.meta.historyMaxItems)
+            assertEquals(bytes, updated.content.meta.historyMaxSize)
+        }
     }
 }
