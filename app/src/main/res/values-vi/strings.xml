@@ -1413,4 +1413,14 @@
     <plurals name="backup_import_attachments_count">
         <item quantity="other">Bao gồm %1$d tệp đính kèm.</item>
     </plurals>
+
+    <string name="otp_import_screenshot">Từ ảnh chụp mã QR</string>
+    <string name="otp_import_screenshot_subtitle">Mã QR chuyển của Google Authenticator hoặc bất kỳ ảnh QR otpauth:// nào</string>
+    <string name="otp_import_screenshot_unsupported">Mã QR này không phải mã xác thực một lần hoặc liên kết chuyển.</string>
+    <string name="otp_import_other">Tệp trình xác thực khác</string>
+    <string name="otp_import_other_subtitle">Ente Auth, andOTP, Raivo, Bitwarden Auth, Proton Auth, Stratum hoặc danh sách otpauth://</string>
+    <string name="otp_import_attach_toggle">Gắn mã khớp vào thông tin đăng nhập hiện có</string>
+    <plurals name="otp_import_will_attach">
+        <item quantity="other">%1$d sẽ được gắn vào thông tin đăng nhập hiện có.</item>
+    </plurals>
 </resources>

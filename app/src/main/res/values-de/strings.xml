@@ -1471,4 +1471,15 @@
         <item quantity="one">Enthält %1$d Anhang.</item>
         <item quantity="other">Enthält %1$d Anhänge.</item>
     </plurals>
+
+    <string name="otp_import_screenshot">Aus einem QR-Screenshot</string>
+    <string name="otp_import_screenshot_subtitle">Google-Authenticator-Übertragungs-QR oder beliebiges otpauth://-QR-Bild</string>
+    <string name="otp_import_screenshot_unsupported">Dieser QR-Code ist kein Einmalcode oder Übertragungslink.</string>
+    <string name="otp_import_other">Andere Authenticator-Datei</string>
+    <string name="otp_import_other_subtitle">Ente Auth, andOTP, Raivo, Bitwarden Auth, Proton Auth, Stratum oder otpauth://-Liste</string>
+    <string name="otp_import_attach_toggle">Passende Codes an vorhandene Logins anhängen</string>
+    <plurals name="otp_import_will_attach">
+        <item quantity="one">%1$d wird an ein vorhandenes Login angehängt.</item>
+        <item quantity="other">%1$d werden an vorhandene Logins angehängt.</item>
+    </plurals>
 </resources>

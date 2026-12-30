@@ -1413,4 +1413,14 @@
     <plurals name="backup_import_attachments_count">
         <item quantity="other">Termasuk %1$d lampiran.</item>
     </plurals>
+
+    <string name="otp_import_screenshot">Dari tangkapan layar QR</string>
+    <string name="otp_import_screenshot_subtitle">QR transfer Google Authenticator atau gambar QR otpauth:// apa pun</string>
+    <string name="otp_import_screenshot_unsupported">Kode QR tersebut bukan kode sekali pakai atau tautan transfer.</string>
+    <string name="otp_import_other">File autentikator lain</string>
+    <string name="otp_import_other_subtitle">Ente Auth, andOTP, Raivo, Bitwarden Auth, Proton Auth, Stratum atau daftar otpauth://</string>
+    <string name="otp_import_attach_toggle">Lampirkan kode yang cocok ke login yang ada</string>
+    <plurals name="otp_import_will_attach">
+        <item quantity="other">%1$d akan dilampirkan ke login yang ada.</item>
+    </plurals>
 </resources>

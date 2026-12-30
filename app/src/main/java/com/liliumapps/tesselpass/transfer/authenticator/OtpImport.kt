@@ -1,5 +1,6 @@
 package com.liliumapps.tesselpass.transfer.authenticator
 
+import com.liliumapps.tesselpass.autofill.AutofillMatcher
 import com.liliumapps.tesselpass.domain.ItemType
 import com.liliumapps.tesselpass.domain.VaultItem
 import com.liliumapps.tesselpass.security.Base32
@@ -58,30 +59,47 @@ data class OtpImportPlan(
     /** Other kinds (mOTP, Yandex…), or algorithms and lengths Tessel Pass can't generate. */
     val unsupported: Int,
     val unreadable: Int,
+    /** Existing Login items updated in place by attaching a matched TOTP code. */
+    val attachedItems: List<VaultItem> = emptyList(),
 ) {
     val skipped: Int get() = duplicates + counterBased + unsupported + unreadable
+    val totalImported: Int get() = items.size + attachedItems.size
 }
 
-/** Turns exported tokens into Login items, leaving out ones the vault already has. */
+/** Turns exported tokens into Login items (or attaches them to matching existing logins). */
 object OtpImport {
 
     private val algorithms = setOf("SHA1", "SHA256", "SHA512")
 
     /**
      * The import of [file] into a vault holding [existing]: a token is skipped when its secret
-     * is already on an item that isn't in the trash. [fallbackTitle] names tokens with neither
-     * issuer nor account.
+     * is already on an item that isn't in the trash. When [attachToExisting] is true, tokens that
+     * unambiguously match an existing Login without a one-time code are attached to it instead of
+     * creating a duplicate entry. [fallbackTitle] names tokens with neither issuer nor account.
      */
-    fun plan(file: OtpImportFile, existing: List<VaultItem>, fallbackTitle: String, now: Long): OtpImportPlan {
+    fun plan(
+        file: OtpImportFile,
+        existing: List<VaultItem>,
+        fallbackTitle: String,
+        now: Long,
+        attachToExisting: Boolean = false,
+    ): OtpImportPlan {
         val seen = existing.asSequence()
             .filter { !it.deleted }
             .mapNotNull { it.totpSecret?.let(::secretKey) }
             .toMutableSet()
+        val eligibleLogins = if (attachToExisting) {
+            existing.filter { !it.deleted && it.type == ItemType.LOGIN && !it.hasTotp }
+        } else {
+            emptyList()
+        }
+        val claimedIds = mutableSetOf<String>()
         var duplicates = 0
         var counterBased = 0
         var unsupported = 0
         var unreadable = file.unreadable
         val items = mutableListOf<VaultItem>()
+        val attached = mutableListOf<VaultItem>()
         for (token in file.tokens) {
             when {
                 token.kind == ImportedToken.Kind.HOTP -> counterBased++
@@ -91,12 +109,94 @@ object OtpImport {
                     when {
                         key == null -> unreadable++
                         !seen.add(key) -> duplicates++
-                        else -> items += toItem(token, fallbackTitle, now)
+                        else -> {
+                            val match = if (attachToExisting) {
+                                findMatchingLogin(token, eligibleLogins, claimedIds)
+                            } else {
+                                null
+                            }
+                            if (match != null) {
+                                claimedIds += match.id
+                                attached += attachToken(match, token, key, now)
+                            } else {
+                                items += toItem(token, fallbackTitle, now)
+                            }
+                        }
                     }
                 }
             }
         }
-        return OtpImportPlan(items, file.tokens.size + file.unreadable, duplicates, counterBased, unsupported, unreadable)
+        return OtpImportPlan(
+            items = items,
+            found = file.tokens.size + file.unreadable,
+            duplicates = duplicates,
+            counterBased = counterBased,
+            unsupported = unsupported,
+            unreadable = unreadable,
+            attachedItems = attached,
+        )
+    }
+
+    private fun findMatchingLogin(
+        token: ImportedToken,
+        candidates: List<VaultItem>,
+        claimedIds: Set<String>,
+    ): VaultItem? {
+        val available = candidates.filter { it.id !in claimedIds }
+        if (available.isEmpty()) return null
+        val issuer = normalizeBrand(token.issuer)
+        val account = token.account.trim().lowercase()
+
+        fun siteMatches(item: VaultItem): Boolean {
+            if (issuer.isEmpty()) return false
+            val titleNorm = normalizeBrand(item.title)
+            if (titleNorm == issuer || (issuer.length >= 3 && (titleNorm.contains(issuer) || issuer.contains(titleNorm) && titleNorm.length >= 3))) {
+                return true
+            }
+            return item.allUrls.any { url ->
+                val host = AutofillMatcher.normalizeHost(url)?.removePrefix("www.") ?: return@any false
+                val hostLabel = host.substringBefore('.')
+                host == issuer || normalizeBrand(hostLabel) == issuer || (issuer.length >= 4 && host.contains(issuer))
+            }
+        }
+
+        fun userMatches(item: VaultItem): Boolean {
+            if (account.isEmpty()) return false
+            val user = item.fields["username"].orEmpty().trim().lowercase()
+            return user.isNotEmpty() && user == account
+        }
+
+        // Priority 1: Both site/issuer AND username match.
+        val both = available.filter { siteMatches(it) && userMatches(it) }
+        if (both.size == 1) return both.single()
+        if (both.size > 1) return both.maxByOrNull { it.updatedAt }
+
+        // Priority 2: Site/issuer matches uniquely, and username doesn't conflict.
+        if (issuer.isNotEmpty()) {
+            val bySite = available.filter { siteMatches(it) }
+            if (bySite.size == 1) {
+                val itemUser = bySite.single().fields["username"].orEmpty().trim().lowercase()
+                if (account.isEmpty() || itemUser.isEmpty() || itemUser == account) {
+                    return bySite.single()
+                }
+            }
+        }
+        return null
+    }
+
+    private fun normalizeBrand(raw: String): String =
+        raw.trim().lowercase().replace(Regex("[^a-z0-9]"), "")
+
+    private fun attachToken(existing: VaultItem, token: ImportedToken, key: String, now: Long): VaultItem {
+        val steam = token.kind == ImportedToken.Kind.STEAM
+        return existing.copy(
+            totpSecret = key,
+            totpDigits = if (steam) Totp.STEAM_DIGITS else token.digits,
+            totpPeriod = token.period,
+            totpAlgorithm = if (steam) "SHA1" else token.algorithm,
+            totpSteam = steam,
+            updatedAt = now,
+        )
     }
 
     /** The same secret however it's written (case, spaces, padding); null if it isn't Base32. */

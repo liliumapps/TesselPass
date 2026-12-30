@@ -1471,4 +1471,15 @@
         <item quantity="one">%1$d ek içerir.</item>
         <item quantity="other">%1$d ek içerir.</item>
     </plurals>
+
+    <string name="otp_import_screenshot">Bir QR ekran görüntüsünden</string>
+    <string name="otp_import_screenshot_subtitle">Google Authenticator aktarım QR\'ı veya herhangi bir otpauth:// QR görüntüsü</string>
+    <string name="otp_import_screenshot_unsupported">Bu QR kodu tek kullanımlık kod veya aktarım bağlantısı değil.</string>
+    <string name="otp_import_other">Diğer doğrulayıcı dosyası</string>
+    <string name="otp_import_other_subtitle">Ente Auth, andOTP, Raivo, Bitwarden Auth, Proton Auth, Stratum veya otpauth:// listesi</string>
+    <string name="otp_import_attach_toggle">Eşleşen kodları mevcut girişlere ekle</string>
+    <plurals name="otp_import_will_attach">
+        <item quantity="one">%1$d kod mevcut bir girişe eklenecek.</item>
+        <item quantity="other">%1$d kod mevcut girişlere eklenecek.</item>
+    </plurals>
 </resources>

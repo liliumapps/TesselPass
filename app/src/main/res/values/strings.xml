@@ -1904,4 +1904,15 @@
         <item quantity="one">Includes %1$d attachment.</item>
         <item quantity="other">Includes %1$d attachments.</item>
     </plurals>
+
+    <string name="otp_import_screenshot">From a QR screenshot</string>
+    <string name="otp_import_screenshot_subtitle">Google Authenticator transfer QR or any otpauth:// QR image</string>
+    <string name="otp_import_screenshot_unsupported">That QR code isn\'t a one-time code or transfer link.</string>
+    <string name="otp_import_other">Other authenticator file</string>
+    <string name="otp_import_other_subtitle">Ente Auth, andOTP, Raivo, Bitwarden Auth, Proton Auth, Stratum or otpauth:// list</string>
+    <string name="otp_import_attach_toggle">Attach matched codes to existing logins</string>
+    <plurals name="otp_import_will_attach">
+        <item quantity="one">%1$d will be attached to an existing login.</item>
+        <item quantity="other">%1$d will be attached to existing logins.</item>
+    </plurals>
 </resources>

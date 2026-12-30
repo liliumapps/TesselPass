@@ -1527,4 +1527,15 @@
         <item quantity="one">Include %1$d allegato.</item>
         <item quantity="other">Include %1$d allegati.</item>
     </plurals>
+
+    <string name="otp_import_screenshot">Da uno screenshot QR</string>
+    <string name="otp_import_screenshot_subtitle">QR di trasferimento Google Authenticator o qualsiasi immagine QR otpauth://</string>
+    <string name="otp_import_screenshot_unsupported">Quel codice QR non è un codice monouso né un link di trasferimento.</string>
+    <string name="otp_import_other">Altro file di autenticazione</string>
+    <string name="otp_import_other_subtitle">Ente Auth, andOTP, Raivo, Bitwarden Auth, Proton Auth, Stratum o elenco otpauth://</string>
+    <string name="otp_import_attach_toggle">Collega i codici corrispondenti agli accessi esistenti</string>
+    <plurals name="otp_import_will_attach">
+        <item quantity="one">%1$d verrà collegato a un accesso esistente.</item>
+        <item quantity="other">%1$d verranno collegati ad accessi esistenti.</item>
+    </plurals>
 </resources>

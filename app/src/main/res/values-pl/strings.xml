@@ -1587,4 +1587,17 @@
         <item quantity="many">Zawiera %1$d załączników.</item>
         <item quantity="other">Zawiera %1$d załączników.</item>
     </plurals>
+
+    <string name="otp_import_screenshot">Ze zrzutu ekranu z kodem QR</string>
+    <string name="otp_import_screenshot_subtitle">Kod QR transferu Google Authenticator lub dowolny obraz QR otpauth://</string>
+    <string name="otp_import_screenshot_unsupported">Ten kod QR nie jest kodem jednorazowym ani linkiem transferu.</string>
+    <string name="otp_import_other">Inny plik aplikacji uwierzytelniającej</string>
+    <string name="otp_import_other_subtitle">Ente Auth, andOTP, Raivo, Bitwarden Auth, Proton Auth, Stratum lub lista otpauth://</string>
+    <string name="otp_import_attach_toggle">Dołącz pasujące kody do istniejących loginów</string>
+    <plurals name="otp_import_will_attach">
+        <item quantity="one">%1$d zostanie dołączony do istniejącego loginu.</item>
+        <item quantity="few">%1$d zostaną dołączone do istniejących loginów.</item>
+        <item quantity="many">%1$d zostanie dołączonych do istniejących loginów.</item>
+        <item quantity="other">%1$d zostanie dołączonych do istniejących loginów.</item>
+    </plurals>
 </resources>

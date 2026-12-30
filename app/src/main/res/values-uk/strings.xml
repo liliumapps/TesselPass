@@ -1587,4 +1587,17 @@
         <item quantity="many">Містить %1$d вкладень.</item>
         <item quantity="other">Містить %1$d вкладень.</item>
     </plurals>
+
+    <string name="otp_import_screenshot">Зі знімка екрана з QR-кодом</string>
+    <string name="otp_import_screenshot_subtitle">QR-код перенесення Google Authenticator або будь-яке зображення QR otpauth://</string>
+    <string name="otp_import_screenshot_unsupported">Цей QR-код не є одноразовим кодом або посиланням для перенесення.</string>
+    <string name="otp_import_other">Файл іншого автентифікатора</string>
+    <string name="otp_import_other_subtitle">Ente Auth, andOTP, Raivo, Bitwarden Auth, Proton Auth, Stratum або список otpauth://</string>
+    <string name="otp_import_attach_toggle">Прикріпити схожі коди до наявних логінів</string>
+    <plurals name="otp_import_will_attach">
+        <item quantity="one">%1$d буде прикріплено до наявного логіна.</item>
+        <item quantity="few">%1$d буде прикріплено до наявних логінів.</item>
+        <item quantity="many">%1$d буде прикріплено до наявних логінів.</item>
+        <item quantity="other">%1$d буде прикріплено до наявних логінів.</item>
+    </plurals>
 </resources>

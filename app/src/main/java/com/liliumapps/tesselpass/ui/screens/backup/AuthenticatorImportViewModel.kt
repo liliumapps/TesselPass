@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import com.liliumapps.tesselpass.R
 import com.liliumapps.tesselpass.data.repository.VaultRepository
 import com.liliumapps.tesselpass.transfer.authenticator.AegisImport
+import com.liliumapps.tesselpass.transfer.authenticator.ExtraOtpImports
 import com.liliumapps.tesselpass.transfer.authenticator.GoogleMigration
 import com.liliumapps.tesselpass.transfer.authenticator.OtpBackup
 import com.liliumapps.tesselpass.transfer.authenticator.OtpFormatException
@@ -37,6 +38,8 @@ enum class OtpSource(@param:StringRes val label: Int) {
     GOOGLE(R.string.otp_import_google),
     AEGIS(R.string.otp_import_aegis),
     TWO_FAS(R.string.otp_import_2fas),
+    OTHER(R.string.otp_import_other),
+    SCREENSHOT(R.string.otp_import_screenshot),
 }
 
 data class OtpImportUiState(
@@ -61,7 +64,13 @@ data class OtpImportUiState(
     val betweenScans: Boolean get() = !scanning && total > 0 && scanned in 1 until total && preview == null
 }
 
-data class OtpImportPreview(val source: OtpSource, val plan: OtpImportPlan)
+data class OtpImportPreview(
+    val source: OtpSource,
+    val plan: OtpImportPlan,
+    val attachToExisting: Boolean = true,
+    /** How many tokens match an existing login when [attachToExisting] is on. */
+    val matchableCount: Int = plan.attachedItems.size,
+)
 
 /**
  * Imports one-time code tokens from Google Authenticator, Aegis and 2FAS as Login items. A
@@ -81,6 +90,7 @@ class AuthenticatorImportViewModel @Inject constructor(
     private val batches = sortedMapOf<Int, GoogleMigration.Batch>()
     private var batchId: Int? = null
     private var encrypted: OtpBackup.Encrypted? = null
+    private var lastPreviewFile: Pair<OtpSource, OtpImportFile>? = null
 
     fun chooseSource() {
         reset()
@@ -98,6 +108,7 @@ class AuthenticatorImportViewModel @Inject constructor(
         batches.clear()
         batchId = null
         encrypted = null
+        lastPreviewFile = null
     }
 
     // ---- Google Authenticator ---------------------------------------------------------
@@ -165,7 +176,27 @@ class AuthenticatorImportViewModel @Inject constructor(
         preview(OtpSource.GOOGLE, file)
     }
 
-    // ---- Aegis and 2FAS files ---------------------------------------------------------
+    /** Decode a single QR screenshot (either a Google Authenticator migration QR or an otpauth:// QR). */
+    fun onScreenshotDecoded(text: String?) {
+        if (text == null) {
+            _state.value = OtpImportUiState(error = uiText(R.string.scan_qr_none_found))
+            return
+        }
+        val migration = GoogleMigration.parse(text)
+        if (migration != null) {
+            _state.value = OtpImportUiState()
+            add(listOf(migration))
+            return
+        }
+        val single = ExtraOtpImports.parseSingleOtpUri(text)
+        if (single != null) {
+            preview(OtpSource.SCREENSHOT, OtpImportFile(listOf(single)))
+            return
+        }
+        _state.value = OtpImportUiState(error = uiText(R.string.otp_import_screenshot_unsupported))
+    }
+
+    // ---- File-based authenticator imports ---------------------------------------------
 
     fun openFile(source: OtpSource, uri: Uri) {
         viewModelScope.launch {
@@ -174,11 +205,15 @@ class AuthenticatorImportViewModel @Inject constructor(
                 val backup = withContext(Dispatchers.IO) {
                     val bytes = context.contentResolver.openInputStream(uri)?.use(::readLimited)
                         ?: throw LocalizedException(uiText(R.string.backup_could_not_read_file), "Could not read file")
-                    val json = bytes.toString(Charsets.UTF_8).also { bytes.fill(0) }
-                    when (source) {
-                        OtpSource.AEGIS -> AegisImport.read(json)
-                        OtpSource.TWO_FAS -> TwoFasImport.read(json)
-                        OtpSource.GOOGLE -> throw OtpFormatException("Google Authenticator exports are QR codes")
+                    try {
+                        when (source) {
+                            OtpSource.AEGIS -> AegisImport.read(bytes.toString(Charsets.UTF_8))
+                            OtpSource.TWO_FAS -> TwoFasImport.read(bytes.toString(Charsets.UTF_8))
+                            OtpSource.OTHER -> ExtraOtpImports.readAuto(bytes)
+                            OtpSource.GOOGLE, OtpSource.SCREENSHOT -> throw OtpFormatException("Use QR scanner")
+                        }
+                    } finally {
+                        bytes.fill(0)
                     }
                 }
                 when (backup) {
@@ -229,9 +264,26 @@ class AuthenticatorImportViewModel @Inject constructor(
 
     // ---- Confirm ----------------------------------------------------------------------
 
-    private fun preview(source: OtpSource, file: OtpImportFile) {
-        val plan = OtpImport.plan(file, repository.items.value, context.getString(source.label), System.currentTimeMillis())
-        _state.value = OtpImportUiState(preview = OtpImportPreview(source, plan))
+    private fun preview(source: OtpSource, file: OtpImportFile, attachToExisting: Boolean = true) {
+        lastPreviewFile = source to file
+        val now = System.currentTimeMillis()
+        val existing = repository.items.value
+        val fallback = context.getString(source.label)
+        val withAttach = OtpImport.plan(file, existing, fallback, now, attachToExisting = true)
+        val plan = if (attachToExisting) withAttach else OtpImport.plan(file, existing, fallback, now, attachToExisting = false)
+        _state.value = OtpImportUiState(
+            preview = OtpImportPreview(
+                source = source,
+                plan = plan,
+                attachToExisting = attachToExisting,
+                matchableCount = withAttach.attachedItems.size,
+            ),
+        )
+    }
+
+    fun setAttachToExisting(attach: Boolean) {
+        val (source, file) = lastPreviewFile ?: return
+        preview(source, file, attachToExisting = attach)
     }
 
     fun confirm() {
@@ -239,7 +291,13 @@ class AuthenticatorImportViewModel @Inject constructor(
         viewModelScope.launch {
             _state.value = _state.value.copy(busy = true)
             try {
-                if (preview.plan.items.isNotEmpty()) repository.addAll(preview.plan.items, emptyList())
+                if (preview.plan.totalImported > 0) {
+                    repository.addAll(
+                        items = preview.plan.items,
+                        folders = emptyList(),
+                        updatedItems = preview.plan.attachedItems,
+                    )
+                }
                 _state.value = OtpImportUiState(done = preview)
             } catch (e: Exception) {
                 _state.value = OtpImportUiState(error = e.userMessage(uiText(R.string.backup_import_failed)))
