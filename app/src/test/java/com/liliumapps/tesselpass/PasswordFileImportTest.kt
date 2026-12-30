@@ -484,6 +484,12 @@ class PasswordFileImportTest {
         else -> error("Unsupported")
     }
 
+    @Test
+    fun protonAutofillUrlsAreImported() {
+        val item = parse(protonLogin(""""autofillUrls": [{"url": "https://a.example", "mode": 0}, {"url": "https://b.example", "mode": 1}]""")).items.single()
+        assertEquals(listOf("https://a.example", "https://b.example"), item.allUrls)
+    }
+
     private fun buildZip(vararg entries: Pair<String, ByteArray>): ByteArray {
         val out = ByteArrayOutputStream()
         ZipOutputStream(out).use { zos ->

@@ -84,9 +84,12 @@ object ProtonPassImport {
                 if (email.isNotEmpty() && email != user) customFields += CustomField("Email", email)
                 content.optText("password").takeIf { it.isNotEmpty() }?.let { fields["password"] = it }
                 totpRaw = content.optText("totpUri").takeIf { it.isNotEmpty() }
-                val urls = content.optJSONArray("urls")?.let { arr ->
-                    (0 until arr.length()).mapNotNull { arr.optString(it).trim().takeIf(String::isNotEmpty) }
-                }.orEmpty()
+                // Newer exports list addresses in autofillUrls, which wins over the older urls.
+                val urls = content.optJSONArray("autofillUrls").objects().map { it.optText("url").trim() }.filter { it.isNotEmpty() }
+                    .ifEmpty {
+                        content.optJSONArray("urls")?.let { arr -> (0 until arr.length()).map { arr.optString(it).trim() } }
+                            .orEmpty().filter { it.isNotEmpty() }
+                    }
                 urls.firstOrNull()?.let { fields["url"] = it }
                 urls.drop(1).forEachIndexed { idx, extra -> customFields += CustomField("KP2A_URL_${idx + 1}", extra) }
 
