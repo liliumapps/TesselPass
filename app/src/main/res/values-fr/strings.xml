@@ -1512,6 +1512,17 @@
     <string name="backup_import_dedup_skip">Ignorer les doublons</string>
     <string name="backup_import_dedup_merge">Fusionner les détails manquants dans les entrées existantes</string>
     <string name="backup_import_dedup_keep_both">Tout importer comme nouvelles entrées</string>
+    <string name="import_preview_in_file">Dans ce fichier</string>
+    <string name="import_preview_passwords">Mots de passe</string>
+    <string name="import_preview_codes">Codes à usage unique</string>
+    <string name="import_preview_passkeys">Clés d\'accès</string>
+    <string name="import_preview_unreadable">Entrées illisibles</string>
+    <string name="import_preview_entries">Entrées</string>
+    <string name="import_preview_show_all">Tout afficher (%1$d)</string>
+    <string name="import_status_new">Nouveau</string>
+    <string name="import_status_updated">Mis à jour</string>
+    <string name="import_status_unchanged">Déjà présent</string>
+    <string name="import_status_differs">Détails omis</string>
     <string name="backup_import_merge_note">Ce qui est enregistré ici est conservé. Un mot de passe ou une valeur différente du fichier est ajouté à l\'entrée comme champ supplémentaire.</string>
     <string name="backup_import_skip_differs">Entrées correspondantes dont les détails différents ne seront pas importés : %1$d</string>
     <string name="backup_import_attachments_missing">Pièces jointes impossibles à importer (trop volumineuses ou absentes du fichier) : %1$d</string>
@@ -1524,14 +1535,6 @@
     <string name="backup_csv_column_none">Aucune</string>
     <string name="backup_csv_field_title">Titre</string>
     <string name="backup_csv_map_continue">Aperçu de l\'import</string>
-    <plurals name="backup_import_will_merge">
-        <item quantity="one">%1$d entrée existante sera mise à jour.</item>
-        <item quantity="other">%1$d entrées existantes seront mises à jour.</item>
-    </plurals>
-    <plurals name="backup_import_attachments_count">
-        <item quantity="one">Inclut %1$d pièce jointe.</item>
-        <item quantity="other">Inclut %1$d pièces jointes.</item>
-    </plurals>
 
     <string name="otp_import_screenshot">Depuis une capture QR</string>
     <string name="otp_import_screenshot_subtitle">QR de transfert Google Authenticator ou toute image QR otpauth://</string>

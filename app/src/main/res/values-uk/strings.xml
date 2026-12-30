@@ -1568,6 +1568,17 @@
     <string name="backup_import_dedup_skip">Пропустити дублікати</string>
     <string name="backup_import_dedup_merge">Доповнити наявні записи відсутніми даними</string>
     <string name="backup_import_dedup_keep_both">Імпортувати все як нові записи</string>
+    <string name="import_preview_in_file">У цьому файлі</string>
+    <string name="import_preview_passwords">Паролі</string>
+    <string name="import_preview_codes">Одноразові коди</string>
+    <string name="import_preview_passkeys">Ключі доступу</string>
+    <string name="import_preview_unreadable">Записи, які не вдалося прочитати</string>
+    <string name="import_preview_entries">Записи</string>
+    <string name="import_preview_show_all">Показати всі (%1$d)</string>
+    <string name="import_status_new">Нові</string>
+    <string name="import_status_updated">Оновлено</string>
+    <string name="import_status_unchanged">Уже є</string>
+    <string name="import_status_differs">Деталі пропущено</string>
     <string name="backup_import_merge_note">Збережене тут залишається. Інший пароль або значення з файлу додається до запису як додаткове поле.</string>
     <string name="backup_import_skip_differs">Схожі записи, відмінності яких не буде імпортовано: %1$d</string>
     <string name="backup_import_attachments_missing">Вкладення, які не можна імпортувати (завеликі або відсутні у файлі): %1$d</string>
@@ -1580,18 +1591,6 @@
     <string name="backup_csv_column_none">Немає</string>
     <string name="backup_csv_field_title">Назва</string>
     <string name="backup_csv_map_continue">Попередній перегляд імпорту</string>
-    <plurals name="backup_import_will_merge">
-        <item quantity="one">Буде оновлено %1$d наявний запис.</item>
-        <item quantity="few">Буде оновлено %1$d наявні записи.</item>
-        <item quantity="many">Буде оновлено %1$d наявних записів.</item>
-        <item quantity="other">Буде оновлено %1$d наявних записів.</item>
-    </plurals>
-    <plurals name="backup_import_attachments_count">
-        <item quantity="one">Містить %1$d вкладення.</item>
-        <item quantity="few">Містить %1$d вкладення.</item>
-        <item quantity="many">Містить %1$d вкладень.</item>
-        <item quantity="other">Містить %1$d вкладень.</item>
-    </plurals>
 
     <string name="otp_import_screenshot">Зі знімка екрана з QR-кодом</string>
     <string name="otp_import_screenshot_subtitle">QR-код перенесення Google Authenticator або будь-яке зображення QR otpauth://</string>

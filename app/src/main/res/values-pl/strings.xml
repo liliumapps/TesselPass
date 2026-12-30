@@ -1568,6 +1568,17 @@
     <string name="backup_import_dedup_skip">Pomiń duplikaty</string>
     <string name="backup_import_dedup_merge">Scal brakujące dane z istniejącymi wpisami</string>
     <string name="backup_import_dedup_keep_both">Importuj wszystko jako nowe wpisy</string>
+    <string name="import_preview_in_file">W tym pliku</string>
+    <string name="import_preview_passwords">Hasła</string>
+    <string name="import_preview_codes">Kody jednorazowe</string>
+    <string name="import_preview_passkeys">Klucze dostępu</string>
+    <string name="import_preview_unreadable">Wpisy nie do odczytania</string>
+    <string name="import_preview_entries">Wpisy</string>
+    <string name="import_preview_show_all">Pokaż wszystkie (%1$d)</string>
+    <string name="import_status_new">Nowe</string>
+    <string name="import_status_updated">Uzupełnione</string>
+    <string name="import_status_unchanged">Już są</string>
+    <string name="import_status_differs">Pominięte szczegóły</string>
     <string name="backup_import_merge_note">To, co jest tu zapisane, pozostaje. Inne hasło lub wartość z pliku zostanie dodane do wpisu jako dodatkowe pole.</string>
     <string name="backup_import_skip_differs">Pasujące wpisy, których odmienne dane nie zostaną zaimportowane: %1$d</string>
     <string name="backup_import_attachments_missing">Załączniki, których nie można zaimportować (za duże lub brak ich w pliku): %1$d</string>
@@ -1580,18 +1591,6 @@
     <string name="backup_csv_column_none">Brak</string>
     <string name="backup_csv_field_title">Tytuł</string>
     <string name="backup_csv_map_continue">Podgląd importu</string>
-    <plurals name="backup_import_will_merge">
-        <item quantity="one">%1$d istniejący wpis zostanie zaktualizowany.</item>
-        <item quantity="few">%1$d istniejące wpisy zostaną zaktualizowane.</item>
-        <item quantity="many">%1$d istniejących wpisów zostanie zaktualizowanych.</item>
-        <item quantity="other">%1$d istniejących wpisów zostanie zaktualizowanych.</item>
-    </plurals>
-    <plurals name="backup_import_attachments_count">
-        <item quantity="one">Zawiera %1$d załącznik.</item>
-        <item quantity="few">Zawiera %1$d załączniki.</item>
-        <item quantity="many">Zawiera %1$d załączników.</item>
-        <item quantity="other">Zawiera %1$d załączników.</item>
-    </plurals>
 
     <string name="otp_import_screenshot">Ze zrzutu ekranu z kodem QR</string>
     <string name="otp_import_screenshot_subtitle">Kod QR transferu Google Authenticator lub dowolny obraz QR otpauth://</string>

@@ -1400,6 +1400,17 @@
     <string name="backup_import_dedup_skip">Lewati duplikat</string>
     <string name="backup_import_dedup_merge">Gabungkan detail yang kurang ke entri yang ada</string>
     <string name="backup_import_dedup_keep_both">Impor semua sebagai entri baru</string>
+    <string name="import_preview_in_file">Di berkas ini</string>
+    <string name="import_preview_passwords">Kata sandi</string>
+    <string name="import_preview_codes">Kode sekali pakai</string>
+    <string name="import_preview_passkeys">Kunci sandi</string>
+    <string name="import_preview_unreadable">Entri yang tidak terbaca</string>
+    <string name="import_preview_entries">Entri</string>
+    <string name="import_preview_show_all">Tampilkan semua (%1$d)</string>
+    <string name="import_status_new">Baru</string>
+    <string name="import_status_updated">Diperbarui</string>
+    <string name="import_status_unchanged">Sudah ada</string>
+    <string name="import_status_differs">Detail dilewati</string>
     <string name="backup_import_merge_note">Yang tersimpan di sini tetap ada. Kata sandi atau nilai berbeda dari file ditambahkan ke entri sebagai kolom tambahan.</string>
     <string name="backup_import_skip_differs">Entri cocok yang detail berbedanya tidak akan diimpor: %1$d</string>
     <string name="backup_import_attachments_missing">Lampiran yang tidak dapat diimpor (terlalu besar atau tidak ada di file): %1$d</string>
@@ -1412,12 +1423,6 @@
     <string name="backup_csv_column_none">Tidak ada</string>
     <string name="backup_csv_field_title">Judul</string>
     <string name="backup_csv_map_continue">Pratinjau impor</string>
-    <plurals name="backup_import_will_merge">
-        <item quantity="other">%1$d entri yang ada akan diperbarui.</item>
-    </plurals>
-    <plurals name="backup_import_attachments_count">
-        <item quantity="other">Termasuk %1$d lampiran.</item>
-    </plurals>
 
     <string name="otp_import_screenshot">Dari tangkapan layar QR</string>
     <string name="otp_import_screenshot_subtitle">QR transfer Google Authenticator atau gambar QR otpauth:// apa pun</string>

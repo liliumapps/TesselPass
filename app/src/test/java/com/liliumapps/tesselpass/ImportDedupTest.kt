@@ -11,6 +11,8 @@ import com.liliumapps.tesselpass.transfer.importers.AttachmentBudget
 import com.liliumapps.tesselpass.transfer.importers.DedupMode
 import com.liliumapps.tesselpass.transfer.importers.ImportDedup
 import com.liliumapps.tesselpass.transfer.importers.ImportFormat
+import com.liliumapps.tesselpass.transfer.importers.ImportStats
+import com.liliumapps.tesselpass.transfer.importers.ImportStatus
 import com.liliumapps.tesselpass.transfer.importers.ImportedAttachment
 import com.liliumapps.tesselpass.transfer.importers.ParsedVaultImport
 import org.junit.Assert.assertEquals
@@ -180,5 +182,32 @@ class ImportDedupTest {
         val plan = ImportDedup.plan(parsed(listOf(note.copy(id = "n2", notes = "two"), note.copy(id = "n3"))), listOf(note), emptyList(), DedupMode.SKIP, 500L)
         assertEquals(listOf("two"), plan.toAdd.map { it.notes })
         assertEquals(1, plan.skippedDuplicates)
+    }
+
+    @Test
+    fun previewListsEveryEntryWithWhatHappensToItAndNoSecrets() {
+        fun login(id: String, title: String, password: String, url: String) = VaultItem(
+            id = id, type = ItemType.LOGIN, title = title, fields = mapOf("username" to "alice", "password" to password, "url" to url),
+        )
+        val same = login("a", "GitHub", "current-pw", "https://github.com")
+        val different = login("b", "GitHub", "secret-one", "https://github.com")
+        val fresh = login("c", "GitLab", "secret-two", "https://gitlab.com").copy(totpSecret = "JBSWY3DPEHPK3PXP")
+        val note = VaultItem(id = "d", type = ItemType.NOTE, title = "Safe", notes = "secret-three")
+        val file = parsed(
+            listOf(same, different, fresh, note),
+            listOf(Folder(id = "f", name = "Work")),
+            listOf(ImportedAttachment("c", "a.txt", ByteArray(3))),
+        ).copy(missingAttachments = 2, unreadablePasskeys = 1)
+        fun plan(mode: DedupMode) = ImportDedup.plan(file, listOf(existingGithub), listOf(workFolder), mode, 500L)
+
+        val merge = plan(DedupMode.MERGE)
+        assertEquals(listOf(ImportStatus.UNCHANGED, ImportStatus.UPDATED, ImportStatus.NEW, ImportStatus.NEW), merge.entries.map { it.status })
+        assertEquals(listOf(ImportStatus.UNCHANGED, ImportStatus.DIFFERS, ImportStatus.NEW, ImportStatus.NEW), plan(DedupMode.SKIP).entries.map { it.status })
+        assertEquals(4, plan(DedupMode.KEEP_BOTH).count(ImportStatus.NEW))
+        assertEquals("alice", merge.entries.first().detail)
+        assertEquals(false, listOf("current-pw", "secret-", "JBSWY3").any { it in merge.entries.toString() })
+
+        assertEquals(listOf(ItemType.LOGIN to 3, ItemType.NOTE to 1), merge.stats.types)
+        assertEquals(ImportStats(merge.stats.types, passwords = 3, codes = 1, passkeys = 1, attachments = 3, folders = 1), merge.stats)
     }
 }

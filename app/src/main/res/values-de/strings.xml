@@ -1456,6 +1456,17 @@
     <string name="backup_import_dedup_skip">Duplikate überspringen</string>
     <string name="backup_import_dedup_merge">Fehlende Details in vorhandene Einträge übernehmen</string>
     <string name="backup_import_dedup_keep_both">Alles als neue Einträge importieren</string>
+    <string name="import_preview_in_file">In dieser Datei</string>
+    <string name="import_preview_passwords">Passwörter</string>
+    <string name="import_preview_codes">Einmalcodes</string>
+    <string name="import_preview_passkeys">Passkeys</string>
+    <string name="import_preview_unreadable">Nicht lesbare Einträge</string>
+    <string name="import_preview_entries">Einträge</string>
+    <string name="import_preview_show_all">Alle anzeigen (%1$d)</string>
+    <string name="import_status_new">Neu</string>
+    <string name="import_status_updated">Ergänzt</string>
+    <string name="import_status_unchanged">Schon da</string>
+    <string name="import_status_differs">Details ausgelassen</string>
     <string name="backup_import_merge_note">Was hier gespeichert ist, bleibt. Ein abweichendes Passwort oder ein anderer Wert aus der Datei wird dem Eintrag als zusätzliches Feld hinzugefügt.</string>
     <string name="backup_import_skip_differs">Übereinstimmende Einträge, deren abweichende Details nicht importiert werden: %1$d</string>
     <string name="backup_import_attachments_missing">Anhänge, die nicht importiert werden können (zu groß oder nicht in der Datei): %1$d</string>
@@ -1468,14 +1479,6 @@
     <string name="backup_csv_column_none">Keine</string>
     <string name="backup_csv_field_title">Titel</string>
     <string name="backup_csv_map_continue">Importvorschau</string>
-    <plurals name="backup_import_will_merge">
-        <item quantity="one">%1$d vorhandener Eintrag wird aktualisiert.</item>
-        <item quantity="other">%1$d vorhandene Einträge werden aktualisiert.</item>
-    </plurals>
-    <plurals name="backup_import_attachments_count">
-        <item quantity="one">Enthält %1$d Anhang.</item>
-        <item quantity="other">Enthält %1$d Anhänge.</item>
-    </plurals>
 
     <string name="otp_import_screenshot">Aus einem QR-Screenshot</string>
     <string name="otp_import_screenshot_subtitle">Google-Authenticator-Übertragungs-QR oder beliebiges otpauth://-QR-Bild</string>

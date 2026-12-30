@@ -56,12 +56,12 @@ data class ImportExportUiState(
     val csvMapping: FileImportState.NeedsCsvMapping? = null,
     /** Parsed file import ready to preview with deduplication options. */
     val filePreview: FileImportPreview? = null,
-    /** Shown after importing an unencrypted export file, reminding the user to delete it. */
-    val plaintextCleanupReminder: CleanupReminder? = null,
+    /** What the import just did, shown until dismissed. */
+    val importResult: ImportResult? = null,
 )
 
-/** [incomplete] when some of the file wasn't imported, so it shouldn't be deleted unchecked. */
-data class CleanupReminder(val fileName: String, val incomplete: Boolean)
+/** A finished import. [plaintextFile] is the unencrypted file it came from, which should now be deleted. */
+data class ImportResult(val sourceLabel: String, val plan: DedupPlan, val plaintextFile: String?)
 
 /** [passed] once the person confirmed it's them with one of [checks]; [failed] is the one they just got wrong. */
 data class PlainExportCheck(
@@ -238,8 +238,9 @@ class ImportExportViewModel @Inject constructor(
     fun confirmFileImport() {
         val preview = _state.value.filePreview ?: return
         val plan = preview.plan
+        if (_state.value.busy) return
         viewModelScope.launch {
-            _state.value = ImportExportUiState(busy = true)
+            _state.value = ImportExportUiState(busy = true, filePreview = preview)
             try {
                 repository.addAll(
                     items = plan.toAdd,
@@ -247,11 +248,9 @@ class ImportExportViewModel @Inject constructor(
                     updatedItems = plan.toUpdate,
                     attachments = plan.attachments,
                 )
-                val total = plan.toAdd.size + plan.toUpdate.size
                 clearPendingFileImport()
                 _state.value = ImportExportUiState(
-                    message = uiPlural(R.plurals.backup_imported_from, total, total, preview.sourceLabel),
-                    plaintextCleanupReminder = if (!preview.wasEncrypted && preview.fileName.isNotBlank()) CleanupReminder(preview.fileName, plan.leavesSomethingOut) else null,
+                    importResult = ImportResult(preview.sourceLabel, plan, plaintextFile = preview.fileName.takeIf { !preview.wasEncrypted && it.isNotBlank() }),
                 )
             } catch (e: Exception) {
                 _state.value = ImportExportUiState(error = e.userMessage(uiText(R.string.backup_import_failed)))
@@ -264,8 +263,8 @@ class ImportExportViewModel @Inject constructor(
         _state.value = ImportExportUiState()
     }
 
-    fun dismissCleanupReminder() {
-        _state.value = _state.value.copy(plaintextCleanupReminder = null)
+    fun dismissImportResult() {
+        _state.value = _state.value.copy(importResult = null)
     }
 
     private fun clearPendingFileImport() {

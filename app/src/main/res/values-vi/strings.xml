@@ -1400,6 +1400,17 @@
     <string name="backup_import_dedup_skip">Bỏ qua mục trùng lặp</string>
     <string name="backup_import_dedup_merge">Gộp thông tin còn thiếu vào mục hiện có</string>
     <string name="backup_import_dedup_keep_both">Nhập tất cả thành mục mới</string>
+    <string name="import_preview_in_file">Trong tệp này</string>
+    <string name="import_preview_passwords">Mật khẩu</string>
+    <string name="import_preview_codes">Mã dùng một lần</string>
+    <string name="import_preview_passkeys">Khóa truy cập</string>
+    <string name="import_preview_unreadable">Mục không đọc được</string>
+    <string name="import_preview_entries">Mục</string>
+    <string name="import_preview_show_all">Hiện tất cả (%1$d)</string>
+    <string name="import_status_new">Mới</string>
+    <string name="import_status_updated">Cập nhật</string>
+    <string name="import_status_unchanged">Đã có</string>
+    <string name="import_status_differs">Bỏ qua chi tiết</string>
     <string name="backup_import_merge_note">Dữ liệu đã lưu ở đây được giữ lại. Mật khẩu hoặc giá trị khác trong tệp sẽ được thêm vào mục dưới dạng trường bổ sung.</string>
     <string name="backup_import_skip_differs">Mục trùng khớp có thông tin khác sẽ không được nhập: %1$d</string>
     <string name="backup_import_attachments_missing">Tệp đính kèm không thể nhập (quá lớn hoặc không có trong tệp): %1$d</string>
@@ -1412,12 +1423,6 @@
     <string name="backup_csv_column_none">Không có</string>
     <string name="backup_csv_field_title">Tiêu đề</string>
     <string name="backup_csv_map_continue">Xem trước khi nhập</string>
-    <plurals name="backup_import_will_merge">
-        <item quantity="other">%1$d mục hiện có sẽ được cập nhật.</item>
-    </plurals>
-    <plurals name="backup_import_attachments_count">
-        <item quantity="other">Bao gồm %1$d tệp đính kèm.</item>
-    </plurals>
 
     <string name="otp_import_screenshot">Từ ảnh chụp mã QR</string>
     <string name="otp_import_screenshot_subtitle">Mã QR chuyển của Google Authenticator hoặc bất kỳ ảnh QR otpauth:// nào</string>

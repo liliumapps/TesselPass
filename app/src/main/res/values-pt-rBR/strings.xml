@@ -1548,6 +1548,17 @@
     <string name="backup_import_dedup_skip">Ignorar duplicados</string>
     <string name="backup_import_dedup_merge">Mesclar detalhes ausentes nos itens existentes</string>
     <string name="backup_import_dedup_keep_both">Importar tudo como novos itens</string>
+    <string name="import_preview_in_file">Neste arquivo</string>
+    <string name="import_preview_passwords">Senhas</string>
+    <string name="import_preview_codes">Códigos de uso único</string>
+    <string name="import_preview_passkeys">Chaves de acesso</string>
+    <string name="import_preview_unreadable">Itens ilegíveis</string>
+    <string name="import_preview_entries">Itens</string>
+    <string name="import_preview_show_all">Mostrar tudo (%1$d)</string>
+    <string name="import_status_new">Novo</string>
+    <string name="import_status_updated">Atualizado</string>
+    <string name="import_status_unchanged">Já existe</string>
+    <string name="import_status_differs">Detalhes omitidos</string>
     <string name="backup_import_merge_note">O que está salvo aqui permanece. Uma senha ou um valor diferente do arquivo é adicionado ao item como campo extra.</string>
     <string name="backup_import_skip_differs">Itens correspondentes cujos detalhes diferentes não serão importados: %1$d</string>
     <string name="backup_import_attachments_missing">Anexos que não podem ser importados (grandes demais ou ausentes do arquivo): %1$d</string>
@@ -1560,14 +1571,6 @@
     <string name="backup_csv_column_none">Nenhuma</string>
     <string name="backup_csv_field_title">Título</string>
     <string name="backup_csv_map_continue">Pré-visualizar importação</string>
-    <plurals name="backup_import_will_merge">
-        <item quantity="one">%1$d item existente será atualizado.</item>
-        <item quantity="other">%1$d itens existentes serão atualizados.</item>
-    </plurals>
-    <plurals name="backup_import_attachments_count">
-        <item quantity="one">Inclui %1$d anexo.</item>
-        <item quantity="other">Inclui %1$d anexos.</item>
-    </plurals>
 
     <string name="otp_import_screenshot">De uma captura de tela com QR</string>
     <string name="otp_import_screenshot_subtitle">QR de transferência do Google Authenticator ou qualquer imagem QR otpauth://</string>

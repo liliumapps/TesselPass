@@ -1889,6 +1889,17 @@
     <string name="backup_import_dedup_skip">Skip duplicates</string>
     <string name="backup_import_dedup_merge">Merge missing details into existing entries</string>
     <string name="backup_import_dedup_keep_both">Import everything as new entries</string>
+    <string name="import_preview_in_file">In this file</string>
+    <string name="import_preview_passwords">Passwords</string>
+    <string name="import_preview_codes">One-time codes</string>
+    <string name="import_preview_passkeys">Passkeys</string>
+    <string name="import_preview_unreadable">Entries that can\'t be read</string>
+    <string name="import_preview_entries">Entries</string>
+    <string name="import_preview_show_all">Show all (%1$d)</string>
+    <string name="import_status_new">New</string>
+    <string name="import_status_updated">Updated</string>
+    <string name="import_status_unchanged">Already here</string>
+    <string name="import_status_differs">Details left out</string>
     <string name="backup_import_merge_note">What\'s saved here stays. A different password or value from the file is added to the entry as an extra field.</string>
     <string name="backup_import_skip_differs">Matching entries whose different details won\'t be imported: %1$d</string>
     <string name="backup_import_attachments_missing">Attachments that can\'t be imported (too large or missing from the file): %1$d</string>
@@ -1901,14 +1912,6 @@
     <string name="backup_csv_column_none">None</string>
     <string name="backup_csv_field_title">Title</string>
     <string name="backup_csv_map_continue">Preview import</string>
-    <plurals name="backup_import_will_merge">
-        <item quantity="one">%1$d existing item will be updated.</item>
-        <item quantity="other">%1$d existing items will be updated.</item>
-    </plurals>
-    <plurals name="backup_import_attachments_count">
-        <item quantity="one">Includes %1$d attachment.</item>
-        <item quantity="other">Includes %1$d attachments.</item>
-    </plurals>
 
     <string name="otp_import_screenshot">From a QR screenshot</string>
     <string name="otp_import_screenshot_subtitle">Google Authenticator transfer QR or any otpauth:// QR image</string>

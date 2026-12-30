@@ -1456,6 +1456,17 @@
     <string name="backup_import_dedup_skip">Yinelenenleri atla</string>
     <string name="backup_import_dedup_merge">Eksik bilgileri mevcut öğelerle birleştir</string>
     <string name="backup_import_dedup_keep_both">Her şeyi yeni öğe olarak içe aktar</string>
+    <string name="import_preview_in_file">Bu dosyada</string>
+    <string name="import_preview_passwords">Parolalar</string>
+    <string name="import_preview_codes">Tek kullanımlık kodlar</string>
+    <string name="import_preview_passkeys">Geçiş anahtarları</string>
+    <string name="import_preview_unreadable">Okunamayan kayıtlar</string>
+    <string name="import_preview_entries">Kayıtlar</string>
+    <string name="import_preview_show_all">Tümünü göster (%1$d)</string>
+    <string name="import_status_new">Yeni</string>
+    <string name="import_status_updated">Güncellenen</string>
+    <string name="import_status_unchanged">Zaten var</string>
+    <string name="import_status_differs">Ayrıntılar atlandı</string>
     <string name="backup_import_merge_note">Burada kayıtlı olanlar kalır. Dosyadaki farklı bir parola veya değer, öğeye ek alan olarak eklenir.</string>
     <string name="backup_import_skip_differs">Farklı bilgileri içe aktarılmayacak eşleşen öğeler: %1$d</string>
     <string name="backup_import_attachments_missing">İçe aktarılamayan ekler (çok büyük veya dosyada yok): %1$d</string>
@@ -1468,14 +1479,6 @@
     <string name="backup_csv_column_none">Yok</string>
     <string name="backup_csv_field_title">Başlık</string>
     <string name="backup_csv_map_continue">İçe aktarmayı önizle</string>
-    <plurals name="backup_import_will_merge">
-        <item quantity="one">%1$d mevcut öğe güncellenecek.</item>
-        <item quantity="other">%1$d mevcut öğe güncellenecek.</item>
-    </plurals>
-    <plurals name="backup_import_attachments_count">
-        <item quantity="one">%1$d ek içerir.</item>
-        <item quantity="other">%1$d ek içerir.</item>
-    </plurals>
 
     <string name="otp_import_screenshot">Bir QR ekran görüntüsünden</string>
     <string name="otp_import_screenshot_subtitle">Google Authenticator aktarım QR\'ı veya herhangi bir otpauth:// QR görüntüsü</string>
