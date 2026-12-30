@@ -3,6 +3,7 @@ package com.liliumapps.tesselpass
 import com.liliumapps.tesselpass.credentials.Passkeys
 import com.liliumapps.tesselpass.credentials.WebAuthn
 import com.liliumapps.tesselpass.domain.ItemType
+import com.liliumapps.tesselpass.domain.VaultItem
 import com.liliumapps.tesselpass.security.Pbkdf2
 import com.liliumapps.tesselpass.transfer.importers.BitwardenImport
 import com.liliumapps.tesselpass.transfer.importers.CsvColumnMap
@@ -581,6 +582,23 @@ class PasswordFileImportTest {
         assertEquals(" pw ", items[0].fields["password"])
         assertEquals("alice", items[0].fields["username"])
         assertEquals(null, items[1].fields["password"])
+    }
+
+    @Test
+    fun csvNotesAndCardsKeepMappedCredentials() {
+        val items = parse(
+            "type,name,url,username,password,note,cardnumber\n" +
+                "note,Door,https://door.example,alice,pw,text,\ncard,Visa,https://bank.example,bob,web-pw,,4111111111111111\nnote,LP,http://sn,,,text,\n",
+            "x.csv",
+        ).items
+        assertEquals(listOf(ItemType.NOTE, ItemType.CARD, ItemType.NOTE), items.map { it.type })
+        for ((item, user, password, url) in listOf(listOf(items[0], "alice", "pw", "https://door.example"), listOf(items[1], "bob", "web-pw", "https://bank.example"))) {
+            item as VaultItem
+            assertEquals(user, item.customFields.single { it.label == "Username" }.value)
+            assertEquals(password, item.customFields.single { it.label == "Password" && it.secret }.value)
+            assertEquals(listOf(url), item.allUrls)
+        }
+        assertEquals(emptyList<Any>(), items[2].customFields)
     }
 
     private fun buildZip(vararg entries: Pair<String, ByteArray>): ByteArray {

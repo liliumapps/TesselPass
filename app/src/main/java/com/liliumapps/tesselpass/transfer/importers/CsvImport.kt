@@ -24,6 +24,9 @@ object CsvImport {
     private val tagsAliases = setOf("tags", "tag", "labels")
     private val favoriteAliases = setOf("fav", "favorite", "favourite", "starred")
 
+    /** What LastPass writes as the address of a secure note. */
+    private const val LASTPASS_NOTE_URL = "http://sn"
+
     /** Noise columns from browser/manager CSVs that add clutter as custom fields. */
     private val ignoredExtraColumns = setOf(
         "httprealm", "formactionorigin", "guid", "timecreated", "timelastused", "timepasswordchanged",
@@ -143,6 +146,12 @@ object CsvImport {
             }
 
             val customFields = mutableListOf<CustomField>()
+            if (itemType != ItemType.LOGIN) {
+                // Notes and cards have no place of their own for these.
+                if (username.isNotEmpty()) customFields += CustomField("Username", username)
+                if (password.isNotEmpty()) customFields += CustomField("Password", password, secret = true)
+                if (url.isNotEmpty() && url != LASTPASS_NOTE_URL) customFields += CustomField("KP2A_URL", url)
+            }
             for (i in headers.indices) {
                 if (i in mappedIndices || i in consumedExtras) continue
                 val h = headers[i]
