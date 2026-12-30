@@ -61,11 +61,13 @@ object QrPayloads {
 
     /**
      * Duplicate [source] with a fresh UUID and [newTitle]. Passkey attributes are stripped so
-     * cloning a login never creates duplicate WebAuthn credential IDs.
+     * cloning a login never creates duplicate WebAuthn credential IDs. So is a counter-based
+     * code: two copies would count separately, and the server would stop accepting one of them.
      */
     fun cloneItem(source: VaultItem, newTitle: String, nowMillis: Long): VaultItem {
         val hasPasskey = Passkeys.of(source) != null
-        val base = if (hasPasskey) Passkeys.without(source, nowMillis) else source
+        val withoutPasskey = if (hasPasskey) Passkeys.without(source, nowMillis) else source
+        val base = if (source.isHotp) withoutPasskey.copy(totpSecret = null, totpCounter = null) else withoutPasskey
         return base.copy(
             id = UUID.randomUUID().toString(),
             title = newTitle,

@@ -97,4 +97,13 @@ class QrAndCloneTest {
         assertNotNull(Passkeys.of(original))
         assertNull(Passkeys.of(cloned))
     }
+
+    @Test
+    fun `cloneItem leaves a counter-based code with the original`() {
+        val vpn = VaultItem(id = "vpn", type = ItemType.LOGIN, title = "VPN", fields = mapOf("password" to "pw"), totpSecret = "JBSWY3DPEHPK3PXP", totpCounter = 7L)
+        val cloned = QrPayloads.cloneItem(vpn, "VPN (Copy)", 1L)
+        assertEquals(null, cloned.totpSecret)
+        assertEquals(null, cloned.totpCounter)
+        assertEquals("pw", cloned.fields["password"])
+    }
 }
