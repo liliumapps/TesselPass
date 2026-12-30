@@ -1631,6 +1631,7 @@ L\'archivio rimane sempre crittografato con la tua chiave principale.</string>
     <string name="db_settings_cipher">Algoritmo di cifratura</string>
     <string name="db_settings_kdf">Derivazione chiave (KDF)</string>
     <string name="db_settings_kdf_yubikey_note">Le impostazioni KDF restano bloccate finché una YubiKey protegge questo archivio.</string>
+    <string name="db_settings_kdf_weak">Più debole del consigliato: chi ha una copia del file potrebbe indovinare più in fretta la password principale.</string>
     <string name="db_settings_aes_rounds">Cicli AES</string>
     <string name="db_settings_memory_mib">Memoria (MiB)</string>
     <string name="db_settings_iterations">Iterazioni</string>

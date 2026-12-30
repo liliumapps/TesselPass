@@ -39,6 +39,8 @@ object DatabaseSettings {
     /** The most whole MB a KDBX file can hold here (a 32-bit byte count). */
     const val MAX_HISTORY_MB = Int.MAX_VALUE / MB
 
+    private const val AES_ROUNDS_FLOOR = 1_000_000L
+
     fun read(database: KeePassDatabase): DatabaseSettingsSnapshot {
         val header = database.header
         val meta = database.content.meta
@@ -50,7 +52,7 @@ object DatabaseSettings {
         var memMib = 64
         var iters = 3L
         var parallel = 2
-        var aesRounds = 1_000_000L
+        var aesRounds = AES_ROUNDS_FLOOR
 
         if (database is KeePassDatabase.Ver4x) {
             when (val kdf = database.header.kdfParameters) {
@@ -128,6 +130,13 @@ object DatabaseSettings {
                     original.argon2Iterations != edited.argon2Iterations ||
                     original.argon2Parallelism != edited.argon2Parallelism
         }
+
+    /** Whether [snapshot]'s key derivation costs an attacker less than what new vaults get. */
+    fun isWeak(snapshot: DatabaseSettingsSnapshot): Boolean = when (snapshot.kdfKind) {
+        DatabaseKdfKind.AES_KDF -> snapshot.aesRounds < AES_ROUNDS_FLOOR
+        DatabaseKdfKind.ARGON2ID, DatabaseKdfKind.ARGON2D ->
+            snapshot.argon2MemoryMib.toLong() * MB < KdbxKdf.MEMORY_BYTES || snapshot.argon2Iterations < KdbxKdf.MIN_ITERATIONS
+    }
 
     /** Measure how many milliseconds [snapshot]'s KDF takes on this device. */
     fun benchmarkMillis(snapshot: DatabaseSettingsSnapshot): Long {

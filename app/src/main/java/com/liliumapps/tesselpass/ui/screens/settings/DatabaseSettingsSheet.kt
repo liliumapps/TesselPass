@@ -200,6 +200,9 @@ internal fun DatabaseSettingsSheet(
                         )
                     }
                 }
+                if (numbersValid() && DatabaseSettings.isWeak(buildSnapshot())) {
+                    InfoNote(stringResource(R.string.db_settings_kdf_weak), tone = BadgeTone.Warn)
+                }
                 if (canEditKdf) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                         Text(

@@ -1575,6 +1575,7 @@ Dein Tresor bleibt jederzeit mit deinem Master-Schlüssel verschlüsselt.</strin
     <string name="db_settings_cipher">Verschlüsselungsalgorithmus</string>
     <string name="db_settings_kdf">Schlüsselableitung (KDF)</string>
     <string name="db_settings_kdf_yubikey_note">KDF-Einstellungen bleiben fest, solange ein YubiKey diesen Tresor schützt.</string>
+    <string name="db_settings_kdf_weak">Schwächer als empfohlen: Wer eine Kopie der Datei hat, könnte das Master-Passwort schneller erraten.</string>
     <string name="db_settings_aes_rounds">AES-Runden</string>
     <string name="db_settings_memory_mib">Speicher (MiB)</string>
     <string name="db_settings_iterations">Iterationen</string>

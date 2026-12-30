@@ -2008,6 +2008,7 @@ Your vault stays encrypted with your master key at all times.</string>
     <string name="db_settings_cipher">Encryption cipher</string>
     <string name="db_settings_kdf">Key derivation (KDF)</string>
     <string name="db_settings_kdf_yubikey_note">KDF settings stay fixed while a YubiKey protects this vault.</string>
+    <string name="db_settings_kdf_weak">Weaker than recommended: someone with a copy of the file could guess the master password faster.</string>
     <string name="db_settings_aes_rounds">AES rounds</string>
     <string name="db_settings_memory_mib">Memory (MiB)</string>
     <string name="db_settings_iterations">Iterations</string>

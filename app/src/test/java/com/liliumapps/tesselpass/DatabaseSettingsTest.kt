@@ -126,4 +126,13 @@ class DatabaseSettingsTest {
         assertTrue(folder(child.id).searchable)
         assertFalse(folder(archive.id).searchable)
     }
+
+    @Test
+    fun keyDerivationBelowTheDefaultForNewVaultsIsWeak() {
+        val base = DatabaseSettings.read(newDatabase()).copy(kdfKind = DatabaseKdfKind.ARGON2ID, argon2MemoryMib = 64, argon2Iterations = 3)
+        assertFalse(DatabaseSettings.isWeak(base))
+        assertTrue(DatabaseSettings.isWeak(base.copy(argon2MemoryMib = 32)))
+        assertTrue(DatabaseSettings.isWeak(base.copy(argon2Iterations = 1)))
+        assertTrue(DatabaseSettings.isWeak(base.copy(kdfKind = DatabaseKdfKind.AES_KDF, aesRounds = 6_000)))
+    }
 }

@@ -1667,6 +1667,7 @@ Tu bóveda permanece siempre cifrada con tu clave maestra.</string>
     <string name="db_settings_cipher">Algoritmo de cifrado</string>
     <string name="db_settings_kdf">Derivación de clave (KDF)</string>
     <string name="db_settings_kdf_yubikey_note">Los ajustes de KDF se mantienen fijos mientras una YubiKey proteja esta bóveda.</string>
+    <string name="db_settings_kdf_weak">Más débil de lo recomendado: quien tenga una copia del archivo podría adivinar antes la contraseña maestra.</string>
     <string name="db_settings_aes_rounds">Rondas AES</string>
     <string name="db_settings_memory_mib">Memoria (MiB)</string>
     <string name="db_settings_iterations">Iteraciones</string>

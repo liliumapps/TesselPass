@@ -1575,6 +1575,7 @@ Kasanız her zaman ana anahtarınızla şifreli kalır.</string>
     <string name="db_settings_cipher">Şifreleme algoritması</string>
     <string name="db_settings_kdf">Anahtar türetme (KDF)</string>
     <string name="db_settings_kdf_yubikey_note">Bu kasayı YubiKey koruduğu sürece KDF ayarları sabit kalır.</string>
+    <string name="db_settings_kdf_weak">Önerilenden zayıf: dosyanın kopyasına sahip biri ana parolayı daha hızlı tahmin edebilir.</string>
     <string name="db_settings_aes_rounds">AES turu</string>
     <string name="db_settings_memory_mib">Bellek (MiB)</string>
     <string name="db_settings_iterations">Yineleme</string>

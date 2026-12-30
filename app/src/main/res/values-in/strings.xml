@@ -1515,6 +1515,7 @@ Brankas Anda tetap terenkripsi dengan kunci utama setiap saat.</string>
     <string name="db_settings_cipher">Algoritma enkripsi</string>
     <string name="db_settings_kdf">Derivasi kunci (KDF)</string>
     <string name="db_settings_kdf_yubikey_note">Setelan KDF tetap terkunci selama YubiKey melindungi brankas ini.</string>
+    <string name="db_settings_kdf_weak">Lebih lemah dari yang disarankan: orang yang punya salinan berkas bisa lebih cepat menebak kata sandi utama.</string>
     <string name="db_settings_aes_rounds">Putaran AES</string>
     <string name="db_settings_memory_mib">Memori (MiB)</string>
     <string name="db_settings_iterations">Iterasi</string>

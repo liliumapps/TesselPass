@@ -1667,6 +1667,7 @@ Seu cofre permanece sempre criptografado com sua chave mestra.</string>
     <string name="db_settings_cipher">Algoritmo de criptografia</string>
     <string name="db_settings_kdf">Derivação de chave (KDF)</string>
     <string name="db_settings_kdf_yubikey_note">As configurações de KDF permanecem fixas enquanto uma YubiKey proteger este cofre.</string>
+    <string name="db_settings_kdf_weak">Mais fraco que o recomendado: quem tiver uma cópia do arquivo poderia adivinhar a senha mestra mais rápido.</string>
     <string name="db_settings_aes_rounds">Rodadas AES</string>
     <string name="db_settings_memory_mib">Memória (MiB)</string>
     <string name="db_settings_iterations">Iterações</string>

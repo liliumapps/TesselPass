@@ -1695,6 +1695,7 @@
     <string name="db_settings_cipher">Алгоритм шифрования</string>
     <string name="db_settings_kdf">Функция вывода ключа (KDF)</string>
     <string name="db_settings_kdf_yubikey_note">Параметры KDF фиксированы, пока хранилище защищено YubiKey.</string>
+    <string name="db_settings_kdf_weak">Слабее рекомендуемого: тот, у кого есть копия файла, сможет быстрее подобрать мастер-пароль.</string>
     <string name="db_settings_aes_rounds">Раунды AES</string>
     <string name="db_settings_memory_mib">Память (МиБ)</string>
     <string name="db_settings_iterations">Итерации</string>

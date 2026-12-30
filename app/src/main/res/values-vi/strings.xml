@@ -1515,6 +1515,7 @@ Kho của bạn luôn được mã hóa bằng khóa chính mọi lúc.</string>
     <string name="db_settings_cipher">Thuật toán mã hóa</string>
     <string name="db_settings_kdf">Dẫn xuất khóa (KDF)</string>
     <string name="db_settings_kdf_yubikey_note">Cài đặt KDF được giữ cố định khi YubiKey bảo vệ kho này.</string>
+    <string name="db_settings_kdf_weak">Yếu hơn mức khuyến nghị: người có bản sao của tệp có thể đoán mật khẩu chính nhanh hơn.</string>
     <string name="db_settings_aes_rounds">Vòng lặp AES</string>
     <string name="db_settings_memory_mib">Bộ nhớ (MiB)</string>
     <string name="db_settings_iterations">Số lần lặp</string>

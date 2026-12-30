@@ -1695,6 +1695,7 @@ Twój sejf pozostaje zawsze zaszyfrowany kluczem głównym.</string>
     <string name="db_settings_cipher">Algorytm szyfrowania</string>
     <string name="db_settings_kdf">Wyprowadzanie klucza (KDF)</string>
     <string name="db_settings_kdf_yubikey_note">Ustawienia KDF są zablokowane, dopóki YubiKey chroni ten sejf.</string>
+    <string name="db_settings_kdf_weak">Słabsze niż zalecane: ktoś z kopią pliku mógłby szybciej odgadnąć hasło główne.</string>
     <string name="db_settings_aes_rounds">Rundy AES</string>
     <string name="db_settings_memory_mib">Pamięć (MiB)</string>
     <string name="db_settings_iterations">Iteracje</string>

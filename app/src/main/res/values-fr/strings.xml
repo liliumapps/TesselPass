@@ -1631,6 +1631,7 @@ Votre coffre reste chiffré à tout moment avec votre clé principale.</string>
     <string name="db_settings_cipher">Algorithme de chiffrement</string>
     <string name="db_settings_kdf">Dérivation de clé (KDF)</string>
     <string name="db_settings_kdf_yubikey_note">Les paramètres KDF restent fixes tant qu\'une YubiKey protège ce coffre.</string>
+    <string name="db_settings_kdf_weak">Plus faible que recommandé : une personne ayant une copie du fichier pourrait deviner plus vite le mot de passe principal.</string>
     <string name="db_settings_aes_rounds">Tours AES</string>
     <string name="db_settings_memory_mib">Mémoire (Mio)</string>
     <string name="db_settings_iterations">Itérations</string>
