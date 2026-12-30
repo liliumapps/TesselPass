@@ -129,7 +129,7 @@ object OnePasswordImport {
             "004", "106" -> ItemType.IDENTITY
             "101" -> ItemType.BANK
             "102" -> ItemType.DATABASE
-            "105" -> ItemType.WIFI
+            "109" -> ItemType.WIFI
             "110", "114" -> ItemType.SERVER
             "112" -> ItemType.API_KEY
             else -> if (fields.containsKey("password") || fields.containsKey("username") || urls.isNotEmpty()) ItemType.LOGIN else ItemType.NOTE
@@ -255,8 +255,8 @@ object OnePasswordImport {
             else -> false
         }
         ItemType.WIFI -> when (id) {
-            "network_name", "name" -> { out["ssid"] = value; true }
-            "wireless_password", "password" -> { out["password"] = value; true }
+            "network_name" -> { out["ssid"] = value; true }
+            "wireless_password" -> { out["password"] = value; true }
             "wireless_security" -> { out["security"] = value; true }
             else -> false
         }

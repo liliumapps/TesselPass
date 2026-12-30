@@ -514,6 +514,33 @@ class PasswordFileImportTest {
         assertEquals(mapOf("Job title" to "Engineer", "Desk" to "4B"), items[3].customFields.associate { it.label to it.value })
     }
 
+    @Test
+    fun onePasswordRoutersAreWifiAndMembershipsAreNot() {
+        val router = onePasswordItem("109", """"sections": [{"fields": [
+            {"id": "name", "title": "base station name", "value": {"string": "Router"}},
+            {"id": "password", "title": "base station password", "value": {"concealed": "admin"}},
+            {"id": "network_name", "title": "network name", "value": {"string": "Home"}},
+            {"id": "wireless_password", "title": "wireless network password", "value": {"concealed": "wpw"}}]}]""")
+        val membership = onePasswordItem("105", """"sections": [{"fields": [{"id": "membership_no", "title": "member ID", "value": {"string": "42"}}]}]""")
+        val items = parseOnePassword(router, membership).items
+        assertEquals(ItemType.WIFI, items[0].type)
+        assertEquals(mapOf("ssid" to "Home", "password" to "wpw"), items[0].fields)
+        assertTrue(items[0].customFields.single { it.label == "base station password" }.secret)
+        assertEquals(ItemType.NOTE, items[1].type)
+        assertEquals("42", items[1].customFields.single().value)
+    }
+
+    private fun onePasswordItem(category: String, details: String, extra: String = "") =
+        """{"categoryUuid": "$category", "favIndex": 0, "createdAt": 1700000000, "updatedAt": 1700000100, "state": "active", $extra
+            "overview": {"title": "Item $category"}, "details": {$details}}"""
+
+    private fun parseOnePassword(vararg items: String, files: List<Pair<String, ByteArray>> = emptyList()) =
+        (PasswordFileImport.read(
+            buildZip("export.data" to """{"accounts": [{"vaults": [{"attrs": {"name": "Private"}, "items": [${items.joinToString()}]}]}]}""".toByteArray(), *files.toTypedArray()),
+            "vault.1pux",
+            1_000L,
+        ) as FileImportState.Ready).parsed
+
     private fun buildZip(vararg entries: Pair<String, ByteArray>): ByteArray {
         val out = ByteArrayOutputStream()
         ZipOutputStream(out).use { zos ->
