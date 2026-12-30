@@ -1780,6 +1780,25 @@
     <string name="emergency_sheet_failed">Не удалось создать лист восстановления</string>
     <string name="emergency_sheet_title">Лист экстренного восстановления Tessel Pass</string>
     <string name="emergency_sheet_warning">Распечатайте этот лист, впишите мастер-пароль от руки и храните его в надёжном месте.</string>
+    <string name="emergency_sheet_generated">Создано: %1$s · Стандартный формат KeePass KDBX</string>
+    <string name="emergency_sheet_important">Важно:</string>
+    <string name="emergency_sheet_details">Сведения о хранилище</string>
+    <string name="emergency_sheet_vault_name">Название хранилища</string>
+    <string name="emergency_sheet_vault_file">Файл хранилища</string>
+    <string name="emergency_sheet_encryption">Шифрование и формирование ключа</string>
+    <string name="emergency_sheet_key_file">Файл-ключ</string>
+    <string name="emergency_sheet_hardware_key">Аппаратный ключ</string>
+    <string name="emergency_sheet_required">Требуется</string>
+    <string name="emergency_sheet_none">Нет</string>
+    <string name="emergency_sheet_challenge">Запрос-ответ (слот %1$d)</string>
+    <string name="emergency_sheet_handwritten">Данные для восстановления, вписанные от руки</string>
+    <string name="emergency_sheet_master_password">Мастер-пароль (вписывайте только от руки)</string>
+    <string name="emergency_sheet_locations">Где хранятся копии хранилища и файла-ключа</string>
+    <string name="emergency_sheet_notes">Заметки об аппаратном ключе и восстановлении</string>
+    <string name="emergency_sheet_how_to">Как открыть это хранилище без интернета</string>
+    <string name="emergency_sheet_step_file">Найдите зашифрованный файл хранилища .kdbx (и файл-ключ или аппаратный ключ, если они указаны выше).</string>
+    <string name="emergency_sheet_step_app">Откройте файл в Tessel Pass на Android или в любом приложении, которое читает файлы KeePass KDBX 4, например KeePassXC на компьютере.</string>
+    <string name="emergency_sheet_step_password">Введите записанный от руки мастер-пароль (и выберите файл-ключ или коснитесь аппаратного ключа, если они используются).</string>
 
     <string name="shortcut_search_short">Поиск</string>
     <string name="shortcut_search_long">Поиск по хранилищу</string>

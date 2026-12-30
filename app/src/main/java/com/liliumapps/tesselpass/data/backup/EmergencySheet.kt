@@ -13,6 +13,32 @@ import java.time.LocalDate
  */
 object EmergencySheet {
 
+    /** The sheet's fixed words, in the app's language ([language] is its tag, for screen readers and printing). */
+    data class Labels(
+        val language: String = "en",
+        /** With the date already in it. */
+        val generated: String? = null,
+        /** With the YubiKey slot already in it. */
+        val challenge: String? = null,
+        val important: String = "Important:",
+        val details: String = "Vault details",
+        val vaultName: String = "Vault name",
+        val vaultFile: String = "Vault file",
+        val encryption: String = "Encryption and key derivation",
+        val keyFile: String = "Key file",
+        val hardwareKey: String = "Hardware key",
+        val required: String = "Required",
+        val none: String = "None",
+        val handwritten: String = "Handwritten recovery information",
+        val masterPassword: String = "Master password (write by hand only)",
+        val locations: String = "Where the vault and key file backups are",
+        val notes: String = "Hardware key and recovery notes",
+        val howTo: String = "How to open this vault offline",
+        val stepFile: String = "Find your encrypted .kdbx vault file (and the key file or hardware key, if listed above).",
+        val stepApp: String = "Open the file in Tessel Pass on Android, or in any app that reads KeePass KDBX 4 files, such as KeePassXC on a computer.",
+        val stepPassword: String = "Enter the handwritten master password (and choose the key file or touch the hardware key, if used).",
+    )
+
     data class Metadata(
         val sheetTitle: String = "Tessel Pass Emergency Recovery Sheet",
         val warningText: String = "Print this sheet, write your master password by hand, and store it in a safe place.",
@@ -23,6 +49,7 @@ object EmergencySheet {
         val keyFileFingerprint: String? = null,
         val yubiKeySlot: Int? = null,
         val generatedDate: String = LocalDate.now().toString(),
+        val labels: Labels = Labels(),
     )
 
     /**
@@ -41,25 +68,26 @@ object EmergencySheet {
 
     /** Render the self-contained printable HTML sheet as UTF-8 text. */
     fun renderHtml(meta: Metadata): String {
+        val l = meta.labels
         val title = esc(meta.sheetTitle)
         val warning = esc(meta.warningText)
         val vaultName = esc(meta.vaultName.ifBlank { "Tessel Pass" })
         val location = esc(meta.fileLocation)
         val format = esc(meta.formatSummary)
-        val date = esc(meta.generatedDate)
+        val generated = esc(l.generated ?: "Generated: ${meta.generatedDate} · Standard KeePass KDBX format")
         val keyFileRow = when {
             !meta.keyFileName.isNullOrBlank() && !meta.keyFileFingerprint.isNullOrBlank() ->
                 "${esc(meta.keyFileName)}<br><code>${esc(meta.keyFileFingerprint)}</code>"
             !meta.keyFileFingerprint.isNullOrBlank() ->
-                "Required · <code>${esc(meta.keyFileFingerprint)}</code>"
+                "${esc(l.required)} · <code>${esc(meta.keyFileFingerprint)}</code>"
             !meta.keyFileName.isNullOrBlank() -> esc(meta.keyFileName)
-            else -> "None"
+            else -> esc(l.none)
         }
-        val hwKeyRow = meta.yubiKeySlot?.let { "Challenge-response (Slot $it)" } ?: "None"
+        val hwKeyRow = esc(meta.yubiKeySlot?.let { l.challenge ?: "Challenge-response (slot $it)" } ?: l.none)
 
         return """
             <!DOCTYPE html>
-            <html lang="en">
+            <html lang="${esc(l.language)}">
             <head>
             <meta charset="utf-8">
             <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -133,36 +161,36 @@ object EmergencySheet {
               <div class="sheet">
                 <header>
                   <h1>$title</h1>
-                  <p class="meta-date">Generated: $date · Standard KeePass KDBX format</p>
+                  <p class="meta-date">$generated</p>
                 </header>
-                <div class="banner"><strong>Important:</strong> $warning</div>
+                <div class="banner"><strong>${esc(l.important)}</strong> $warning</div>
 
-                <h2>Vault Details</h2>
+                <h2>${esc(l.details)}</h2>
                 <table>
-                  <tr><th>Vault name</th><td>$vaultName</td></tr>
-                  <tr><th>Vault file</th><td>$location</td></tr>
-                  <tr><th>Encryption &amp; KDF</th><td>$format</td></tr>
-                  <tr><th>Key file</th><td>$keyFileRow</td></tr>
-                  <tr><th>Hardware key</th><td>$hwKeyRow</td></tr>
+                  <tr><th>${esc(l.vaultName)}</th><td>$vaultName</td></tr>
+                  <tr><th>${esc(l.vaultFile)}</th><td>$location</td></tr>
+                  <tr><th>${esc(l.encryption)}</th><td>$format</td></tr>
+                  <tr><th>${esc(l.keyFile)}</th><td>$keyFileRow</td></tr>
+                  <tr><th>${esc(l.hardwareKey)}</th><td>$hwKeyRow</td></tr>
                 </table>
 
-                <h2>Handwritten Recovery Information</h2>
+                <h2>${esc(l.handwritten)}</h2>
                 <div class="write-box">
-                  <div class="write-label">Master Password (write by hand only)</div>
+                  <div class="write-label">${esc(l.masterPassword)}</div>
                   <div class="write-line"></div>
                   <div class="write-line"></div>
-                  <div class="write-label">Vault &amp; Key File Backup Locations</div>
+                  <div class="write-label">${esc(l.locations)}</div>
                   <div class="write-line"></div>
-                  <div class="write-label">Hardware Key / Recovery Notes</div>
+                  <div class="write-label">${esc(l.notes)}</div>
                   <div class="write-line"></div>
                   <div class="write-line"></div>
                 </div>
 
-                <h2>How to Open This Vault Offline</h2>
+                <h2>${esc(l.howTo)}</h2>
                 <ol>
-                  <li>Locate your encrypted <code>.kdbx</code> vault file (and key file / hardware key if listed above).</li>
-                  <li>Open the file in <strong>Tessel Pass</strong> on Android, or in any standard KeePass KDBX 4-compatible app (such as <strong>KeePassXC</strong> on desktop).</li>
-                  <li>Enter the handwritten master password (and select the key file or tap the hardware key if used).</li>
+                  <li>${esc(l.stepFile)}</li>
+                  <li>${esc(l.stepApp)}</li>
+                  <li>${esc(l.stepPassword)}</li>
                 </ol>
               </div>
             </body>

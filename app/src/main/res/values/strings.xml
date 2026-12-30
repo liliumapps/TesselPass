@@ -2091,6 +2091,25 @@ Your vault stays encrypted with your master key at all times.</string>
     <string name="emergency_sheet_failed">Couldn\'t create emergency sheet</string>
     <string name="emergency_sheet_title">Tessel Pass Emergency Recovery Sheet</string>
     <string name="emergency_sheet_warning">Print this sheet, write your master password by hand, and store it in a safe place.</string>
+    <string name="emergency_sheet_generated">Generated: %1$s · Standard KeePass KDBX format</string>
+    <string name="emergency_sheet_important">Important:</string>
+    <string name="emergency_sheet_details">Vault details</string>
+    <string name="emergency_sheet_vault_name">Vault name</string>
+    <string name="emergency_sheet_vault_file">Vault file</string>
+    <string name="emergency_sheet_encryption">Encryption and key derivation</string>
+    <string name="emergency_sheet_key_file">Key file</string>
+    <string name="emergency_sheet_hardware_key">Hardware key</string>
+    <string name="emergency_sheet_required">Required</string>
+    <string name="emergency_sheet_none">None</string>
+    <string name="emergency_sheet_challenge">Challenge-response (slot %1$d)</string>
+    <string name="emergency_sheet_handwritten">Handwritten recovery information</string>
+    <string name="emergency_sheet_master_password">Master password (write by hand only)</string>
+    <string name="emergency_sheet_locations">Where the vault and key file backups are</string>
+    <string name="emergency_sheet_notes">Hardware key and recovery notes</string>
+    <string name="emergency_sheet_how_to">How to open this vault offline</string>
+    <string name="emergency_sheet_step_file">Find your encrypted .kdbx vault file (and the key file or hardware key, if listed above).</string>
+    <string name="emergency_sheet_step_app">Open the file in Tessel Pass on Android, or in any app that reads KeePass KDBX 4 files, such as KeePassXC on a computer.</string>
+    <string name="emergency_sheet_step_password">Enter the handwritten master password (and choose the key file or touch the hardware key, if used).</string>
 
     <string name="shortcut_search_short">Search</string>
     <string name="shortcut_search_long">Search vault</string>

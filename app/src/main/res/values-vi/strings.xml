@@ -1597,6 +1597,25 @@ Kho của bạn luôn được mã hóa bằng khóa chính mọi lúc.</string>
     <string name="emergency_sheet_failed">Không thể tạo phiếu khôi phục khẩn cấp</string>
     <string name="emergency_sheet_title">Phiếu khôi phục khẩn cấp Tessel Pass</string>
     <string name="emergency_sheet_warning">In phiếu này ra, viết tay mật khẩu chính của bạn và cất giữ ở nơi an toàn.</string>
+    <string name="emergency_sheet_generated">Tạo ngày: %1$s · Định dạng chuẩn KeePass KDBX</string>
+    <string name="emergency_sheet_important">Quan trọng:</string>
+    <string name="emergency_sheet_details">Chi tiết kho</string>
+    <string name="emergency_sheet_vault_name">Tên kho</string>
+    <string name="emergency_sheet_vault_file">Tệp kho</string>
+    <string name="emergency_sheet_encryption">Mã hóa và dẫn xuất khóa</string>
+    <string name="emergency_sheet_key_file">Tệp khóa</string>
+    <string name="emergency_sheet_hardware_key">Khóa phần cứng</string>
+    <string name="emergency_sheet_required">Bắt buộc</string>
+    <string name="emergency_sheet_none">Không có</string>
+    <string name="emergency_sheet_challenge">Thử thách-phản hồi (khe %1$d)</string>
+    <string name="emergency_sheet_handwritten">Thông tin khôi phục viết tay</string>
+    <string name="emergency_sheet_master_password">Mật khẩu chính (chỉ viết bằng tay)</string>
+    <string name="emergency_sheet_locations">Nơi cất bản sao lưu của kho và tệp khóa</string>
+    <string name="emergency_sheet_notes">Ghi chú về khóa phần cứng và khôi phục</string>
+    <string name="emergency_sheet_how_to">Cách mở kho này khi ngoại tuyến</string>
+    <string name="emergency_sheet_step_file">Tìm tệp kho .kdbx đã mã hóa của bạn (và tệp khóa hoặc khóa phần cứng, nếu có ghi ở trên).</string>
+    <string name="emergency_sheet_step_app">Mở tệp trong Tessel Pass trên Android hoặc bất kỳ ứng dụng nào đọc được tệp KeePass KDBX 4, như KeePassXC trên máy tính.</string>
+    <string name="emergency_sheet_step_password">Nhập mật khẩu chính đã viết tay (và chọn tệp khóa hoặc chạm khóa phần cứng, nếu dùng).</string>
 
     <string name="shortcut_search_short">Tìm kiếm</string>
     <string name="shortcut_search_long">Tìm trong kho</string>

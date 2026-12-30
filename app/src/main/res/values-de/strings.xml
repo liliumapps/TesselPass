@@ -1658,6 +1658,25 @@ Dein Tresor bleibt jederzeit mit deinem Master-Schlüssel verschlüsselt.</strin
     <string name="emergency_sheet_failed">Notfallblatt konnte nicht erstellt werden</string>
     <string name="emergency_sheet_title">Tessel Pass Notfall-Wiederherstellungsblatt</string>
     <string name="emergency_sheet_warning">Drucke dieses Blatt aus, schreibe dein Master-Passwort von Hand auf und bewahre es sicher auf.</string>
+    <string name="emergency_sheet_generated">Erstellt: %1$s · Standardformat KeePass KDBX</string>
+    <string name="emergency_sheet_important">Wichtig:</string>
+    <string name="emergency_sheet_details">Tresordetails</string>
+    <string name="emergency_sheet_vault_name">Name des Tresors</string>
+    <string name="emergency_sheet_vault_file">Tresordatei</string>
+    <string name="emergency_sheet_encryption">Verschlüsselung und Schlüsselableitung</string>
+    <string name="emergency_sheet_key_file">Schlüsseldatei</string>
+    <string name="emergency_sheet_hardware_key">Hardware-Schlüssel</string>
+    <string name="emergency_sheet_required">Erforderlich</string>
+    <string name="emergency_sheet_none">Keine</string>
+    <string name="emergency_sheet_challenge">Challenge-Response (Slot %1$d)</string>
+    <string name="emergency_sheet_handwritten">Handschriftliche Angaben zur Wiederherstellung</string>
+    <string name="emergency_sheet_master_password">Master-Passwort (nur von Hand eintragen)</string>
+    <string name="emergency_sheet_locations">Wo die Sicherungen von Tresor und Schlüsseldatei liegen</string>
+    <string name="emergency_sheet_notes">Notizen zu Hardware-Schlüssel und Wiederherstellung</string>
+    <string name="emergency_sheet_how_to">So öffnest du diesen Tresor offline</string>
+    <string name="emergency_sheet_step_file">Suche deine verschlüsselte .kdbx-Tresordatei (und die Schlüsseldatei oder den Hardware-Schlüssel, falls oben genannt).</string>
+    <string name="emergency_sheet_step_app">Öffne die Datei in Tessel Pass auf Android oder in einer anderen App für KeePass-KDBX-4-Dateien, etwa KeePassXC am Computer.</string>
+    <string name="emergency_sheet_step_password">Gib das handschriftlich notierte Master-Passwort ein (und wähle die Schlüsseldatei oder berühre den Hardware-Schlüssel, falls verwendet).</string>
 
     <string name="shortcut_search_short">Suchen</string>
     <string name="shortcut_search_long">Tresor durchsuchen</string>

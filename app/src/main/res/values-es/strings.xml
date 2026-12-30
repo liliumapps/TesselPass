@@ -1750,6 +1750,25 @@ Tu bóveda permanece siempre cifrada con tu clave maestra.</string>
     <string name="emergency_sheet_failed">No se pudo crear la hoja de emergencia</string>
     <string name="emergency_sheet_title">Hoja de recuperación de emergencia de Tessel Pass</string>
     <string name="emergency_sheet_warning">Imprime esta hoja, escribe tu contraseña maestra a mano y guárdala en un lugar seguro.</string>
+    <string name="emergency_sheet_generated">Generado: %1$s · Formato estándar KeePass KDBX</string>
+    <string name="emergency_sheet_important">Importante:</string>
+    <string name="emergency_sheet_details">Datos de la bóveda</string>
+    <string name="emergency_sheet_vault_name">Nombre de la bóveda</string>
+    <string name="emergency_sheet_vault_file">Archivo de la bóveda</string>
+    <string name="emergency_sheet_encryption">Cifrado y derivación de clave</string>
+    <string name="emergency_sheet_key_file">Archivo de clave</string>
+    <string name="emergency_sheet_hardware_key">Llave física</string>
+    <string name="emergency_sheet_required">Obligatorio</string>
+    <string name="emergency_sheet_none">Ninguno</string>
+    <string name="emergency_sheet_challenge">Desafío-respuesta (ranura %1$d)</string>
+    <string name="emergency_sheet_handwritten">Información de recuperación escrita a mano</string>
+    <string name="emergency_sheet_master_password">Contraseña maestra (escribir solo a mano)</string>
+    <string name="emergency_sheet_locations">Dónde están las copias de la bóveda y del archivo de clave</string>
+    <string name="emergency_sheet_notes">Notas sobre la llave física y la recuperación</string>
+    <string name="emergency_sheet_how_to">Cómo abrir esta bóveda sin conexión</string>
+    <string name="emergency_sheet_step_file">Busca el archivo cifrado .kdbx de tu bóveda (y el archivo de clave o la llave física, si aparecen arriba).</string>
+    <string name="emergency_sheet_step_app">Abre el archivo en Tessel Pass en Android o en cualquier aplicación que lea archivos KeePass KDBX 4, como KeePassXC en un ordenador.</string>
+    <string name="emergency_sheet_step_password">Introduce la contraseña maestra escrita a mano (y elige el archivo de clave o toca la llave física, si se usan).</string>
 
     <string name="shortcut_search_short">Buscar</string>
     <string name="shortcut_search_long">Buscar en la bóveda</string>

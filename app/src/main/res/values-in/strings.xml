@@ -1597,6 +1597,25 @@ Brankas Anda tetap terenkripsi dengan kunci utama setiap saat.</string>
     <string name="emergency_sheet_failed">Tidak dapat membuat lembar darurat</string>
     <string name="emergency_sheet_title">Lembar Pemulihan Darurat Tessel Pass</string>
     <string name="emergency_sheet_warning">Cetak lembar ini, tulis sandi utama Anda dengan tangan, dan simpan di tempat aman.</string>
+    <string name="emergency_sheet_generated">Dibuat: %1$s · Format standar KeePass KDBX</string>
+    <string name="emergency_sheet_important">Penting:</string>
+    <string name="emergency_sheet_details">Detail brankas</string>
+    <string name="emergency_sheet_vault_name">Nama brankas</string>
+    <string name="emergency_sheet_vault_file">Berkas brankas</string>
+    <string name="emergency_sheet_encryption">Enkripsi dan derivasi kunci</string>
+    <string name="emergency_sheet_key_file">Berkas kunci</string>
+    <string name="emergency_sheet_hardware_key">Kunci perangkat keras</string>
+    <string name="emergency_sheet_required">Wajib</string>
+    <string name="emergency_sheet_none">Tidak ada</string>
+    <string name="emergency_sheet_challenge">Challenge-response (slot %1$d)</string>
+    <string name="emergency_sheet_handwritten">Informasi pemulihan tulisan tangan</string>
+    <string name="emergency_sheet_master_password">Kata sandi utama (tulis hanya dengan tangan)</string>
+    <string name="emergency_sheet_locations">Tempat cadangan brankas dan berkas kunci</string>
+    <string name="emergency_sheet_notes">Catatan kunci perangkat keras dan pemulihan</string>
+    <string name="emergency_sheet_how_to">Cara membuka brankas ini secara offline</string>
+    <string name="emergency_sheet_step_file">Cari berkas brankas .kdbx terenkripsi Anda (dan berkas kunci atau kunci perangkat keras, jika tercantum di atas).</string>
+    <string name="emergency_sheet_step_app">Buka berkas di Tessel Pass di Android, atau di aplikasi apa pun yang membaca berkas KeePass KDBX 4, seperti KeePassXC di komputer.</string>
+    <string name="emergency_sheet_step_password">Masukkan kata sandi utama yang ditulis tangan (dan pilih berkas kunci atau sentuh kunci perangkat keras, jika dipakai).</string>
 
     <string name="shortcut_search_short">Cari</string>
     <string name="shortcut_search_long">Cari brankas</string>

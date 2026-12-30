@@ -1780,6 +1780,25 @@ Twój sejf pozostaje zawsze zaszyfrowany kluczem głównym.</string>
     <string name="emergency_sheet_failed">Nie udało się utworzyć karty awaryjnej</string>
     <string name="emergency_sheet_title">Karta awaryjnego odzyskiwania Tessel Pass</string>
     <string name="emergency_sheet_warning">Wydrukuj tę kartę, wpisz ręcznie hasło główne i przechowuj ją w bezpiecznym miejscu.</string>
+    <string name="emergency_sheet_generated">Utworzono: %1$s · Standardowy format KeePass KDBX</string>
+    <string name="emergency_sheet_important">Ważne:</string>
+    <string name="emergency_sheet_details">Szczegóły sejfu</string>
+    <string name="emergency_sheet_vault_name">Nazwa sejfu</string>
+    <string name="emergency_sheet_vault_file">Plik sejfu</string>
+    <string name="emergency_sheet_encryption">Szyfrowanie i wyprowadzanie klucza</string>
+    <string name="emergency_sheet_key_file">Plik klucza</string>
+    <string name="emergency_sheet_hardware_key">Klucz sprzętowy</string>
+    <string name="emergency_sheet_required">Wymagany</string>
+    <string name="emergency_sheet_none">Brak</string>
+    <string name="emergency_sheet_challenge">Challenge-response (slot %1$d)</string>
+    <string name="emergency_sheet_handwritten">Odręczne informacje do odzyskiwania</string>
+    <string name="emergency_sheet_master_password">Hasło główne (wpisz tylko odręcznie)</string>
+    <string name="emergency_sheet_locations">Gdzie są kopie zapasowe sejfu i pliku klucza</string>
+    <string name="emergency_sheet_notes">Uwagi o kluczu sprzętowym i odzyskiwaniu</string>
+    <string name="emergency_sheet_how_to">Jak otworzyć ten sejf offline</string>
+    <string name="emergency_sheet_step_file">Znajdź zaszyfrowany plik sejfu .kdbx (oraz plik klucza lub klucz sprzętowy, jeśli podano je wyżej).</string>
+    <string name="emergency_sheet_step_app">Otwórz plik w Tessel Pass na Androidzie lub w dowolnej aplikacji obsługującej pliki KeePass KDBX 4, np. KeePassXC na komputerze.</string>
+    <string name="emergency_sheet_step_password">Wpisz zapisane odręcznie hasło główne (i wybierz plik klucza lub dotknij klucza sprzętowego, jeśli są używane).</string>
 
     <string name="shortcut_search_short">Szukaj</string>
     <string name="shortcut_search_long">Przeszukaj sejf</string>

@@ -1750,6 +1750,25 @@ Seu cofre permanece sempre criptografado com sua chave mestra.</string>
     <string name="emergency_sheet_failed">Não foi possível criar a folha de emergência</string>
     <string name="emergency_sheet_title">Folha de recuperação de emergência do Tessel Pass</string>
     <string name="emergency_sheet_warning">Imprima esta folha, escreva sua senha mestra à mão e guarde-a em um local seguro.</string>
+    <string name="emergency_sheet_generated">Gerado em: %1$s · Formato padrão KeePass KDBX</string>
+    <string name="emergency_sheet_important">Importante:</string>
+    <string name="emergency_sheet_details">Detalhes do cofre</string>
+    <string name="emergency_sheet_vault_name">Nome do cofre</string>
+    <string name="emergency_sheet_vault_file">Arquivo do cofre</string>
+    <string name="emergency_sheet_encryption">Criptografia e derivação de chave</string>
+    <string name="emergency_sheet_key_file">Arquivo de chave</string>
+    <string name="emergency_sheet_hardware_key">Chave de hardware</string>
+    <string name="emergency_sheet_required">Obrigatório</string>
+    <string name="emergency_sheet_none">Nenhum</string>
+    <string name="emergency_sheet_challenge">Desafio-resposta (slot %1$d)</string>
+    <string name="emergency_sheet_handwritten">Informações de recuperação escritas à mão</string>
+    <string name="emergency_sheet_master_password">Senha mestra (escreva somente à mão)</string>
+    <string name="emergency_sheet_locations">Onde estão os backups do cofre e do arquivo de chave</string>
+    <string name="emergency_sheet_notes">Notas sobre a chave de hardware e a recuperação</string>
+    <string name="emergency_sheet_how_to">Como abrir este cofre offline</string>
+    <string name="emergency_sheet_step_file">Encontre o arquivo criptografado .kdbx do seu cofre (e o arquivo de chave ou a chave de hardware, se listados acima).</string>
+    <string name="emergency_sheet_step_app">Abra o arquivo no Tessel Pass no Android ou em qualquer app que leia arquivos KeePass KDBX 4, como o KeePassXC no computador.</string>
+    <string name="emergency_sheet_step_password">Digite a senha mestra escrita à mão (e escolha o arquivo de chave ou toque na chave de hardware, se usados).</string>
 
     <string name="shortcut_search_short">Buscar</string>
     <string name="shortcut_search_long">Buscar no cofre</string>

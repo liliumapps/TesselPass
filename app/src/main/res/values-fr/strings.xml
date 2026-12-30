@@ -1714,6 +1714,25 @@ Votre coffre reste chiffré à tout moment avec votre clé principale.</string>
     <string name="emergency_sheet_failed">Impossible de créer la fiche d\'urgence</string>
     <string name="emergency_sheet_title">Fiche de récupération d\'urgence Tessel Pass</string>
     <string name="emergency_sheet_warning">Imprimez cette fiche, écrivez votre mot de passe principal à la main et rangez-la en lieu sûr.</string>
+    <string name="emergency_sheet_generated">Créé le : %1$s · Format standard KeePass KDBX</string>
+    <string name="emergency_sheet_important">Important :</string>
+    <string name="emergency_sheet_details">Détails du coffre</string>
+    <string name="emergency_sheet_vault_name">Nom du coffre</string>
+    <string name="emergency_sheet_vault_file">Fichier du coffre</string>
+    <string name="emergency_sheet_encryption">Chiffrement et dérivation de clé</string>
+    <string name="emergency_sheet_key_file">Fichier clé</string>
+    <string name="emergency_sheet_hardware_key">Clé matérielle</string>
+    <string name="emergency_sheet_required">Obligatoire</string>
+    <string name="emergency_sheet_none">Aucun</string>
+    <string name="emergency_sheet_challenge">Défi-réponse (emplacement %1$d)</string>
+    <string name="emergency_sheet_handwritten">Informations de récupération manuscrites</string>
+    <string name="emergency_sheet_master_password">Mot de passe principal (à écrire uniquement à la main)</string>
+    <string name="emergency_sheet_locations">Où se trouvent les sauvegardes du coffre et du fichier clé</string>
+    <string name="emergency_sheet_notes">Notes sur la clé matérielle et la récupération</string>
+    <string name="emergency_sheet_how_to">Comment ouvrir ce coffre hors ligne</string>
+    <string name="emergency_sheet_step_file">Retrouvez votre fichier de coffre chiffré .kdbx (et le fichier clé ou la clé matérielle, s\'ils sont indiqués ci-dessus).</string>
+    <string name="emergency_sheet_step_app">Ouvrez le fichier dans Tessel Pass sur Android, ou dans toute application lisant les fichiers KeePass KDBX 4, comme KeePassXC sur ordinateur.</string>
+    <string name="emergency_sheet_step_password">Saisissez le mot de passe principal manuscrit (et choisissez le fichier clé ou touchez la clé matérielle, le cas échéant).</string>
 
     <string name="shortcut_search_short">Rechercher</string>
     <string name="shortcut_search_long">Rechercher dans le coffre</string>

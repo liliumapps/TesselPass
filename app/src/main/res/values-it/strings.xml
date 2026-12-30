@@ -1714,6 +1714,25 @@ L\'archivio rimane sempre crittografato con la tua chiave principale.</string>
     <string name="emergency_sheet_failed">Impossibile creare il foglio di emergenza</string>
     <string name="emergency_sheet_title">Foglio di recupero di emergenza Tessel Pass</string>
     <string name="emergency_sheet_warning">Stampa questo foglio, scrivi la tua password principale a mano e conservalo in un luogo sicuro.</string>
+    <string name="emergency_sheet_generated">Creato: %1$s · Formato standard KeePass KDBX</string>
+    <string name="emergency_sheet_important">Importante:</string>
+    <string name="emergency_sheet_details">Dettagli della cassaforte</string>
+    <string name="emergency_sheet_vault_name">Nome della cassaforte</string>
+    <string name="emergency_sheet_vault_file">File della cassaforte</string>
+    <string name="emergency_sheet_encryption">Crittografia e derivazione della chiave</string>
+    <string name="emergency_sheet_key_file">File chiave</string>
+    <string name="emergency_sheet_hardware_key">Chiave hardware</string>
+    <string name="emergency_sheet_required">Richiesto</string>
+    <string name="emergency_sheet_none">Nessuno</string>
+    <string name="emergency_sheet_challenge">Challenge-response (slot %1$d)</string>
+    <string name="emergency_sheet_handwritten">Informazioni di recupero scritte a mano</string>
+    <string name="emergency_sheet_master_password">Password principale (da scrivere solo a mano)</string>
+    <string name="emergency_sheet_locations">Dove sono i backup della cassaforte e del file chiave</string>
+    <string name="emergency_sheet_notes">Note su chiave hardware e recupero</string>
+    <string name="emergency_sheet_how_to">Come aprire questa cassaforte offline</string>
+    <string name="emergency_sheet_step_file">Trova il file cifrato .kdbx della cassaforte (e il file chiave o la chiave hardware, se indicati sopra).</string>
+    <string name="emergency_sheet_step_app">Apri il file in Tessel Pass su Android o in qualsiasi app che legga i file KeePass KDBX 4, come KeePassXC su computer.</string>
+    <string name="emergency_sheet_step_password">Inserisci la password principale scritta a mano (e scegli il file chiave o tocca la chiave hardware, se usati).</string>
 
     <string name="shortcut_search_short">Cerca</string>
     <string name="shortcut_search_long">Cerca nella cassaforte</string>

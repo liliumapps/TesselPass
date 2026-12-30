@@ -1780,6 +1780,25 @@
     <string name="emergency_sheet_failed">Не вдалося створити аркуш відновлення</string>
     <string name="emergency_sheet_title">Аркуш екстреного відновлення Tessel Pass</string>
     <string name="emergency_sheet_warning">Роздрукуйте цей аркуш, впишіть головний пароль від руки та зберігайте його в надійному місці.</string>
+    <string name="emergency_sheet_generated">Створено: %1$s · Стандартний формат KeePass KDBX</string>
+    <string name="emergency_sheet_important">Важливо:</string>
+    <string name="emergency_sheet_details">Відомості про сховище</string>
+    <string name="emergency_sheet_vault_name">Назва сховища</string>
+    <string name="emergency_sheet_vault_file">Файл сховища</string>
+    <string name="emergency_sheet_encryption">Шифрування та формування ключа</string>
+    <string name="emergency_sheet_key_file">Файл-ключ</string>
+    <string name="emergency_sheet_hardware_key">Апаратний ключ</string>
+    <string name="emergency_sheet_required">Потрібен</string>
+    <string name="emergency_sheet_none">Немає</string>
+    <string name="emergency_sheet_challenge">Запит-відповідь (слот %1$d)</string>
+    <string name="emergency_sheet_handwritten">Дані для відновлення, вписані від руки</string>
+    <string name="emergency_sheet_master_password">Головний пароль (вписуйте лише від руки)</string>
+    <string name="emergency_sheet_locations">Де зберігаються копії сховища та файлу-ключа</string>
+    <string name="emergency_sheet_notes">Нотатки про апаратний ключ і відновлення</string>
+    <string name="emergency_sheet_how_to">Як відкрити це сховище без інтернету</string>
+    <string name="emergency_sheet_step_file">Знайдіть зашифрований файл сховища .kdbx (і файл-ключ або апаратний ключ, якщо їх зазначено вище).</string>
+    <string name="emergency_sheet_step_app">Відкрийте файл у Tessel Pass на Android або в будь-якому застосунку, що читає файли KeePass KDBX 4, наприклад KeePassXC на комп\'ютері.</string>
+    <string name="emergency_sheet_step_password">Введіть записаний від руки головний пароль (і виберіть файл-ключ або торкніться апаратного ключа, якщо вони використовуються).</string>
 
     <string name="shortcut_search_short">Пошук</string>
     <string name="shortcut_search_long">Пошук у сховищі</string>

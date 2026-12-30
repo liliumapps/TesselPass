@@ -29,7 +29,7 @@ class EmergencySheetTest {
         assertTrue(html.contains("KDBX 4.x · ChaCha20 · Argon2id"))
         assertTrue(html.contains("family.keyx"))
         assertTrue(html.contains(fp))
-        assertTrue(html.contains("Slot 2"))
+        assertTrue(html.contains("slot 2"))
         // Strictly offline: no http(s) links or scripts.
         assertFalse(html.contains("http://"))
         assertFalse(html.contains("https://"))
@@ -45,5 +45,21 @@ class EmergencySheetTest {
         assertNotEquals(fp1, fp2)
         // 8 groups of 4 hex chars separated by dashes (39 chars total).
         assertEquals(39, fp1.length)
+    }
+
+    @Test
+    fun `the whole sheet is in the language of the labels`() {
+        val html = EmergencySheet.renderHtml(
+            EmergencySheet.Metadata(
+                vaultName = "V", fileLocation = "v.kdbx", formatSummary = "KDBX 4.1",
+                labels = EmergencySheet.Labels(language = "de", generated = "Erstellt: heute", details = "Tresordetails", none = "Keine", keyFile = "Schlüssel & Datei"),
+            ),
+        )
+        assertTrue(html.contains("<html lang=\"de\">"))
+        assertTrue(html.contains("Erstellt: heute"))
+        assertTrue(html.contains("<h2>Tresordetails</h2>"))
+        assertTrue(html.contains("<td>Keine</td>"))
+        assertTrue(html.contains("Schlüssel &amp; Datei"))
+        assertFalse(html.contains("Generated:"))
     }
 }

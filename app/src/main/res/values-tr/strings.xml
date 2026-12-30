@@ -1658,6 +1658,25 @@ Kasanız her zaman ana anahtarınızla şifreli kalır.</string>
     <string name="emergency_sheet_failed">Acil durum belgesi oluşturulamadı</string>
     <string name="emergency_sheet_title">Tessel Pass Acil Durum Kurtarma Belgesi</string>
     <string name="emergency_sheet_warning">Bu belgeyi yazdırın, ana parolanızı elle yazın ve güvenli bir yerde saklayın.</string>
+    <string name="emergency_sheet_generated">Oluşturulma: %1$s · Standart KeePass KDBX biçimi</string>
+    <string name="emergency_sheet_important">Önemli:</string>
+    <string name="emergency_sheet_details">Kasa ayrıntıları</string>
+    <string name="emergency_sheet_vault_name">Kasa adı</string>
+    <string name="emergency_sheet_vault_file">Kasa dosyası</string>
+    <string name="emergency_sheet_encryption">Şifreleme ve anahtar türetme</string>
+    <string name="emergency_sheet_key_file">Anahtar dosyası</string>
+    <string name="emergency_sheet_hardware_key">Donanım anahtarı</string>
+    <string name="emergency_sheet_required">Gerekli</string>
+    <string name="emergency_sheet_none">Yok</string>
+    <string name="emergency_sheet_challenge">Sınama-yanıt (yuva %1$d)</string>
+    <string name="emergency_sheet_handwritten">Elle yazılan kurtarma bilgileri</string>
+    <string name="emergency_sheet_master_password">Ana parola (yalnızca elle yazın)</string>
+    <string name="emergency_sheet_locations">Kasa ve anahtar dosyası yedeklerinin yeri</string>
+    <string name="emergency_sheet_notes">Donanım anahtarı ve kurtarma notları</string>
+    <string name="emergency_sheet_how_to">Bu kasa çevrimdışı nasıl açılır</string>
+    <string name="emergency_sheet_step_file">Şifreli .kdbx kasa dosyanızı bulun (yukarıda yazıyorsa anahtar dosyasını veya donanım anahtarını da).</string>
+    <string name="emergency_sheet_step_app">Dosyayı Android\'de Tessel Pass ile veya bilgisayarda KeePassXC gibi KeePass KDBX 4 dosyalarını okuyan bir uygulamayla açın.</string>
+    <string name="emergency_sheet_step_password">Elle yazılmış ana parolayı girin (kullanılıyorsa anahtar dosyasını seçin veya donanım anahtarına dokunun).</string>
 
     <string name="shortcut_search_short">Ara</string>
     <string name="shortcut_search_long">Kasada ara</string>
