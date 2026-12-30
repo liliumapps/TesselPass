@@ -1629,4 +1629,13 @@ De um navegador: Gerenciador de senhas › Configurações › Exportar senhas (
         <item quantity="one">%1$d versão</item>
         <item quantity="other">%1$d versões</item>
     </plurals>
+
+    <string name="vault_read_only_error">Este cofre está no modo somente leitura.</string>
+    <string name="vault_read_only_banner">Somente leitura · apenas visualizar, copiar e preencher</string>
+    <string name="settings_vault_read_only">Modo somente leitura</string>
+    <string name="settings_vault_read_only_subtitle">Bloquear edições e gravações neste arquivo do cofre</string>
+    <string name="settings_reload_file">Recarregar do arquivo</string>
+    <string name="settings_reload_file_subtitle">Buscar e mesclar alterações externas do Syncthing, Nextcloud ou KeePassXC</string>
+    <string name="settings_reload_file_checked">Última verificação às %1$s</string>
+    <string name="settings_reload_merged">Sincronizado: %1$d adicionados, %2$d atualizados, %3$d removidos</string>
 </resources>

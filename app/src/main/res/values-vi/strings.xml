@@ -1477,4 +1477,13 @@ Từ trình duyệt: Trình quản lý mật khẩu › Cài đặt › Xuất m
     <plurals name="item_detail_version_count">
         <item quantity="other">%1$d phiên bản</item>
     </plurals>
+
+    <string name="vault_read_only_error">Kho này đang ở chế độ chỉ đọc.</string>
+    <string name="vault_read_only_banner">Chế độ chỉ đọc · chỉ xem, sao chép và tự động điền</string>
+    <string name="settings_vault_read_only">Chế độ chỉ đọc</string>
+    <string name="settings_vault_read_only_subtitle">Chặn chỉnh sửa và ghi vào tệp kho này</string>
+    <string name="settings_reload_file">Tải lại từ tệp</string>
+    <string name="settings_reload_file_subtitle">Tải và gộp thay đổi từ bên ngoài qua Syncthing, Nextcloud hoặc KeePassXC</string>
+    <string name="settings_reload_file_checked">Kiểm tra lần cuối lúc %1$s</string>
+    <string name="settings_reload_merged">Đã đồng bộ: thêm %1$d, cập nhật %2$d, xóa %3$d</string>
 </resources>

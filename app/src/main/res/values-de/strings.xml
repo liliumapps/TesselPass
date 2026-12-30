@@ -1537,4 +1537,13 @@ Per Browser-Export: Passwortmanager › Einstellungen › Passwörter exportiere
         <item quantity="one">%1$d Version</item>
         <item quantity="other">%1$d Versionen</item>
     </plurals>
+
+    <string name="vault_read_only_error">Dieser Tresor ist schreibgeschützt.</string>
+    <string name="vault_read_only_banner">Schreibgeschützt · nur Ansehen, Kopieren und AutoFill</string>
+    <string name="settings_vault_read_only">Schreibgeschützter Modus</string>
+    <string name="settings_vault_read_only_subtitle">Änderungen und Schreibzugriffe auf diese Tresordatei sperren</string>
+    <string name="settings_reload_file">Aus Datei neu laden</string>
+    <string name="settings_reload_file_subtitle">Externe Änderungen aus Syncthing, Nextcloud oder KeePassXC zusammenführen</string>
+    <string name="settings_reload_file_checked">Zuletzt geprüft um %1$s</string>
+    <string name="settings_reload_merged">Synchronisiert: %1$d neu, %2$d aktualisiert, %3$d entfernt</string>
 </resources>

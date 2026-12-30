@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.liliumapps.tesselpass.data.repository.SettingsRepository
@@ -274,6 +275,9 @@ class ItemDetailViewModel @Inject constructor(
 
     /** False when the vault has no trash (its recycle bin is off): deleting is then for good. */
     val hasTrash: StateFlow<Boolean> = repository.hasTrash
+
+    val readOnly: StateFlow<Boolean> = repository.readOnly
+        .stateIn(viewModelScope, kotlinx.coroutines.flow.SharingStarted.WhileSubscribed(5000), repository.isReadOnly)
 
     fun moveToTrash(now: Long) {
         val id = itemId ?: return

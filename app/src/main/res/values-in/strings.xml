@@ -1477,4 +1477,13 @@ Dari peramban: buka Pengelola Kata Sandi › Setelan › Ekspor kata sandi (.csv
     <plurals name="item_detail_version_count">
         <item quantity="other">%1$d versi</item>
     </plurals>
+
+    <string name="vault_read_only_error">Brankas ini dalam mode baca saja.</string>
+    <string name="vault_read_only_banner">Mode baca saja · hanya lihat, salin, dan isi otomatis</string>
+    <string name="settings_vault_read_only">Mode baca saja</string>
+    <string name="settings_vault_read_only_subtitle">Blokir pengeditan dan penulisan ke file brankas ini</string>
+    <string name="settings_reload_file">Muat ulang dari file</string>
+    <string name="settings_reload_file_subtitle">Tarik dan gabungkan perubahan luar dari Syncthing, Nextcloud, atau KeePassXC</string>
+    <string name="settings_reload_file_checked">Terakhir diperiksa pukul %1$s</string>
+    <string name="settings_reload_merged">Disinkronkan: %1$d ditambah, %2$d diperbarui, %3$d dihapus</string>
 </resources>

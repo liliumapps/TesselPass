@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -61,6 +62,14 @@ class VaultRepository @Inject constructor(
     /** False when the vault has its recycle bin turned off: deleting an item is then for good. */
     private val _hasTrash = MutableStateFlow(true)
     val hasTrash: StateFlow<Boolean> = _hasTrash.asStateFlow()
+
+    /** True when the active vault is in read-only mode. */
+    val readOnly: Flow<Boolean> = crypto.activeVault.map { it?.readOnly == true }
+    val isReadOnly: Boolean get() = crypto.isReadOnly
+    val lastSyncedAt: StateFlow<Long?> = crypto.lastSyncedAt
+    val isExternalFile: Flow<Boolean> = crypto.location.map { it is com.liliumapps.tesselpass.security.VaultStorage.Location.Document }
+
+    suspend fun reloadFromFile(): VaultCrypto.ReloadResult = crypto.reloadFromExternalFile()
 
     private val mutex = Mutex()
     private val cacheLock = Any()

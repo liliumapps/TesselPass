@@ -124,6 +124,7 @@ fun ItemDetailScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val hasTrash by viewModel.hasTrash.collectAsStateWithLifecycle()
+    val readOnly by viewModel.readOnly.collectAsStateWithLifecycle()
     val toast = LocalToast.current
     val uiToast = rememberUiToast()
     val context = LocalContext.current
@@ -173,12 +174,14 @@ fun ItemDetailScreen(
         topBar = {
             QpTopBar(title = item?.title?.ifBlank { stringResource(R.string.item_untitled) }.orEmpty(), onBack = onBack, large = true, scrollBehavior = scroll) {
                 if (item != null) {
-                    IconButton(onClick = { viewModel.toggleFavorite(System.currentTimeMillis()) }) {
-                        Icon(
-                            if (item.favorite) Icons.Filled.Star else Icons.Filled.StarBorder,
-                            contentDescription = stringResource(if (item.favorite) R.string.item_detail_unfavorite else R.string.item_detail_favorite),
-                            tint = if (item.favorite) MaterialTheme.ext.warn else MaterialTheme.ext.textMed,
-                        )
+                    if (!readOnly) {
+                        IconButton(onClick = { viewModel.toggleFavorite(System.currentTimeMillis()) }) {
+                            Icon(
+                                if (item.favorite) Icons.Filled.Star else Icons.Filled.StarBorder,
+                                contentDescription = stringResource(if (item.favorite) R.string.item_detail_unfavorite else R.string.item_detail_favorite),
+                                tint = if (item.favorite) MaterialTheme.ext.warn else MaterialTheme.ext.textMed,
+                            )
+                        }
                     }
                     if (secretKeys.isNotEmpty()) {
                         IconButton(onClick = { revealedKeys = if (allRevealed) emptyList() else secretKeys }) {
@@ -188,7 +191,9 @@ fun ItemDetailScreen(
                             )
                         }
                     }
-                    IconButton(onClick = onEdit) { Icon(Icons.Filled.Edit, contentDescription = stringResource(R.string.action_edit)) }
+                    if (!readOnly) {
+                        IconButton(onClick = onEdit) { Icon(Icons.Filled.Edit, contentDescription = stringResource(R.string.action_edit)) }
+                    }
                 }
             }
         },
@@ -385,15 +390,17 @@ fun ItemDetailScreen(
                 onDeleteVersion = viewModel::deleteHistoryVersion,
             )
 
-            Spacer(Modifier.height(16.dp))
-            QpGroup {
-                item {
-                    QpRow(
-                        title = stringResource(if (hasTrash) R.string.item_detail_trash else R.string.action_delete),
-                        titleColor = MaterialTheme.ext.danger,
-                        leading = { LeadingIcon(Icons.Filled.Delete, tint = MaterialTheme.ext.danger, background = MaterialTheme.ext.dangerSoft) },
-                        onClick = { confirmTrash = true },
-                    )
+            if (!readOnly) {
+                Spacer(Modifier.height(16.dp))
+                QpGroup {
+                    item {
+                        QpRow(
+                            title = stringResource(if (hasTrash) R.string.item_detail_trash else R.string.action_delete),
+                            titleColor = MaterialTheme.ext.danger,
+                            leading = { LeadingIcon(Icons.Filled.Delete, tint = MaterialTheme.ext.danger, background = MaterialTheme.ext.dangerSoft) },
+                            onClick = { confirmTrash = true },
+                        )
+                    }
                 }
             }
         }

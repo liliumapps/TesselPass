@@ -60,6 +60,11 @@ class SettingsViewModel @Inject constructor(
     val location: StateFlow<VaultStorage.Location> =
         crypto.location.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), VaultStorage.Location.AppStorage)
 
+    val lastSyncedAt: StateFlow<Long?> = crypto.lastSyncedAt
+
+    private val _reloading = MutableStateFlow(false)
+    val reloading: StateFlow<Boolean> = _reloading.asStateFlow()
+
     val keyFileLocation: StateFlow<VaultStorage.KeyFileLocation?> =
         crypto.keyFileLocation.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
@@ -137,6 +142,32 @@ class SettingsViewModel @Inject constructor(
 
     fun renameVault(name: String) {
         viewModelScope.launch { crypto.renameVault(name) }
+    }
+
+    fun setReadOnly(readOnly: Boolean) {
+        viewModelScope.launch { crypto.setVaultReadOnly(readOnly) }
+    }
+
+    fun reloadVault(onResult: (UiText) -> Unit) {
+        if (_reloading.value) return
+        viewModelScope.launch {
+            _reloading.value = true
+            try {
+                val msg = when (val res = repository.reloadFromFile()) {
+                    VaultCrypto.ReloadResult.UpToDate -> uiText(R.string.backup_up_to_date)
+                    is VaultCrypto.ReloadResult.Merged -> {
+                        val total = res.added + res.updated + res.removed
+                        if (total == 0) uiText(R.string.backup_up_to_date)
+                        else uiText(R.string.settings_reload_merged, res.added, res.updated, res.removed)
+                    }
+                    VaultCrypto.ReloadResult.NeedsYubiKey -> uiText(R.string.vault_error_merge_needs_yubikey)
+                    is VaultCrypto.ReloadResult.Error -> res.text
+                }
+                onResult(msg)
+            } finally {
+                _reloading.value = false
+            }
+        }
     }
 
     /** Set or clear the vault's KDBX color (Pro); shifts the app accent while this vault is active. */

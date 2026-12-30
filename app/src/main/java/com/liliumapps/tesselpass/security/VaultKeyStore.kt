@@ -56,6 +56,8 @@ data class VaultProfile(
     val color: String? = null,
     /** Pinned to the top of the multi-vault unlock screen. */
     val favorite: Boolean = false,
+    /** When true, the vault can be unlocked, searched and copied, but writes are blocked. */
+    val readOnly: Boolean = false,
 ) {
     val usesYubiKey: Boolean get() = yubiKeySlot != null
 
@@ -73,6 +75,7 @@ data class VaultProfile(
         yubiKeySlot?.let { put("yubiKeySlot", it) }
         color?.let { put("color", it) }
         if (favorite) put("favorite", true)
+        if (readOnly) put("readOnly", true)
     }
 
     internal companion object {
@@ -93,6 +96,7 @@ data class VaultProfile(
             yubiKeySlot = o.optInt("yubiKeySlot", 0).takeIf { it == 1 || it == 2 },
             color = o.optNonBlank("color"),
             favorite = o.optBoolean("favorite", false),
+            readOnly = o.optBoolean("readOnly", false),
         )
     }
 }

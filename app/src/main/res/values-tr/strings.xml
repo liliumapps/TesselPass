@@ -1537,4 +1537,13 @@ Tarayıcıdan: Parola Yöneticisi › Ayarlar › Parolaları dışa aktar (.csv
         <item quantity="one">%1$d sürüm</item>
         <item quantity="other">%1$d sürüm</item>
     </plurals>
+
+    <string name="vault_read_only_error">Bu kasa salt okunur modda.</string>
+    <string name="vault_read_only_banner">Salt okunur mod · yalnızca görüntüleme, kopyalama ve otomatik doldurma</string>
+    <string name="settings_vault_read_only">Salt okunur mod</string>
+    <string name="settings_vault_read_only_subtitle">Bu kasa dosyasına düzenleme ve yazmayı engelle</string>
+    <string name="settings_reload_file">Dosyadan yeniden yükle</string>
+    <string name="settings_reload_file_subtitle">Syncthing, Nextcloud veya KeePassXC\'deki dış değişiklikleri al ve birleştir</string>
+    <string name="settings_reload_file_checked">Son kontrol: %1$s</string>
+    <string name="settings_reload_merged">Eşitlendi: %1$d eklendi, %2$d güncellendi, %3$d silindi</string>
 </resources>

@@ -1657,4 +1657,13 @@ Z przeglądarki: Menedżer haseł › Ustawienia › Eksportuj hasła (.csv), sk
         <item quantity="many">%1$d wersji</item>
         <item quantity="other">%1$d wersji</item>
     </plurals>
+
+    <string name="vault_read_only_error">Ten sejf jest w trybie tylko do odczytu.</string>
+    <string name="vault_read_only_banner">Tryb tylko do odczytu · tylko podgląd, kopiowanie i autouzupełnianie</string>
+    <string name="settings_vault_read_only">Tryb tylko do odczytu</string>
+    <string name="settings_vault_read_only_subtitle">Zablokuj edycję i zapis w tym pliku sejfu</string>
+    <string name="settings_reload_file">Wczytaj ponownie z pliku</string>
+    <string name="settings_reload_file_subtitle">Pobierz i scal zewnętrzne zmiany z Syncthing, Nextcloud lub KeePassXC</string>
+    <string name="settings_reload_file_checked">Ostatnio sprawdzono o %1$s</string>
+    <string name="settings_reload_merged">Zsynchronizowano: %1$d dodano, %2$d zaktualizowano, %3$d usunięto</string>
 </resources>

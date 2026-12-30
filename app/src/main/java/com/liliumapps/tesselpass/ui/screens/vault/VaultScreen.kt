@@ -47,6 +47,7 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.Tag
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.Tune
@@ -177,6 +178,8 @@ fun VaultScreen(
     var newFolder by remember { mutableStateOf(false) }
     var editingFolder by remember { mutableStateOf<com.liliumapps.tesselpass.domain.Folder?>(null) }
     val hasTrash by viewModel.hasTrash.collectAsStateWithLifecycle()
+    val readOnly by viewModel.readOnly.collectAsStateWithLifecycle()
+    val isExternalFile by viewModel.isExternalFile.collectAsStateWithLifecycle()
     // Without a trash, deleting from the list is for good, so it's confirmed first.
     var deletingForGood by remember { mutableStateOf<String?>(null) }
     var searching by remember { mutableStateOf(false) }
@@ -291,6 +294,11 @@ fun VaultScreen(
                         }
                     }
                 }
+                if (isExternalFile) {
+                    IconButton(onClick = { viewModel.reloadFromFile(toast) }) {
+                        Icon(Icons.Filled.Sync, contentDescription = stringResource(R.string.settings_reload_file))
+                    }
+                }
                 IconButton(onClick = onSettings) { Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.vault_settings)) }
             }
         },
@@ -328,6 +336,13 @@ fun VaultScreen(
             // A filter from the sheet or the tag row stays visible, so it's never on unseen.
             if (state.filter != VaultFilter.All && !(searching && state.filter is VaultFilter.Tag)) {
                 ActiveFilter(state.filter, onClear = { viewModel.setFilter(VaultFilter.All) })
+            }
+            if (readOnly) {
+                com.liliumapps.tesselpass.ui.design.InfoNote(
+                    stringResource(R.string.vault_read_only_banner),
+                    tone = BadgeTone.Warn,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                )
             }
 
             HorizontalPager(

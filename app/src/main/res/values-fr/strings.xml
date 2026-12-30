@@ -1593,4 +1593,13 @@ Depuis un navigateur : Gestionnaire de mots de passe › Paramètres › Exporte
         <item quantity="one">%1$d version</item>
         <item quantity="other">%1$d versions</item>
     </plurals>
+
+    <string name="vault_read_only_error">Ce coffre est en lecture seule.</string>
+    <string name="vault_read_only_banner">Lecture seule · consultation, copie et remplissage uniquement</string>
+    <string name="settings_vault_read_only">Mode lecture seule</string>
+    <string name="settings_vault_read_only_subtitle">Empêcher toute modification ou écriture dans ce coffre</string>
+    <string name="settings_reload_file">Recharger depuis le fichier</string>
+    <string name="settings_reload_file_subtitle">Récupérer et fusionner les modifications externes de Syncthing, Nextcloud ou KeePassXC</string>
+    <string name="settings_reload_file_checked">Dernière vérification à %1$s</string>
+    <string name="settings_reload_merged">Synchronisé : %1$d ajoutés, %2$d mis à jour, %3$d supprimés</string>
 </resources>

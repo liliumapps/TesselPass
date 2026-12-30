@@ -40,6 +40,7 @@ import androidx.compose.material.icons.filled.Screenshot
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material.icons.outlined.Info
@@ -136,6 +137,8 @@ fun SettingsScreen(
     val vault by viewModel.vault.collectAsStateWithLifecycle()
     val vaultCount by viewModel.vaultCount.collectAsStateWithLifecycle()
     val location by viewModel.location.collectAsStateWithLifecycle()
+    val lastSyncedAt by viewModel.lastSyncedAt.collectAsStateWithLifecycle()
+    val reloading by viewModel.reloading.collectAsStateWithLifecycle()
     val trashCount by viewModel.trashCount.collectAsStateWithLifecycle()
     val hasTrash by viewModel.hasTrash.collectAsStateWithLifecycle()
     val appLanguage by viewModel.appLanguage.collectAsStateWithLifecycle()
@@ -240,6 +243,33 @@ fun SettingsScreen(
                         stringResource(if (location is VaultStorage.Location.AppStorage) R.string.settings_vault_file_phone else R.string.settings_vault_file_folder),
                         leading = { LeadingIcon(if (location is VaultStorage.Location.AppStorage) Icons.Filled.Lock else Icons.Filled.Folder) },
                     ) { moving = true }
+                }
+                if (location is VaultStorage.Location.Document) {
+                    item {
+                        val syncedLabel = lastSyncedAt?.let {
+                            java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(java.util.Date(it))
+                        }
+                        QpRow(
+                            title = stringResource(R.string.settings_reload_file),
+                            subtitle = if (syncedLabel != null) {
+                                stringResource(R.string.settings_reload_file_checked, syncedLabel)
+                            } else {
+                                stringResource(R.string.settings_reload_file_subtitle)
+                            },
+                            leading = { LeadingIcon(Icons.Filled.Sync, tint = MaterialTheme.colorScheme.primary, background = MaterialTheme.ext.accentSoft) },
+                            enabled = !reloading,
+                            onClick = { viewModel.reloadVault(uiToast) },
+                        )
+                    }
+                }
+                item {
+                    QpSwitchRow(
+                        title = stringResource(R.string.settings_vault_read_only),
+                        subtitle = stringResource(R.string.settings_vault_read_only_subtitle),
+                        checked = vault?.readOnly == true,
+                        leading = { LeadingIcon(Icons.Filled.Lock) },
+                        onCheckedChange = viewModel::setReadOnly,
+                    )
                 }
                 item { QpRow(stringResource(R.string.settings_import_export), subtitle = stringResource(R.string.settings_import_export_subtitle), leading = { LeadingIcon(Icons.Filled.ImportExport) }, showChevron = true, onClick = onImportExport) }
             }

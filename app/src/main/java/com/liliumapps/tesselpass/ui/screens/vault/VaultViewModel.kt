@@ -240,6 +240,27 @@ class VaultViewModel @Inject constructor(
     /** False when the vault has no trash (its recycle bin is off): deleting is then for good. */
     val hasTrash: StateFlow<Boolean> = repository.hasTrash
 
+    val readOnly: StateFlow<Boolean> = repository.readOnly
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), repository.isReadOnly)
+
+    val isExternalFile: StateFlow<Boolean> = repository.isExternalFile
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    fun reloadFromFile(onResult: (UiText) -> Unit) {
+        viewModelScope.launch {
+            val msg = when (val res = repository.reloadFromFile()) {
+                VaultCrypto.ReloadResult.UpToDate -> uiText(R.string.backup_up_to_date)
+                is VaultCrypto.ReloadResult.Merged -> {
+                    if (res.added + res.updated + res.removed == 0) uiText(R.string.backup_up_to_date)
+                    else uiText(R.string.settings_reload_merged, res.added, res.updated, res.removed)
+                }
+                VaultCrypto.ReloadResult.NeedsYubiKey -> uiText(R.string.vault_error_merge_needs_yubikey)
+                is VaultCrypto.ReloadResult.Error -> res.text
+            }
+            onResult(msg)
+        }
+    }
+
     fun itemTitle(id: String): String? = repository.getById(id)?.title
 
     fun moveToTrash(id: String, now: Long) {

@@ -1657,4 +1657,13 @@
         <item quantity="many">%1$d версій</item>
         <item quantity="other">%1$d версій</item>
     </plurals>
+
+    <string name="vault_read_only_error">Це сховище відкрито лише для читання.</string>
+    <string name="vault_read_only_banner">Лише читання · перегляд, копіювання та автозаповнення</string>
+    <string name="settings_vault_read_only">Режим лише для читання</string>
+    <string name="settings_vault_read_only_subtitle">Заборонити зміни та запис у цей файл сховища</string>
+    <string name="settings_reload_file">Оновити з файлу</string>
+    <string name="settings_reload_file_subtitle">Завантажити та об\'єднати зовнішні зміни з Syncthing, Nextcloud чи KeePassXC</string>
+    <string name="settings_reload_file_checked">Перевірено о %1$s</string>
+    <string name="settings_reload_merged">Синхронізовано: +%1$d, оновлено %2$d, видалено %3$d</string>
 </resources>

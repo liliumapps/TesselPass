@@ -105,6 +105,21 @@ class VaultCrypto @Inject constructor(
 
     val isUnlocked: Boolean get() = document != null
 
+    /** True when the active vault is in read-only mode (viewing & copying only). */
+    val isReadOnly: Boolean get() = activeVault.value?.readOnly == true
+
+    private val _lastSyncedAt = MutableStateFlow<Long?>(null)
+
+    /** Epoch millis when a SAF-linked vault was last loaded, reloaded, or saved. */
+    val lastSyncedAt: StateFlow<Long?> = _lastSyncedAt.asStateFlow()
+
+    sealed interface ReloadResult {
+        data object UpToDate : ReloadResult
+        data class Merged(val added: Int, val updated: Int, val removed: Int) : ReloadResult
+        data object NeedsYubiKey : ReloadResult
+        data class Error(val text: UiText) : ReloadResult
+    }
+
     /**
      * True while the open vault is a KDBX 3.1 file whose upgrade to KDBX 4 on the next save the
      * person hasn't been told about yet this session. Opening never waits on it.
@@ -163,6 +178,55 @@ class VaultCrypto @Inject constructor(
     /** Pin or unpin vault [id] at the top of the multi-vault unlock list. */
     suspend fun setVaultFavorite(id: String, favorite: Boolean) {
         keyStore.updateProfile(id) { it.copy(favorite = favorite) }
+    }
+
+    /** Turn read-only mode on or off for the active vault (draining pending edits before locking writes). */
+    suspend fun setVaultReadOnly(readOnly: Boolean) {
+        if (readOnly) {
+            fileLock.withLock { drainPendingLocked() }
+        }
+        keyStore.updateActive { it.copy(readOnly = readOnly) }
+    }
+
+    /**
+     * Re-read a SAF-linked vault file and merge any external edits (e.g. from Syncthing, Nextcloud
+     * or KeePassXC) into the open session without needing to lock or edit an entry.
+     */
+    suspend fun reloadFromExternalFile(): ReloadResult = withContext(Dispatchers.IO) {
+        fileLock.withLock {
+            val current = document ?: return@withLock ReloadResult.Error(uiText(R.string.vault_error_unreachable))
+            val profile = keyStore.readActiveProfile() ?: return@withLock ReloadResult.UpToDate
+            if (profile.inAppStorage) return@withLock ReloadResult.UpToDate
+            if (!profile.readOnly) drainPendingLocked()
+            val outside = try {
+                storage.readIfChangedElsewhere()
+            } catch (e: Exception) {
+                return@withLock ReloadResult.Error(e.userMessage(uiText(R.string.vault_error_unreachable)))
+            }
+            if (outside == null) {
+                _lastSyncedAt.value = System.currentTimeMillis()
+                return@withLock ReloadResult.UpToDate
+            }
+            val opened = withContext(Dispatchers.Default) {
+                Kdbx.open(outside, current.credentials) as? Kdbx.OpenResult.Success
+            } ?: return@withLock if (usesChallenge()) {
+                ReloadResult.NeedsYubiKey
+            } else {
+                ReloadResult.Error(uiText(R.string.vault_error_merge_failed))
+            }
+            val merged = withContext(Dispatchers.Default) {
+                synchronized(sessionLock) {
+                    val live = document ?: current
+                    val res = KdbxMerge.merge(live, opened.database)
+                    if (document != null) document = res.database
+                    res
+                }
+            }
+            storage.markKnown(profile.id, outside)
+            _lastSyncedAt.value = System.currentTimeMillis()
+            _externalMerges.tryEmit(merged.database)
+            ReloadResult.Merged(merged.added, merged.updated, merged.removed)
+        }
     }
 
     /** Set or clear the vault's KDBX `<Meta><Color>` (`#RRGGBB`) and cache it on the profile. */
@@ -782,6 +846,7 @@ class VaultCrypto @Inject constructor(
         }
         VaultDocument.clearSizeCache()
         _formatNotice.value = false
+        _lastSyncedAt.value = null
         _unlocked.value = false
     }
 
@@ -817,6 +882,7 @@ class VaultCrypto @Inject constructor(
      */
     fun update(transform: (KeePassDatabase) -> KeePassDatabase): KeePassDatabase =
         synchronized(sessionLock) {
+            if (isReadOnly) throw LocalizedException(uiText(R.string.vault_read_only_error), "Vault is read-only")
             val current = document ?: error("Vault is locked")
             val next = transform(current)
             if (next !== current) {
@@ -1519,6 +1585,7 @@ class VaultCrypto @Inject constructor(
             sessionVaultId = vaultId
         }
         _formatNotice.value = formatNotice
+        _lastSyncedAt.value = System.currentTimeMillis()
         _unlocked.value = true
         val dbColor = database.content.meta.color?.trim()?.ifEmpty { null }
         if (vaultId != null) ioScope.launch { storage.setColor(vaultId, dbColor) }
@@ -1590,6 +1657,7 @@ class VaultCrypto @Inject constructor(
         }
         val bytes = Kdbx.encode(toWrite, keepKdfSeed = keepSeed)
         storage.write(bytes)
+        _lastSyncedAt.value = System.currentTimeMillis()
         return bytes
     }
 

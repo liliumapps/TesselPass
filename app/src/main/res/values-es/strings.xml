@@ -1629,4 +1629,13 @@ Desde navegador: abre Gestor de contraseñas › Ajustes › Exportar contraseñ
         <item quantity="one">%1$d versión</item>
         <item quantity="other">%1$d versiones</item>
     </plurals>
+
+    <string name="vault_read_only_error">Esta bóveda está en modo de solo lectura.</string>
+    <string name="vault_read_only_banner">Modo solo lectura · solo ver, copiar y autocompletar</string>
+    <string name="settings_vault_read_only">Modo de solo lectura</string>
+    <string name="settings_vault_read_only_subtitle">Bloquear ediciones y escritura en este archivo de bóveda</string>
+    <string name="settings_reload_file">Recargar desde archivo</string>
+    <string name="settings_reload_file_subtitle">Combinar cambios externos de Syncthing, Nextcloud o KeePassXC</string>
+    <string name="settings_reload_file_checked">Última comprobación a las %1$s</string>
+    <string name="settings_reload_merged">Sincronizado: %1$d añadidos, %2$d actualizados, %3$d eliminados</string>
 </resources>

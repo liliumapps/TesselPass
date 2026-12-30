@@ -1593,4 +1593,13 @@ Da un browser: Gestore delle password › Impostazioni › Esporta password (.cs
         <item quantity="one">%1$d versione</item>
         <item quantity="other">%1$d versioni</item>
     </plurals>
+
+    <string name="vault_read_only_error">Questo archivio è in modalità sola lettura.</string>
+    <string name="vault_read_only_banner">Solo lettura · solo visualizzazione, copia e compilazione</string>
+    <string name="settings_vault_read_only">Modalità sola lettura</string>
+    <string name="settings_vault_read_only_subtitle">Blocca modifiche e scritture su questo file archivio</string>
+    <string name="settings_reload_file">Ricarica dal file</string>
+    <string name="settings_reload_file_subtitle">Recupera e unisci modifiche esterne da Syncthing, Nextcloud o KeePassXC</string>
+    <string name="settings_reload_file_checked">Ultimo controllo alle %1$s</string>
+    <string name="settings_reload_merged">Sincronizzato: %1$d aggiunti, %2$d aggiornati, %3$d rimossi</string>
 </resources>
