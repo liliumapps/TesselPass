@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.liliumapps.tesselpass.R
+import com.liliumapps.tesselpass.ui.ShowErrors
 import com.liliumapps.tesselpass.domain.FieldKind
 import com.liliumapps.tesselpass.domain.ItemTemplate
 import com.liliumapps.tesselpass.domain.ItemType
@@ -66,6 +67,7 @@ import com.liliumapps.tesselpass.ui.theme.ext
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TemplatesScreen(onBack: () -> Unit, viewModel: TemplatesViewModel = hiltViewModel()) {
+    ShowErrors(viewModel.errors)
     val templates by viewModel.templates.collectAsStateWithLifecycle()
     val usage by viewModel.usage.collectAsStateWithLifecycle()
     val isPro by viewModel.isPro.collectAsStateWithLifecycle()

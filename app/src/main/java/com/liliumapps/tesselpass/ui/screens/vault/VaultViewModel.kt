@@ -21,6 +21,7 @@ import com.liliumapps.tesselpass.domain.SortOrder
 import com.liliumapps.tesselpass.domain.VaultItem
 import com.liliumapps.tesselpass.domain.VaultSearch
 import com.liliumapps.tesselpass.domain.VaultView
+import com.liliumapps.tesselpass.ui.ActionErrors
 import com.liliumapps.tesselpass.security.VaultCrypto
 import com.liliumapps.tesselpass.util.SecureClipboard
 import com.liliumapps.tesselpass.R
@@ -211,6 +212,8 @@ class VaultViewModel @Inject constructor(
                 _tab.value = FolderTab.In(folder.id)
             } catch (e: OverLimitException) {
                 _limitReached.value = e.text
+            } catch (e: Exception) {
+                errors.report(e)
             }
         }
     }
@@ -233,11 +236,14 @@ class VaultViewModel @Inject constructor(
 
     fun toggleFavorite(id: String, now: Long) {
         if (repository.isReadOnly) return
-        viewModelScope.launch { runCatching { repository.toggleFavorite(id, now) } }
+        viewModelScope.launch { errors.guard { repository.toggleFavorite(id, now) } }
     }
 
     /** False when the vault has no trash (its recycle bin is off): deleting is then for good. */
     val hasTrash: StateFlow<Boolean> = repository.hasTrash
+
+    /** Failed changes, for the screen to show. */
+    val errors = ActionErrors()
 
     val readOnly: StateFlow<Boolean> = repository.readOnly
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), repository.isReadOnly)
@@ -264,7 +270,7 @@ class VaultViewModel @Inject constructor(
 
     fun moveToTrash(id: String, now: Long) {
         if (repository.isReadOnly) return
-        viewModelScope.launch { runCatching { repository.moveToTrash(id, now) } }
+        viewModelScope.launch { errors.guard { repository.moveToTrash(id, now) } }
     }
 
     // ---- Several items at once (selection mode) --------------------------------------
@@ -278,7 +284,8 @@ class VaultViewModel @Inject constructor(
                 onDone()
             } catch (e: OverLimitException) {
                 _limitReached.value = e.text
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                errors.report(e)
             }
         }
     }

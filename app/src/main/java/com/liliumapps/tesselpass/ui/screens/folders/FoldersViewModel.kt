@@ -15,6 +15,7 @@ import com.liliumapps.tesselpass.data.repository.VaultRepository
 import com.liliumapps.tesselpass.data.repository.text
 import com.liliumapps.tesselpass.domain.Folder
 import com.liliumapps.tesselpass.domain.LimitBlock
+import com.liliumapps.tesselpass.ui.ActionErrors
 import com.liliumapps.tesselpass.ui.UiText
 import javax.inject.Inject
 
@@ -53,6 +54,9 @@ class FoldersViewModel @Inject constructor(
         return block == null
     }
 
+    /** Failed changes, for the screen to show. */
+    val errors = ActionErrors()
+
     val vaultReadOnly: StateFlow<Boolean> = repository.readOnly
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), repository.isReadOnly)
 
@@ -71,7 +75,8 @@ class FoldersViewModel @Inject constructor(
                 repository.upsertFolder(folder)
             } catch (e: OverLimitException) {
                 _limitReached.value = e.text
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                errors.report(e)
             }
         }
     }
@@ -93,6 +98,6 @@ class FoldersViewModel @Inject constructor(
 
     fun deleteFolder(id: String) {
         if (repository.isReadOnly) return
-        viewModelScope.launch { runCatching { repository.deleteFolder(id) } }
+        viewModelScope.launch { errors.guard { repository.deleteFolder(id) } }
     }
 }

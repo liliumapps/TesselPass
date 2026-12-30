@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import com.liliumapps.tesselpass.data.repository.OverLimitException
 import com.liliumapps.tesselpass.domain.VaultItem
+import com.liliumapps.tesselpass.ui.ActionErrors
 import com.liliumapps.tesselpass.ui.UiText
 import com.liliumapps.tesselpass.data.repository.VaultRepository
 import com.liliumapps.tesselpass.domain.SecurityAnalyzer
@@ -46,6 +47,9 @@ class SecurityViewModel @Inject constructor(
     /** False when the vault has no trash (its recycle bin is off): merged copies are then deleted for good. */
     val hasTrash: StateFlow<Boolean> = repository.hasTrash
 
+    /** Failed changes, for the screen to show. */
+    val errors = ActionErrors()
+
     val readOnly: StateFlow<Boolean> = repository.readOnly
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), repository.isReadOnly)
 
@@ -64,8 +68,8 @@ class SecurityViewModel @Inject constructor(
                 if (repository.mergeInto(keepId, group - keepId, System.currentTimeMillis())) onDone()
             } catch (e: OverLimitException) {
                 _limitReached.value = e.text
-            } catch (_: Exception) {
-                // Ignore read-only or disk failure without crashing the Security Health screen.
+            } catch (e: Exception) {
+                errors.report(e)
             }
         }
     }

@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.stateIn
 import com.liliumapps.tesselpass.data.repository.SettingsRepository
 import com.liliumapps.tesselpass.data.repository.VaultRepository
 import com.liliumapps.tesselpass.domain.VaultItem
+import com.liliumapps.tesselpass.ui.ActionErrors
 import com.liliumapps.tesselpass.util.SecureClipboard
 import javax.inject.Inject
 
@@ -32,6 +33,9 @@ class AuthenticatorViewModel @Inject constructor(
             .map { it.clipboardClearSeconds }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 30)
 
+    /** Failed changes, for the screen to show. */
+    val errors = ActionErrors()
+
     val readOnly: StateFlow<Boolean> = repository.readOnly
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), repository.isReadOnly)
 
@@ -43,6 +47,6 @@ class AuthenticatorViewModel @Inject constructor(
 
     fun advanceHotp(itemId: String) {
         if (repository.isReadOnly) return
-        viewModelScope.launch { runCatching { repository.advanceHotp(itemId, System.currentTimeMillis()) } }
+        viewModelScope.launch { errors.guard { repository.advanceHotp(itemId, System.currentTimeMillis()) } }
     }
 }

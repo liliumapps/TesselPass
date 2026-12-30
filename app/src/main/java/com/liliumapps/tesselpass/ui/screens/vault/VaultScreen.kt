@@ -115,6 +115,7 @@ import com.liliumapps.tesselpass.domain.SortOrder
 import com.liliumapps.tesselpass.domain.VaultItem
 import com.liliumapps.tesselpass.domain.VaultView
 import com.liliumapps.tesselpass.R
+import com.liliumapps.tesselpass.ui.ShowErrors
 import com.liliumapps.tesselpass.ui.UiText
 import com.liliumapps.tesselpass.ui.asString
 import com.liliumapps.tesselpass.ui.label
@@ -171,6 +172,7 @@ fun VaultScreen(
     focusSearch: Boolean = false,
     onSearchFocused: () -> Unit = {},
 ) {
+    ShowErrors(viewModel.errors)
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val vaultName by viewModel.vaultName.collectAsStateWithLifecycle()
     val toast = rememberUiToast()

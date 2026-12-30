@@ -67,6 +67,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.liliumapps.tesselpass.R
+import com.liliumapps.tesselpass.ui.ShowErrors
 import com.liliumapps.tesselpass.domain.IssueKind
 import com.liliumapps.tesselpass.domain.SecurityIssue
 import com.liliumapps.tesselpass.domain.SecurityReport
@@ -87,6 +88,7 @@ fun CheckScreen(
     onBack: () -> Unit,
     viewModel: SecurityViewModel = hiltViewModel(),
 ) {
+    ShowErrors(viewModel.errors)
     val report by viewModel.report.collectAsStateWithLifecycle()
     val hasTrash by viewModel.hasTrash.collectAsStateWithLifecycle()
     val readOnly by viewModel.readOnly.collectAsStateWithLifecycle()

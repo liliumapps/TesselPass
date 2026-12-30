@@ -6,6 +6,7 @@ import com.liliumapps.tesselpass.data.repository.ProAccess
 import com.liliumapps.tesselpass.data.repository.VaultRepository
 import com.liliumapps.tesselpass.domain.ItemTemplate
 import com.liliumapps.tesselpass.domain.ProFeature
+import com.liliumapps.tesselpass.ui.ActionErrors
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -25,6 +26,9 @@ class TemplatesViewModel @Inject constructor(
 
     val isPro: StateFlow<Boolean> = proAccess.isPro
 
+    /** Failed changes, for the screen to show. */
+    val errors = ActionErrors()
+
     val readOnly: StateFlow<Boolean> = repository.readOnly
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), repository.isReadOnly)
 
@@ -37,12 +41,12 @@ class TemplatesViewModel @Inject constructor(
 
     fun save(template: ItemTemplate) {
         if (!canEdit() || template.name.isBlank()) return
-        viewModelScope.launch { runCatching { repository.upsertTemplate(template) } }
+        viewModelScope.launch { errors.guard { repository.upsertTemplate(template) } }
     }
 
     /** Deleting is always allowed: it's the person's own data. Items made from it stay as they are. */
     fun delete(id: String) {
         if (repository.isReadOnly) return
-        viewModelScope.launch { runCatching { repository.deleteTemplate(id) } }
+        viewModelScope.launch { errors.guard { repository.deleteTemplate(id) } }
     }
 }

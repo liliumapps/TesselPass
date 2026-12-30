@@ -40,6 +40,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.liliumapps.tesselpass.domain.VaultItem
 import com.liliumapps.tesselpass.security.Totp
 import com.liliumapps.tesselpass.R
+import com.liliumapps.tesselpass.ui.ShowErrors
 import com.liliumapps.tesselpass.ui.LocalToast
 import androidx.compose.ui.res.stringResource
 import com.liliumapps.tesselpass.ui.design.CountdownRing
@@ -78,6 +79,7 @@ fun CodesScreen(
     onAddCode: () -> Unit,
     viewModel: AuthenticatorViewModel = hiltViewModel(),
 ) {
+    ShowErrors(viewModel.errors)
     val items by viewModel.totpItems.collectAsStateWithLifecycle()
     val readOnly by viewModel.readOnly.collectAsStateWithLifecycle()
     val toast = LocalToast.current

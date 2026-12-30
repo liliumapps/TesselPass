@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.liliumapps.tesselpass.R
+import com.liliumapps.tesselpass.ui.ShowErrors
 import com.liliumapps.tesselpass.ui.label
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -41,6 +42,7 @@ import com.liliumapps.tesselpass.ui.theme.ext
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TrashScreen(onBack: () -> Unit, viewModel: TrashViewModel = hiltViewModel()) {
+    ShowErrors(viewModel.errors)
     val items by viewModel.trashItems.collectAsStateWithLifecycle()
     val readOnly by viewModel.readOnly.collectAsStateWithLifecycle()
     var confirmEmpty by remember { mutableStateOf(false) }

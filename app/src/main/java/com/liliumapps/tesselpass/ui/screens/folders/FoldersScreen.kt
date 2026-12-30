@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.liliumapps.tesselpass.R
+import com.liliumapps.tesselpass.ui.ShowErrors
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.liliumapps.tesselpass.domain.Folder
@@ -66,6 +67,7 @@ import com.liliumapps.tesselpass.ui.theme.ext
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FoldersScreen(onBack: () -> Unit, viewModel: FoldersViewModel = hiltViewModel()) {
+    ShowErrors(viewModel.errors)
     val folders by viewModel.folders.collectAsStateWithLifecycle()
     val counts by viewModel.folderCounts.collectAsStateWithLifecycle()
     val readOnly by viewModel.readOnlyIds.collectAsStateWithLifecycle()

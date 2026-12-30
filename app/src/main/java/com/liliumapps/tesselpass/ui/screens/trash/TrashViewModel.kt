@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import com.liliumapps.tesselpass.data.repository.VaultRepository
 import com.liliumapps.tesselpass.domain.VaultItem
+import com.liliumapps.tesselpass.ui.ActionErrors
 import javax.inject.Inject
 
 @HiltViewModel
@@ -21,21 +22,24 @@ class TrashViewModel @Inject constructor(
         .map { items -> items.filter { it.deleted }.sortedByDescending { it.deletedAt ?: 0L } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    /** Failed changes, for the screen to show. */
+    val errors = ActionErrors()
+
     val readOnly: StateFlow<Boolean> = repository.readOnly
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), repository.isReadOnly)
 
     fun restore(id: String) {
         if (repository.isReadOnly) return
-        viewModelScope.launch { runCatching { repository.restoreFromTrash(id) } }
+        viewModelScope.launch { errors.guard { repository.restoreFromTrash(id) } }
     }
 
     fun deleteForever(id: String) {
         if (repository.isReadOnly) return
-        viewModelScope.launch { runCatching { repository.deleteForever(id) } }
+        viewModelScope.launch { errors.guard { repository.deleteForever(id) } }
     }
 
     fun emptyTrash() {
         if (repository.isReadOnly) return
-        viewModelScope.launch { runCatching { repository.emptyTrash() } }
+        viewModelScope.launch { errors.guard { repository.emptyTrash() } }
     }
 }
