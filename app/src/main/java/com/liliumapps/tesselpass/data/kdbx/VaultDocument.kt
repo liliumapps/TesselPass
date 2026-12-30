@@ -432,6 +432,19 @@ object VaultDocument {
 
     // ---- Folders --------------------------------------------------------------------
 
+    /** Whether group [id] is searched, by its own setting or the nearest parent's that has one. */
+    private fun isSearched(root: Group, id: UUID): Boolean {
+        var group = KdbxTree.findGroup(root, id)
+        while (group != null) {
+            when (group.enableSearching) {
+                app.keemobile.kotpass.constants.GroupOverride.Enabled -> return true
+                app.keemobile.kotpass.constants.GroupOverride.Disabled -> return false
+                app.keemobile.kotpass.constants.GroupOverride.Inherit -> group = KdbxTree.parentOf(root, group.uuid)
+            }
+        }
+        return true
+    }
+
     fun upsertFolder(database: KeePassDatabase, folder: Folder, now: Instant): KeePassDatabase {
         val root = database.content.group
         val id = KdbxMapper.uuidOf(folder.id)
@@ -450,7 +463,9 @@ object VaultDocument {
         } ?: root.uuid
 
         val newRoot = if (existing != null) {
-            val updated = KdbxTree.updateGroup(root, id) { KdbxMapper.toGroup(it, folder, now) }
+            val updated = KdbxTree.updateGroup(root, id) {
+                KdbxMapper.toGroup(it, folder, now, inheritedSearch = isSearched(root, targetParent), currentSearch = isSearched(root, id))
+            }
             val currentParent = KdbxTree.parentOf(updated, id)?.uuid
             if (currentParent != null && currentParent != targetParent) {
                 val movedGroup = KdbxTree.findGroup(updated, id)!!.copy(

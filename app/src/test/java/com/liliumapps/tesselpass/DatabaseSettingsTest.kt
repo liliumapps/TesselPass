@@ -107,4 +107,23 @@ class DatabaseSettingsTest {
             assertEquals(bytes, updated.content.meta.historyMaxSize)
         }
     }
+
+    @Test
+    fun folderSearchChangesOnlyWhenAskedAndOverridesItsParent() {
+        val now = Instant.ofEpochSecond(1_700_000_000)
+        val archive = Folder(name = "Archive", searchable = false)
+        val child = Folder(name = "2020", parentId = archive.id)
+        var db = VaultDocument.upsertFolder(VaultDocument.upsertFolder(newDatabase(), archive, now), child, now)
+        fun folder(id: String) = VaultDocument.project(db).folders.first { it.id == id }
+
+        // Renamed while its parent keeps it out of search: it still follows the parent.
+        db = VaultDocument.upsertFolder(db, folder(child.id).copy(name = "Old"), now)
+        db = VaultDocument.upsertFolder(db, folder(archive.id).copy(searchable = true), now)
+        assertTrue(folder(child.id).searchable)
+
+        db = VaultDocument.upsertFolder(db, folder(archive.id).copy(searchable = false), now)
+        db = VaultDocument.upsertFolder(db, folder(child.id).copy(searchable = true), now)
+        assertTrue(folder(child.id).searchable)
+        assertFalse(folder(archive.id).searchable)
+    }
 }

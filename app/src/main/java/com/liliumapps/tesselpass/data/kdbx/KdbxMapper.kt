@@ -470,7 +470,12 @@ object KdbxMapper {
         searchable = searchable,
     )
 
-    fun toGroup(existing: Group?, folder: Folder, now: Instant): Group {
+    /**
+     * [inheritedSearch] and [currentSearch] are what the folder gets from its parents and what it
+     * has now, own setting included. Only a real change is written: renaming a folder that is out
+     * of search because of its parent must not turn that into a setting of its own.
+     */
+    fun toGroup(existing: Group?, folder: Folder, now: Instant, inheritedSearch: Boolean = true, currentSearch: Boolean = true): Group {
         val customData = buildMap {
             existing?.customData?.let(::putAll)
             putData(DATA_COLOR, folder.colorIndex.toString(), now)
@@ -478,9 +483,11 @@ object KdbxMapper {
             putData(DATA_SORT, folder.sortOrder.toString(), now)
         }
         val searchOverride = when {
-            !folder.searchable -> app.keemobile.kotpass.constants.GroupOverride.Disabled
-            existing?.enableSearching == app.keemobile.kotpass.constants.GroupOverride.Disabled -> app.keemobile.kotpass.constants.GroupOverride.Enabled
-            else -> existing?.enableSearching ?: app.keemobile.kotpass.constants.GroupOverride.Inherit
+            existing == null -> if (folder.searchable) app.keemobile.kotpass.constants.GroupOverride.Inherit else app.keemobile.kotpass.constants.GroupOverride.Disabled
+            folder.searchable == currentSearch -> existing.enableSearching
+            folder.searchable == inheritedSearch -> app.keemobile.kotpass.constants.GroupOverride.Inherit
+            folder.searchable -> app.keemobile.kotpass.constants.GroupOverride.Enabled
+            else -> app.keemobile.kotpass.constants.GroupOverride.Disabled
         }
         if (existing == null) {
             return Group(
