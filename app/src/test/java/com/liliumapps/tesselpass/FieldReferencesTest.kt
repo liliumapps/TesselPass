@@ -1,5 +1,6 @@
 package com.liliumapps.tesselpass
 
+import com.liliumapps.tesselpass.autofill.AutofillViewModel
 import com.liliumapps.tesselpass.domain.CustomField
 import com.liliumapps.tesselpass.domain.FieldReferences
 import com.liliumapps.tesselpass.domain.ItemType
@@ -115,5 +116,27 @@ class FieldReferencesTest {
             assertFalse(it, FieldReferences.revealsSecret(it, item, all))
         }
         assertEquals("alice@corp.example", FieldReferences.resolvePlain("{REF:U@T:Corporate SSO}", item, all))
+    }
+
+    @Test
+    fun savingANewPasswordChangesTheReferencedLoginAndKeepsTheReferences() {
+        val child = VaultItem(
+            id = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+            type = ItemType.LOGIN,
+            title = "Jira",
+            fields = mapOf("username" to "{REF:U@T:Corporate SSO}", "password" to "{REF:P@T:Corporate SSO}"),
+        )
+        val all = listOf(sso, child)
+        val (same, owner) = AutofillViewModel.updatedLogin(child, "alice@corp.example", "new-password", all, 9L)
+        assertEquals(child, same)
+        assertEquals(sso.id, owner!!.id)
+        assertEquals("new-password", owner.fields["password"])
+
+        val (plain, none) = AutofillViewModel.updatedLogin(sso, "alice@corp.example", "new-password", all, 9L)
+        assertEquals("new-password", plain.fields["password"])
+        assertEquals(null, none)
+
+        val broken = child.copy(fields = mapOf("username" to "bob", "password" to "{REF:P@T:Nobody}"))
+        assertEquals("new-password", AutofillViewModel.updatedLogin(broken, "bob", "new-password", all, 9L).first.fields["password"])
     }
 }

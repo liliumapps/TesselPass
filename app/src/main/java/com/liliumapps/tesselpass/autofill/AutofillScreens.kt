@@ -47,6 +47,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.Image
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.liliumapps.tesselpass.domain.FieldReferences
 import com.liliumapps.tesselpass.domain.ItemType
 import com.liliumapps.tesselpass.domain.VaultItem
 import com.liliumapps.tesselpass.ui.design.BadgeTone
@@ -232,11 +233,11 @@ fun SaveScreen(
     }
     val cleanPendingUser = pending.username.trim()
     val sameUser = if (cleanPendingUser.isNotEmpty()) {
-        linked.firstOrNull { it.fields["username"].orEmpty().trim().equals(cleanPendingUser, ignoreCase = true) }
+        linked.firstOrNull { FieldReferences.resolvePlain(it.fields["username"].orEmpty(), it, items).trim().equals(cleanPendingUser, ignoreCase = true) }
     } else {
         null
     }
-    val unchanged = sameUser?.fields?.get("password") == pending.password
+    val unchanged = sameUser != null && FieldReferences.resolve(sameUser.fields["password"].orEmpty(), sameUser, items) == pending.password
 
     var title by rememberSaveable { mutableStateOf(pending.webDomain?.removePrefix("www.") ?: label ?: pending.packageName) }
     var username by rememberSaveable { mutableStateOf(pending.username) }

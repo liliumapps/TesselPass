@@ -64,6 +64,21 @@ object FieldReferences {
     fun resolvePlain(value: String, owner: VaultItem, items: List<VaultItem>, nowMillis: Long? = null): String =
         if (revealsSecret(value, owner, items)) "" else resolve(value, owner, items, nowMillis)
 
+    /**
+     * The item to change when [item]'s password is changed: where a password that is only a
+     * reference points to, as in KeePassXC, so the link isn't replaced by a copy. The item itself
+     * when its password isn't a reference, or the reference leads nowhere.
+     */
+    fun passwordOwner(item: VaultItem, items: List<VaultItem>): VaultItem {
+        var owner = item
+        repeat(MAX_DEPTH) {
+            val match = refPattern.matchEntire(owner.fields["password"].orEmpty().trim()) ?: return owner
+            if (!match.groupValues[1].equals("P", ignoreCase = true)) return item
+            owner = findEntry(items, match.groupValues[2].uppercase()[0], match.groupValues[3]) ?: return item
+        }
+        return item
+    }
+
     private fun resolveInternal(
         value: String,
         owner: VaultItem,
