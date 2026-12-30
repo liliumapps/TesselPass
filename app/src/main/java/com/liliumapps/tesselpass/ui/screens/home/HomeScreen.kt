@@ -31,7 +31,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -116,13 +115,13 @@ fun HomeScreen(
     var newItem by rememberSaveable { mutableStateOf(false) }
     var scanningCode by rememberSaveable { mutableStateOf(false) }
     var showGenerator by rememberSaveable { mutableStateOf(false) }
-    var focusSearchTrigger by remember { mutableIntStateOf(0) }
+    var focusSearch by remember { mutableStateOf(false) }
     val pendingShortcut by shortcutAction.collectAsStateWithLifecycle()
     LaunchedEffect(pendingShortcut) {
         when (pendingShortcut) {
             ShortcutAction.SEARCH -> {
                 tab = HomeTab.VAULT
-                focusSearchTrigger++
+                focusSearch = true
                 onShortcutConsumed()
             }
             ShortcutAction.CODES -> {
@@ -161,7 +160,8 @@ fun HomeScreen(
                 onImportExport = onImportExport,
                 onSelectingChange = { selecting = it },
                 sideFolderRail = sideFolderRail,
-                focusSearchTrigger = focusSearchTrigger,
+                focusSearch = focusSearch,
+                onSearchFocused = { focusSearch = false },
             )
             HomeTab.CODES -> CodesScreen(onItem = onItem, onSettings = onSettings, onAddCode = { scanningCode = true })
         }

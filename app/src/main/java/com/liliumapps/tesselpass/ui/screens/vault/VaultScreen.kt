@@ -167,8 +167,9 @@ fun VaultScreen(
     onSelectingChange: (Boolean) -> Unit = {},
     /** Pro: show the full-height left-side notebook folder rail instead of top horizontal tabs. */
     sideFolderRail: Boolean = false,
-    /** Incremented by the Search launcher shortcut to focus the vault search box. */
-    focusSearchTrigger: Int = 0,
+    /** Set by the Search launcher shortcut: focus the search box once, then [onSearchFocused]. */
+    focusSearch: Boolean = false,
+    onSearchFocused: () -> Unit = {},
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val vaultName by viewModel.vaultName.collectAsStateWithLifecycle()
@@ -186,9 +187,10 @@ fun VaultScreen(
     var deletingForGood by remember { mutableStateOf<String?>(null) }
     var searching by remember { mutableStateOf(false) }
     val searchFocusRequester = remember { androidx.compose.ui.focus.FocusRequester() }
-    LaunchedEffect(focusSearchTrigger) {
-        if (focusSearchTrigger > 0) {
+    LaunchedEffect(focusSearch) {
+        if (focusSearch) {
             runCatching { searchFocusRequester.requestFocus() }
+            onSearchFocused()
         }
     }
     // Selection mode: the ids picked for a bulk action. Empty means not selecting.
