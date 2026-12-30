@@ -27,6 +27,8 @@ import com.liliumapps.tesselpass.data.repository.VaultRepository
 import com.liliumapps.tesselpass.data.repository.text
 import com.liliumapps.tesselpass.credentials.Passkeys
 import com.liliumapps.tesselpass.domain.VaultItem
+import com.liliumapps.tesselpass.ui.screens.codes.totpConfig
+import com.liliumapps.tesselpass.util.QuickCopyNotification
 import com.liliumapps.tesselpass.util.SecureClipboard
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
@@ -67,6 +69,7 @@ class ItemDetailViewModel @Inject constructor(
     private val repository: VaultRepository,
     private val settingsRepository: SettingsRepository,
     private val clipboard: SecureClipboard,
+    private val quickCopy: QuickCopyNotification,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(ItemDetailUiState())
@@ -105,6 +108,33 @@ class ItemDetailViewModel @Inject constructor(
 
     fun copy(text: String, sensitive: Boolean = true) {
         clipboard.copy(text, sensitive = sensitive, clearAfterSeconds = if (sensitive) clipboardClearSeconds else 0)
+    }
+
+    fun hasNotificationPermission(): Boolean = quickCopy.hasPermission()
+
+    fun pinQuickCopyNotification(): Boolean {
+        val item = _state.value.item ?: return false
+        val all = repository.items.value
+        val now = System.currentTimeMillis()
+        val rawUser = item.fields["username"] ?: item.fields["email"]
+        val username = rawUser?.takeIf { it.isNotBlank() }?.let {
+            com.liliumapps.tesselpass.domain.FieldReferences.resolve(it, item, all, now)
+        }
+        val password = item.primarySecret?.takeIf { it.isNotBlank() }?.let {
+            com.liliumapps.tesselpass.domain.FieldReferences.resolve(it, item, all, now)
+        }
+        val totp = if (item.hasTotp) item.totpConfig() else null
+        val posted = quickCopy.show(
+            title = item.title,
+            username = username,
+            password = password,
+            totpConfig = totp,
+            clipboardClearSeconds = clipboardClearSeconds,
+        )
+        if (posted) {
+            _state.value = _state.value.copy(message = uiText(R.string.quick_copy_pinned))
+        }
+        return posted
     }
 
     /** Resolve KeePass `{REF:...}` and entry placeholders for display/copy without altering stored values. */

@@ -1531,4 +1531,16 @@ Từ trình duyệt: Trình quản lý mật khẩu › Cài đặt › Xuất m
     <plurals name="unlock_quick_wrong_attempts">
         <item quantity="other">Mã sai · còn %d lần thử</item>
     </plurals>
+
+    <string name="quick_copy_channel_name">Sao chép nhanh</string>
+    <string name="quick_copy_channel_desc">Thông báo tạm thời để sao chép thông tin đăng nhập vào ứng dụng không hỗ trợ tự động điền</string>
+    <string name="quick_copy_action_row">Ghim thông báo sao chép</string>
+    <string name="quick_copy_action_subtitle">Sao chép tên người dùng, mật khẩu hoặc mã từ thanh thông báo</string>
+    <string name="quick_copy_notif_subtitle">Chạm để sao chép · tự xóa khi khóa</string>
+    <string name="quick_copy_btn_user">Tài khoản</string>
+    <string name="quick_copy_btn_password">Mật khẩu</string>
+    <string name="quick_copy_btn_code">Mã</string>
+    <string name="quick_copy_btn_dismiss">Xóa</string>
+    <string name="quick_copy_pinned">Thông báo sao chép đã sẵn sàng — kéo thanh thông báo xuống để sao chép</string>
+    <string name="quick_copy_permission_denied">Hãy cấp quyền thông báo để ghim thao tác sao chép nhanh</string>
 </resources>

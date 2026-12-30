@@ -1714,4 +1714,16 @@ Z przeglądarki: Menedżer haseł › Ustawienia › Eksportuj hasła (.csv), sk
         <item quantity="many">Błędny kod · zostało %d prób</item>
         <item quantity="other">Błędny kod · zostało %d próby</item>
     </plurals>
+
+    <string name="quick_copy_channel_name">Szybkie kopiowanie</string>
+    <string name="quick_copy_channel_desc">Tymczasowe powiadomienie do kopiowania danych logowania do aplikacji bez autouzupełniania</string>
+    <string name="quick_copy_action_row">Przypnij powiadomienie kopiowania</string>
+    <string name="quick_copy_action_subtitle">Kopiuj nazwę użytkownika, hasło lub kod z paska powiadomień</string>
+    <string name="quick_copy_notif_subtitle">Dotknij, aby skopiować · znika po blokadzie</string>
+    <string name="quick_copy_btn_user">Użytkownik</string>
+    <string name="quick_copy_btn_password">Hasło</string>
+    <string name="quick_copy_btn_code">Kod</string>
+    <string name="quick_copy_btn_dismiss">Wyczyść</string>
+    <string name="quick_copy_pinned">Powiadomienie gotowe — rozwiń pasek, aby skopiować</string>
+    <string name="quick_copy_permission_denied">Zezwól na powiadomienia, aby przypiąć szybkie kopiowanie</string>
 </resources>

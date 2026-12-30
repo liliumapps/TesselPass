@@ -1684,4 +1684,16 @@ De um navegador: Gerenciador de senhas › Configurações › Exportar senhas (
         <item quantity="one">Código incorreto · resta %d tentativa</item>
         <item quantity="other">Código incorreto · restam %d tentativas</item>
     </plurals>
+
+    <string name="quick_copy_channel_name">Cópia rápida</string>
+    <string name="quick_copy_channel_desc">Notificação temporária para copiar credenciais em apps sem preenchimento automático</string>
+    <string name="quick_copy_action_row">Fixar notificação de cópia</string>
+    <string name="quick_copy_action_subtitle">Copie usuário, senha ou código pela barra de notificações</string>
+    <string name="quick_copy_notif_subtitle">Toque para copiar · limpa ao bloquear</string>
+    <string name="quick_copy_btn_user">Usuário</string>
+    <string name="quick_copy_btn_password">Senha</string>
+    <string name="quick_copy_btn_code">Código</string>
+    <string name="quick_copy_btn_dismiss">Limpar</string>
+    <string name="quick_copy_pinned">Notificação pronta — puxe a barra para copiar</string>
+    <string name="quick_copy_permission_denied">Permita notificações para fixar ações de cópia rápida</string>
 </resources>

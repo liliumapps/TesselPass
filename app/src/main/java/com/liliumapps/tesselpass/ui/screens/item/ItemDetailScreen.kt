@@ -13,7 +13,9 @@ import com.liliumapps.tesselpass.ui.label
 import com.liliumapps.tesselpass.ui.labelRes
 import com.liliumapps.tesselpass.ui.rememberUiToast
 import com.liliumapps.tesselpass.ui.design.sensitiveData
+import android.Manifest
 import android.content.Intent
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -46,6 +48,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.EventBusy
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Restore
@@ -144,6 +147,13 @@ fun ItemDetailScreen(
         val name = saving
         if (uri != null && name != null) viewModel.saveAttachment(name, uri)
         saving = null
+    }
+    val requestNotifPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) {
+            viewModel.pinQuickCopyNotification()
+        } else {
+            toast(context.getString(R.string.quick_copy_permission_denied))
+        }
     }
 
     val item = state.item
@@ -389,6 +399,30 @@ fun ItemDetailScreen(
                 onRestoreVersion = viewModel::restoreHistoryVersion,
                 onDeleteVersion = viewModel::deleteHistoryVersion,
             )
+
+            val canQuickCopy = !item.fields["username"].isNullOrBlank() ||
+                !item.fields["email"].isNullOrBlank() ||
+                !item.primarySecret.isNullOrBlank() ||
+                item.hasTotp
+            if (canQuickCopy) {
+                Spacer(Modifier.height(16.dp))
+                QpGroup {
+                    item {
+                        QpRow(
+                            title = stringResource(R.string.quick_copy_action_row),
+                            subtitle = stringResource(R.string.quick_copy_action_subtitle),
+                            leading = { LeadingIcon(Icons.Filled.Notifications, tint = MaterialTheme.colorScheme.primary, background = MaterialTheme.ext.accentSoft) },
+                            onClick = {
+                                if (viewModel.hasNotificationPermission()) {
+                                    viewModel.pinQuickCopyNotification()
+                                } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                    requestNotifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                }
+                            },
+                        )
+                    }
+                }
+            }
 
             if (!readOnly) {
                 Spacer(Modifier.height(16.dp))

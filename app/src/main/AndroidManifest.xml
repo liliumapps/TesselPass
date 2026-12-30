@@ -6,6 +6,8 @@
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <!-- Hide other apps' overlays over Tessel Pass screens (Android 12+), against tapjacking. -->
     <uses-permission android:name="android.permission.HIDE_OVERLAY_WINDOWS" />
+    <!-- Optional temporary notification for copying credentials into apps without autofill (Android 13+). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Scanning a card or document. Frames are read on device and never stored. -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
@@ -214,6 +216,11 @@
             android:theme="@style/Theme.TesselPass"
             android:windowSoftInputMode="adjustResize"
             tools:targetApi="34" />
+
+        <!-- Temporary local copy-from-notification action receiver (never exported). -->
+        <receiver
+            android:name=".util.QuickCopyReceiver"
+            android:exported="false" />
 
         <!-- Strip ML Kit's datatransport telemetry components so zero telemetry services/receivers ship. -->
         <service

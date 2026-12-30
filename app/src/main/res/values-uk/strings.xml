@@ -1714,4 +1714,16 @@
         <item quantity="many">Неправильний код · залишилося %d спроб</item>
         <item quantity="other">Неправильний код · залишилося %d спроби</item>
     </plurals>
+
+    <string name="quick_copy_channel_name">Швидке копіювання</string>
+    <string name="quick_copy_channel_desc">Тимчасове сповіщення для копіювання даних входу в додатки без автозаповнення</string>
+    <string name="quick_copy_action_row">Закріпити сповіщення копіювання</string>
+    <string name="quick_copy_action_subtitle">Копіюйте логін, пароль або код зі шторки сповіщень</string>
+    <string name="quick_copy_notif_subtitle">Торкніться для копіювання · зникає при блокуванні</string>
+    <string name="quick_copy_btn_user">Логін</string>
+    <string name="quick_copy_btn_password">Пароль</string>
+    <string name="quick_copy_btn_code">Код</string>
+    <string name="quick_copy_btn_dismiss">Прибрати</string>
+    <string name="quick_copy_pinned">Сповіщення готове — відкрийте шторку, щоб скопіювати</string>
+    <string name="quick_copy_permission_denied">Дозвольте сповіщення для закріплення швидкого копіювання</string>
 </resources>

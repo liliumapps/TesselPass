@@ -1648,4 +1648,16 @@ Depuis un navigateur : Gestionnaire de mots de passe › Paramètres › Exporte
         <item quantity="one">Code incorrect · %d essai restant</item>
         <item quantity="other">Code incorrect · %d essais restants</item>
     </plurals>
+
+    <string name="quick_copy_channel_name">Copie rapide</string>
+    <string name="quick_copy_channel_desc">Notification temporaire pour copier des identifiants dans les apps sans remplissage automatique</string>
+    <string name="quick_copy_action_row">Épingler une notification de copie</string>
+    <string name="quick_copy_action_subtitle">Copiez l\'identifiant, le mot de passe ou le code depuis les notifications</string>
+    <string name="quick_copy_notif_subtitle">Touchez pour copier · effacé au verrouillage</string>
+    <string name="quick_copy_btn_user">Identifiant</string>
+    <string name="quick_copy_btn_password">Mot de passe</string>
+    <string name="quick_copy_btn_code">Code</string>
+    <string name="quick_copy_btn_dismiss">Effacer</string>
+    <string name="quick_copy_pinned">Notification prête — déroulez le volet pour copier</string>
+    <string name="quick_copy_permission_denied">Autorisez les notifications pour épingler les actions de copie rapide</string>
 </resources>

@@ -1648,4 +1648,16 @@ Da un browser: Gestore delle password › Impostazioni › Esporta password (.cs
         <item quantity="one">Codice errato · %d tentativo rimasto</item>
         <item quantity="other">Codice errato · %d tentativi rimasti</item>
     </plurals>
+
+    <string name="quick_copy_channel_name">Copia rapida</string>
+    <string name="quick_copy_channel_desc">Notifica temporanea per copiare le credenziali nelle app senza compilazione automatica</string>
+    <string name="quick_copy_action_row">Fissa notifica di copia</string>
+    <string name="quick_copy_action_subtitle">Copia nome utente, password o codice dalla tendina delle notifiche</string>
+    <string name="quick_copy_notif_subtitle">Tocca per copiare · si cancella al blocco</string>
+    <string name="quick_copy_btn_user">Utente</string>
+    <string name="quick_copy_btn_password">Password</string>
+    <string name="quick_copy_btn_code">Codice</string>
+    <string name="quick_copy_btn_dismiss">Rimuovi</string>
+    <string name="quick_copy_pinned">Notifica pronta — abbassa la tendina per copiare</string>
+    <string name="quick_copy_permission_denied">Consenti le notifiche per fissare le azioni di copia rapida</string>
 </resources>

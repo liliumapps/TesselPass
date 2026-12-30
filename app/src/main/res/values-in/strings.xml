@@ -1531,4 +1531,16 @@ Dari peramban: buka Pengelola Kata Sandi › Setelan › Ekspor kata sandi (.csv
     <plurals name="unlock_quick_wrong_attempts">
         <item quantity="other">Kode salah · tersisa %d percobaan</item>
     </plurals>
+
+    <string name="quick_copy_channel_name">Salin cepat</string>
+    <string name="quick_copy_channel_desc">Notifikasi sementara untuk menyalin kredensial ke aplikasi tanpa isi otomatis</string>
+    <string name="quick_copy_action_row">Sematkan notifikasi salin</string>
+    <string name="quick_copy_action_subtitle">Salin nama pengguna, sandi, atau kode dari panel notifikasi</string>
+    <string name="quick_copy_notif_subtitle">Ketuk untuk menyalin · dihapus saat terkunci</string>
+    <string name="quick_copy_btn_user">Pengguna</string>
+    <string name="quick_copy_btn_password">Sandi</string>
+    <string name="quick_copy_btn_code">Kode</string>
+    <string name="quick_copy_btn_dismiss">Hapus</string>
+    <string name="quick_copy_pinned">Notifikasi salin siap — tarik panel notifikasi untuk menyalin</string>
+    <string name="quick_copy_permission_denied">Izinkan notifikasi untuk menyematkan tindakan salin cepat</string>
 </resources>

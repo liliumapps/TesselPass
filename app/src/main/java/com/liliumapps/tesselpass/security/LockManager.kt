@@ -19,6 +19,7 @@ import com.liliumapps.tesselpass.data.repository.SettingsRepository
 import com.liliumapps.tesselpass.data.repository.VaultRepository
 import com.liliumapps.tesselpass.domain.AppSettings
 import com.liliumapps.tesselpass.util.AttachmentCache
+import com.liliumapps.tesselpass.util.QuickCopyNotification
 import com.liliumapps.tesselpass.util.ScanHandoff
 import com.liliumapps.tesselpass.util.SecureClipboard
 import javax.inject.Inject
@@ -42,6 +43,7 @@ class LockManager @Inject constructor(
     private val repository: VaultRepository,
     private val settingsRepository: SettingsRepository,
     private val clipboard: SecureClipboard,
+    private val quickCopy: QuickCopyNotification,
     private val attachments: AttachmentCache,
     private val scanHandoff: ScanHandoff,
     private val singleTap: com.liliumapps.tesselpass.credentials.SingleTapUnlock,
@@ -158,6 +160,7 @@ class LockManager @Inject constructor(
         repository.clear()
         VaultDocument.clearSizeCache()
         clipboard.clearSensitive()
+        quickCopy.clear()
         attachments.clear()
         scanHandoff.clear()
         singleTap.clear()

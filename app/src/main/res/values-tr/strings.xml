@@ -1592,4 +1592,16 @@ Tarayıcıdan: Parola Yöneticisi › Ayarlar › Parolaları dışa aktar (.csv
         <item quantity="one">Yanlış kod · %d deneme kaldı</item>
         <item quantity="other">Yanlış kod · %d deneme kaldı</item>
     </plurals>
+
+    <string name="quick_copy_channel_name">Hızlı kopyalama</string>
+    <string name="quick_copy_channel_desc">Otomatik doldurma olmayan uygulamalara giriş bilgilerini kopyalamak için geçici bildirim</string>
+    <string name="quick_copy_action_row">Kopyalama bildirimini sabitle</string>
+    <string name="quick_copy_action_subtitle">Bildirim çubuğundan kullanıcı adı, parola veya kod kopyalayın</string>
+    <string name="quick_copy_notif_subtitle">Kopyalamak için dokunun · kilitlenince silinir</string>
+    <string name="quick_copy_btn_user">Kullanıcı</string>
+    <string name="quick_copy_btn_password">Parola</string>
+    <string name="quick_copy_btn_code">Kod</string>
+    <string name="quick_copy_btn_dismiss">Temizle</string>
+    <string name="quick_copy_pinned">Kopyalama bildirimi hazır — kopyalamak için bildirim çubuğunu açın</string>
+    <string name="quick_copy_permission_denied">Hızlı kopyalama eylemlerini sabitlemek için bildirimlere izin verin</string>
 </resources>

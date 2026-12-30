@@ -1714,4 +1714,16 @@
         <item quantity="many">Неверный код · осталось %d попыток</item>
         <item quantity="other">Неверный код · осталось %d попытки</item>
     </plurals>
+
+    <string name="quick_copy_channel_name">Быстрое копирование</string>
+    <string name="quick_copy_channel_desc">Временное уведомление для копирования данных входа в приложения без автозаполнения</string>
+    <string name="quick_copy_action_row">Закрепить уведомление копирования</string>
+    <string name="quick_copy_action_subtitle">Копируйте логин, пароль или код из шторки уведомлений</string>
+    <string name="quick_copy_notif_subtitle">Нажмите для копирования · очищается при блокировке</string>
+    <string name="quick_copy_btn_user">Логин</string>
+    <string name="quick_copy_btn_password">Пароль</string>
+    <string name="quick_copy_btn_code">Код</string>
+    <string name="quick_copy_btn_dismiss">Скрыть</string>
+    <string name="quick_copy_pinned">Уведомление готово — откройте шторку, чтобы скопировать</string>
+    <string name="quick_copy_permission_denied">Разрешите уведомления для закрепления быстрого копирования</string>
 </resources>

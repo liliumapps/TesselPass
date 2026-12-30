@@ -2025,4 +2025,16 @@ From a browser export: open Password Manager › Settings › Export passwords (
         <item quantity="one">Wrong code · %d try left</item>
         <item quantity="other">Wrong code · %d tries left</item>
     </plurals>
+
+    <string name="quick_copy_channel_name">Quick copy</string>
+    <string name="quick_copy_channel_desc">Temporary notification for copying credentials into apps without autofill</string>
+    <string name="quick_copy_action_row">Pin copy notification</string>
+    <string name="quick_copy_action_subtitle">Copy username, password, or code from the notification shade</string>
+    <string name="quick_copy_notif_subtitle">Tap to copy · clears on lock</string>
+    <string name="quick_copy_btn_user">User</string>
+    <string name="quick_copy_btn_password">Password</string>
+    <string name="quick_copy_btn_code">Code</string>
+    <string name="quick_copy_btn_dismiss">Clear</string>
+    <string name="quick_copy_pinned">Copy notification ready — pull down the shade to copy</string>
+    <string name="quick_copy_permission_denied">Allow notifications to pin quick-copy actions</string>
 </resources>

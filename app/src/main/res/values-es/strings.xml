@@ -1684,4 +1684,16 @@ Desde navegador: abre Gestor de contraseñas › Ajustes › Exportar contraseñ
         <item quantity="one">Código incorrecto · queda %d intento</item>
         <item quantity="other">Código incorrecto · quedan %d intentos</item>
     </plurals>
+
+    <string name="quick_copy_channel_name">Copia rápida</string>
+    <string name="quick_copy_channel_desc">Notificación temporal para copiar credenciales en apps sin autocompletado</string>
+    <string name="quick_copy_action_row">Fijar notificación de copia</string>
+    <string name="quick_copy_action_subtitle">Copia usuario, contraseña o código desde la barra de notificaciones</string>
+    <string name="quick_copy_notif_subtitle">Toca para copiar · se borra al bloquear</string>
+    <string name="quick_copy_btn_user">Usuario</string>
+    <string name="quick_copy_btn_password">Contraseña</string>
+    <string name="quick_copy_btn_code">Código</string>
+    <string name="quick_copy_btn_dismiss">Quitar</string>
+    <string name="quick_copy_pinned">Notificación lista — baja la barra para copiar</string>
+    <string name="quick_copy_permission_denied">Permite notificaciones para fijar acciones de copia rápida</string>
 </resources>

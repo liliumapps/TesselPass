@@ -1592,4 +1592,16 @@ Per Browser-Export: Passwortmanager › Einstellungen › Passwörter exportiere
         <item quantity="one">Falscher Code · noch %d Versuch</item>
         <item quantity="other">Falscher Code · noch %d Versuche</item>
     </plurals>
+
+    <string name="quick_copy_channel_name">Schnellkopieren</string>
+    <string name="quick_copy_channel_desc">Vorübergehende Benachrichtigung zum Kopieren von Zugangsdaten in Apps ohne Autofill</string>
+    <string name="quick_copy_action_row">Kopier-Benachrichtigung anheften</string>
+    <string name="quick_copy_action_subtitle">Benutzername, Passwort oder Code aus der Benachrichtigungsleiste kopieren</string>
+    <string name="quick_copy_notif_subtitle">Tippen zum Kopieren · wird beim Sperren gelöscht</string>
+    <string name="quick_copy_btn_user">Benutzer</string>
+    <string name="quick_copy_btn_password">Passwort</string>
+    <string name="quick_copy_btn_code">Code</string>
+    <string name="quick_copy_btn_dismiss">Entfernen</string>
+    <string name="quick_copy_pinned">Kopier-Benachrichtigung bereit — ziehe die Leiste herunter</string>
+    <string name="quick_copy_permission_denied">Erlaube Benachrichtigungen für Schnellkopier-Aktionen</string>
 </resources>
