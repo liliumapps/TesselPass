@@ -1985,6 +1985,7 @@ Your vault stays encrypted with your master key at all times.</string>
     <string name="item_detail_delete_version">Delete version</string>
     <string name="item_detail_delete_version_text">Permanently remove the saved snapshot from %1$s?</string>
     <string name="item_detail_version_restored">Version restored</string>
+    <string name="item_detail_version_gone">That version is no longer in the history</string>
     <plurals name="item_detail_version_count">
         <item quantity="one">%1$d version</item>
         <item quantity="other">%1$d versions</item>

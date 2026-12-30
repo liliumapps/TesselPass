@@ -1670,6 +1670,7 @@
     <string name="item_detail_delete_version">Удалить версию</string>
     <string name="item_detail_delete_version_text">Удалить сохранённую версию от %1$s навсегда?</string>
     <string name="item_detail_version_restored">Версия восстановлена</string>
+    <string name="item_detail_version_gone">Этой версии больше нет в истории</string>
     <plurals name="item_detail_version_count">
         <item quantity="one">%1$d версия</item>
         <item quantity="few">%1$d версии</item>

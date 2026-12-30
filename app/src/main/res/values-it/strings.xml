@@ -1608,6 +1608,7 @@ L\'archivio rimane sempre crittografato con la tua chiave principale.</string>
     <string name="item_detail_delete_version">Elimina versione</string>
     <string name="item_detail_delete_version_text">Rimuovere definitivamente la versione salvata del %1$s?</string>
     <string name="item_detail_version_restored">Versione ripristinata</string>
+    <string name="item_detail_version_gone">Quella versione non è più nella cronologia</string>
     <plurals name="item_detail_version_count">
         <item quantity="one">%1$d versione</item>
         <item quantity="other">%1$d versioni</item>

@@ -1644,6 +1644,7 @@ Seu cofre permanece sempre criptografado com sua chave mestra.</string>
     <string name="item_detail_delete_version">Excluir versão</string>
     <string name="item_detail_delete_version_text">Remover permanentemente a versão salva de %1$s?</string>
     <string name="item_detail_version_restored">Versão restaurada</string>
+    <string name="item_detail_version_gone">Essa versão não está mais no histórico</string>
     <plurals name="item_detail_version_count">
         <item quantity="one">%1$d versão</item>
         <item quantity="other">%1$d versões</item>

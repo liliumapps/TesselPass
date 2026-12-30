@@ -1608,6 +1608,7 @@ Votre coffre reste chiffré à tout moment avec votre clé principale.</string>
     <string name="item_detail_delete_version">Supprimer la version</string>
     <string name="item_detail_delete_version_text">Supprimer définitivement l\'état enregistré du %1$s ?</string>
     <string name="item_detail_version_restored">Version restaurée</string>
+    <string name="item_detail_version_gone">Cette version n\'est plus dans l\'historique</string>
     <plurals name="item_detail_version_count">
         <item quantity="one">%1$d version</item>
         <item quantity="other">%1$d versions</item>

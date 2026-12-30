@@ -52,7 +52,7 @@ class EntryHistoryTest {
         assertEquals(listOf("old"), snap.snapshot.tags)
 
         // Restore v1 — current v2 must move into history so nothing is lost.
-        db = VaultDocument.restoreHistoryVersion(db, v1.id, snap.index, t3)
+        db = VaultDocument.restoreHistoryVersion(db, v1.id, snap, t3)!!
         val restored = VaultDocument.project(db).items.single()
         assertEquals("Example", restored.title)
         assertEquals("alice", restored.fields["username"])
@@ -65,7 +65,7 @@ class EntryHistoryTest {
         assertEquals("Example v2", afterHistory.first().snapshot.title)
 
         // Delete one version cleanly.
-        db = VaultDocument.deleteHistoryVersion(db, v1.id, afterHistory.first().index)
+        db = VaultDocument.deleteHistoryVersion(db, v1.id, afterHistory.first())!!
         assertEquals(1, VaultDocument.entryHistory(db, v1.id).size)
     }
 
@@ -82,5 +82,24 @@ class EntryHistoryTest {
         }
         assertEquals(35L, VaultDocument.project(db).items.single().totpCounter)
         assertEquals(listOf("old"), VaultDocument.entryHistory(db, item.id).map { it.snapshot.fields["password"] })
+    }
+
+    @Test
+    fun aVersionIsFoundByWhatItIsNotByItsPlace() {
+        val t = Instant.ofEpochSecond(1_700_000_000)
+        val item = VaultItem(type = ItemType.LOGIN, title = "A", fields = mapOf("password" to "pw-0"))
+        var db = emptyDb()
+        for (i in 0..3) db = VaultDocument.upsertItem(db, item.copy(fields = mapOf("password" to "pw-$i")), t.plusSeconds(60L * i))
+        fun passwords() = VaultDocument.entryHistory(db, item.id).map { it.snapshot.fields["password"] }
+        val read = VaultDocument.entryHistory(db, item.id)
+        val oldest = read.first { it.snapshot.fields["password"] == "pw-0" }
+        val middle = read.first { it.snapshot.fields["password"] == "pw-1" }
+
+        db = VaultDocument.deleteHistoryVersion(db, item.id, oldest)!!
+        // Every index moved down by one: the version read before is still the one deleted.
+        db = VaultDocument.deleteHistoryVersion(db, item.id, middle)!!
+        assertEquals(listOf("pw-2"), passwords())
+        assertEquals(null, VaultDocument.deleteHistoryVersion(db, item.id, middle))
+        assertEquals(null, VaultDocument.restoreHistoryVersion(db, item.id, oldest, t))
     }
 }

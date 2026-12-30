@@ -1644,6 +1644,7 @@ Tu bóveda permanece siempre cifrada con tu clave maestra.</string>
     <string name="item_detail_delete_version">Eliminar versión</string>
     <string name="item_detail_delete_version_text">¿Eliminar permanentemente la versión guardada del %1$s?</string>
     <string name="item_detail_version_restored">Versión restaurada</string>
+    <string name="item_detail_version_gone">Esa versión ya no está en el historial</string>
     <plurals name="item_detail_version_count">
         <item quantity="one">%1$d versión</item>
         <item quantity="other">%1$d versiones</item>

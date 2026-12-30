@@ -1552,6 +1552,7 @@ Dein Tresor bleibt jederzeit mit deinem Master-Schlüssel verschlüsselt.</strin
     <string name="item_detail_delete_version">Version löschen</string>
     <string name="item_detail_delete_version_text">Den gespeicherten Stand vom %1$s dauerhaft entfernen?</string>
     <string name="item_detail_version_restored">Version wiederhergestellt</string>
+    <string name="item_detail_version_gone">Diese Version ist nicht mehr im Verlauf</string>
     <plurals name="item_detail_version_count">
         <item quantity="one">%1$d Version</item>
         <item quantity="other">%1$d Versionen</item>

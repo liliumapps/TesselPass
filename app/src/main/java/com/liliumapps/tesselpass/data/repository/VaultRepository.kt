@@ -291,14 +291,16 @@ class VaultRepository @Inject constructor(
     }
 
     /** Restore a full historical snapshot onto [itemId] (pushing the current version to history). */
-    suspend fun restoreHistoryVersion(itemId: String, historyIndex: Int, now: Long) = mutate {
-        VaultDocument.restoreHistoryVersion(it, itemId, historyIndex, Instant.ofEpochMilli(now))
+    suspend fun restoreHistoryVersion(itemId: String, version: VaultDocument.EntryHistoryVersion, now: Long) = mutate {
+        VaultDocument.restoreHistoryVersion(it, itemId, version, Instant.ofEpochMilli(now)) ?: throw versionGone()
     }
 
     /** Delete one historical snapshot from [itemId]. */
-    suspend fun deleteHistoryVersion(itemId: String, historyIndex: Int) = mutate {
-        VaultDocument.deleteHistoryVersion(it, itemId, historyIndex)
+    suspend fun deleteHistoryVersion(itemId: String, version: VaultDocument.EntryHistoryVersion) = mutate {
+        VaultDocument.deleteHistoryVersion(it, itemId, version) ?: throw versionGone()
     }
+
+    private fun versionGone() = com.liliumapps.tesselpass.ui.LocalizedException(uiText(R.string.item_detail_version_gone), "History version not found")
 
     // ---- Attachments ----------------------------------------------------------------
 

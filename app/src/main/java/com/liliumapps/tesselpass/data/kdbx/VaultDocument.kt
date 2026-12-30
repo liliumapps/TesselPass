@@ -189,13 +189,28 @@ object VaultDocument {
     }
 
     /**
-     * Restore historical version at [historyIndex] onto item [id]. The current version moves into
-     * history first, so even a restore can be undone.
+     * Where [version] is in item [id]'s history now, or null when it's gone. Saving or merging can
+     * drop or add versions after the list was read, so the position alone could name another one.
      */
-    fun restoreHistoryVersion(database: KeePassDatabase, id: String, historyIndex: Int, now: Instant): KeePassDatabase {
-        val located = locate(database, id) ?: return database
+    private fun historyIndexOf(database: KeePassDatabase, id: String, version: EntryHistoryVersion): Int? {
+        fun same(other: EntryHistoryVersion): Boolean =
+            other.modifiedAt / 1000 == version.modifiedAt / 1000 && with(other.snapshot) {
+                title == version.snapshot.title && fields == version.snapshot.fields && notes == version.snapshot.notes &&
+                    customFields == version.snapshot.customFields && tags == version.snapshot.tags &&
+                    totpSecret == version.snapshot.totpSecret && totpCounter == version.snapshot.totpCounter
+            }
+        val matches = entryHistory(database, id).filter(::same)
+        return (matches.firstOrNull { it.index == version.index } ?: matches.firstOrNull())?.index
+    }
+
+    /**
+     * Restore [version] onto item [id]; null when that version is no longer in the history. The
+     * current version moves into history first, so even a restore can be undone.
+     */
+    fun restoreHistoryVersion(database: KeePassDatabase, id: String, version: EntryHistoryVersion, now: Instant): KeePassDatabase? {
+        val located = locate(database, id) ?: return null
         val entry = located.entry
-        val target = entry.history.getOrNull(historyIndex) ?: return database
+        val target = historyIndexOf(database, id, version)?.let(entry.history::getOrNull) ?: return null
         val nextHistory = KdbxHistory.trim(
             target,
             entry.history + entry.copy(history = emptyList()),
@@ -225,11 +240,11 @@ object VaultDocument {
             .removeUnusedBinaries()
     }
 
-    /** Delete a single historical snapshot at [historyIndex] from item [id]. */
-    fun deleteHistoryVersion(database: KeePassDatabase, id: String, historyIndex: Int): KeePassDatabase {
-        val located = locate(database, id) ?: return database
+    /** Delete [version] from item [id]'s history; null when it is no longer there. */
+    fun deleteHistoryVersion(database: KeePassDatabase, id: String, version: EntryHistoryVersion): KeePassDatabase? {
+        val located = locate(database, id) ?: return null
         val entry = located.entry
-        if (historyIndex !in entry.history.indices) return database
+        val historyIndex = historyIndexOf(database, id, version) ?: return null
         val kept = entry.history.filterIndexed { idx, _ -> idx != historyIndex }
         val updated = entry.copy(history = kept)
         return KdbxTree.withRoot(database, KdbxTree.replaceEntry(database.content.group, updated))

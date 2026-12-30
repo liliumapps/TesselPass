@@ -1493,6 +1493,7 @@ Kho của bạn luôn được mã hóa bằng khóa chính mọi lúc.</string>
     <string name="item_detail_delete_version">Xóa phiên bản</string>
     <string name="item_detail_delete_version_text">Xóa vĩnh viễn bản lưu từ %1$s?</string>
     <string name="item_detail_version_restored">Đã khôi phục phiên bản</string>
+    <string name="item_detail_version_gone">Phiên bản đó không còn trong lịch sử</string>
     <plurals name="item_detail_version_count">
         <item quantity="other">%1$d phiên bản</item>
     </plurals>

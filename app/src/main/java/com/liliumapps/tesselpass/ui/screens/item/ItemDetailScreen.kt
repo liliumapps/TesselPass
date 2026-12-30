@@ -661,8 +661,8 @@ private fun DetailsGroup(
     onCopyField: (label: String, value: String, sensitive: Boolean) -> Unit,
     onRestore: (String) -> Unit,
     onDelete: (String?) -> Unit,
-    onRestoreVersion: (Int) -> Unit,
-    onDeleteVersion: (Int) -> Unit,
+    onRestoreVersion: (com.liliumapps.tesselpass.data.kdbx.VaultDocument.EntryHistoryVersion) -> Unit,
+    onDeleteVersion: (com.liliumapps.tesselpass.data.kdbx.VaultDocument.EntryHistoryVersion) -> Unit,
 ) {
     var showHistory by rememberSaveable { mutableStateOf(false) }
     var showVersions by rememberSaveable { mutableStateOf(false) }
@@ -773,8 +773,8 @@ private fun DetailsGroup(
         EntryHistorySheet(
             version = version,
             onCopy = onCopyField,
-            onRestore = { inspectingVersion = null; onRestoreVersion(version.index) },
-            onDelete = { inspectingVersion = null; onDeleteVersion(version.index) },
+            onRestore = { inspectingVersion = null; onRestoreVersion(version) },
+            onDelete = { inspectingVersion = null; onDeleteVersion(version) },
             onDismiss = { inspectingVersion = null },
             readOnly = readOnly,
         )

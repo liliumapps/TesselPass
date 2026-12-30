@@ -1552,6 +1552,7 @@ Kasanız her zaman ana anahtarınızla şifreli kalır.</string>
     <string name="item_detail_delete_version">Sürümü sil</string>
     <string name="item_detail_delete_version_text">%1$s tarihli kayıtlı sürüm kalıcı olarak silinsin mi?</string>
     <string name="item_detail_version_restored">Sürüm geri yüklendi</string>
+    <string name="item_detail_version_gone">Bu sürüm artık geçmişte yok</string>
     <plurals name="item_detail_version_count">
         <item quantity="one">%1$d sürüm</item>
         <item quantity="other">%1$d sürüm</item>

@@ -1493,6 +1493,7 @@ Brankas Anda tetap terenkripsi dengan kunci utama setiap saat.</string>
     <string name="item_detail_delete_version">Hapus versi</string>
     <string name="item_detail_delete_version_text">Hapus permanen versi tersimpan dari %1$s?</string>
     <string name="item_detail_version_restored">Versi dipulihkan</string>
+    <string name="item_detail_version_gone">Versi itu sudah tidak ada di riwayat</string>
     <plurals name="item_detail_version_count">
         <item quantity="other">%1$d versi</item>
     </plurals>

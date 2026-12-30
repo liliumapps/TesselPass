@@ -336,11 +336,11 @@ class ItemDetailViewModel @Inject constructor(
     }
 
     /** Restore an entire historical snapshot onto this item (current version stays in history). */
-    fun restoreHistoryVersion(historyIndex: Int) {
+    fun restoreHistoryVersion(version: com.liliumapps.tesselpass.data.kdbx.VaultDocument.EntryHistoryVersion) {
         val id = itemId ?: return
         viewModelScope.launch {
             try {
-                repository.restoreHistoryVersion(id, historyIndex, System.currentTimeMillis())
+                repository.restoreHistoryVersion(id, version, System.currentTimeMillis())
                 _state.value = _state.value.copy(
                     history = repository.passwordHistory(id),
                     versions = repository.entryHistory(id),
@@ -353,11 +353,11 @@ class ItemDetailViewModel @Inject constructor(
     }
 
     /** Delete a single historical snapshot. */
-    fun deleteHistoryVersion(historyIndex: Int) {
+    fun deleteHistoryVersion(version: com.liliumapps.tesselpass.data.kdbx.VaultDocument.EntryHistoryVersion) {
         val id = itemId ?: return
         viewModelScope.launch {
             try {
-                repository.deleteHistoryVersion(id, historyIndex)
+                repository.deleteHistoryVersion(id, version)
                 _state.value = _state.value.copy(
                     history = repository.passwordHistory(id),
                     versions = repository.entryHistory(id),
