@@ -1663,4 +1663,25 @@ De um navegador: Gerenciador de senhas › Configurações › Exportar senhas (
     <string name="db_settings_default_user">Usuário padrão para novos logins</string>
     <string name="db_settings_description">Descrição do banco</string>
     <string name="db_settings_saved">Configurações do banco salvas</string>
+
+    <string name="settings_quick_unlock">Desbloqueio rápido</string>
+    <string name="settings_quick_unlock_pin">PIN de sessão</string>
+    <string name="settings_quick_unlock_pin_active">PIN de sessão (ativo)</string>
+    <string name="settings_quick_unlock_last_chars">Últimos %1$d caracteres</string>
+    <string name="settings_quick_unlock_desc">Reabra este cofre mais rápido após bloquear sem salvar sua senha no disco. Termina ao fechar o app ou após 3 tentativas incorretas.</string>
+    <string name="settings_quick_unlock_pin_desc">Escolha um PIN de 4 a 8 dígitos mantido apenas na memória até fechar o app.</string>
+    <string name="settings_quick_unlock_pin_label">PIN de sessão (4–8 dígitos)</string>
+    <string name="settings_quick_unlock_pin_activate">Ativar PIN de sessão</string>
+    <string name="settings_quick_unlock_pin_activated">PIN de sessão ativo até fechar o app</string>
+    <string name="settings_quick_unlock_last_chars_desc">Digite os últimos caracteres da sua senha mestra para reabrir após o próximo desbloqueio completo.</string>
+    <string name="settings_quick_unlock_length">Caracteres a digitar</string>
+    <string name="unlock_quick_pin_label">PIN de sessão</string>
+    <string name="unlock_quick_last_chars_label">Últimos %1$d caracteres da senha mestra</string>
+    <string name="unlock_use_master_password">Usar senha mestra</string>
+    <string name="unlock_use_quick_unlock">Usar desbloqueio rápido</string>
+    <string name="unlock_quick_exhausted">Desbloqueio rápido limpo após 3 tentativas incorretas. Digite sua senha mestra.</string>
+    <plurals name="unlock_quick_wrong_attempts">
+        <item quantity="one">Código incorreto · resta %d tentativa</item>
+        <item quantity="other">Código incorreto · restam %d tentativas</item>
+    </plurals>
 </resources>

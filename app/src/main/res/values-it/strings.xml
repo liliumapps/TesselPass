@@ -1627,4 +1627,25 @@ Da un browser: Gestore delle password › Impostazioni › Esporta password (.cs
     <string name="db_settings_default_user">Nome utente predefinito per nuovi accessi</string>
     <string name="db_settings_description">Descrizione del database</string>
     <string name="db_settings_saved">Impostazioni database salvate</string>
+
+    <string name="settings_quick_unlock">Sblocco rapido</string>
+    <string name="settings_quick_unlock_pin">PIN di sessione</string>
+    <string name="settings_quick_unlock_pin_active">PIN di sessione (attivo)</string>
+    <string name="settings_quick_unlock_last_chars">Ultimi %1$d caratteri</string>
+    <string name="settings_quick_unlock_desc">Riapri questa cassaforte più velocemente dopo il blocco senza salvare la password su disco. Termina alla chiusura dell\'app o dopo 3 tentativi errati.</string>
+    <string name="settings_quick_unlock_pin_desc">Scegli un PIN di 4–8 cifre mantenuto solo in memoria fino alla chiusura dell\'app.</string>
+    <string name="settings_quick_unlock_pin_label">PIN di sessione (4–8 cifre)</string>
+    <string name="settings_quick_unlock_pin_activate">Attiva PIN di sessione</string>
+    <string name="settings_quick_unlock_pin_activated">PIN di sessione attivo fino alla chiusura dell\'app</string>
+    <string name="settings_quick_unlock_last_chars_desc">Inserisci gli ultimi caratteri della password principale per riaprire dopo il prossimo sblocco completo.</string>
+    <string name="settings_quick_unlock_length">Caratteri da inserire</string>
+    <string name="unlock_quick_pin_label">PIN di sessione</string>
+    <string name="unlock_quick_last_chars_label">Ultimi %1$d caratteri della password principale</string>
+    <string name="unlock_use_master_password">Usa password principale</string>
+    <string name="unlock_use_quick_unlock">Usa sblocco rapido</string>
+    <string name="unlock_quick_exhausted">Sblocco rapido annullato dopo 3 tentativi errati. Inserisci la password principale.</string>
+    <plurals name="unlock_quick_wrong_attempts">
+        <item quantity="one">Codice errato · %d tentativo rimasto</item>
+        <item quantity="other">Codice errato · %d tentativi rimasti</item>
+    </plurals>
 </resources>

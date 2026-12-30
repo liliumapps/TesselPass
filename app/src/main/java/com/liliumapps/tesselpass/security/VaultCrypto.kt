@@ -93,6 +93,17 @@ class VaultCrypto @Inject constructor(
     /** The quick-unlock session of a vault with a YubiKey (memory only; see [QuickUnlockSession]). */
     private val quick = QuickUnlockSession { id, material -> bioKeystore.sealQuick(id, material) }
 
+    /** Non-biometric memory-only quick unlock session (PIN or last N master-password chars). */
+    private val passcodeQuick = PasscodeQuickUnlock()
+
+    sealed interface PasscodeUnlockResult {
+        data object Success : PasscodeUnlockResult
+        data class WrongPasscode(val attemptsRemaining: Int) : PasscodeUnlockResult
+        data object Exhausted : PasscodeUnlockResult
+        data object Unavailable : PasscodeUnlockResult
+        data class Error(val text: UiText) : PasscodeUnlockResult
+    }
+
     /** A YubiKey slot and a way to ask it, for operations that (re-)key a vault with one. */
     class HardwareKey(val slot: Int, val responder: ChallengeResponder) {
         init {
@@ -245,11 +256,15 @@ class VaultCrypto @Inject constructor(
         fileLock.withLock { drainPendingLocked() }
         // Choosing another vault ends a quick-unlock session.
         quick.select(id)
+        passcodeQuick.select(id)
         storage.select(id)
     }
 
     /** The app is being closed on purpose ("Close the app when locked"): end the quick-unlock session. */
-    fun endQuickUnlock() = quick.end(QuickUnlockSession.End.APP_CLOSED)
+    fun endQuickUnlock() {
+        quick.end(QuickUnlockSession.End.APP_CLOSED)
+        passcodeQuick.end(PasscodeQuickUnlock.End.APP_CLOSED)
+    }
 
     /** The database after changes made elsewhere were merged in during a save. */
     private val _externalMerges = MutableSharedFlow<KeePassDatabase>(extraBufferCapacity = 1)
@@ -596,6 +611,7 @@ class VaultCrypto @Inject constructor(
         responder: ChallengeResponder? = null,
         withoutKeyFile: Boolean = false,
         beforeKdf: (suspend () -> Unit)? = null,
+        quickUnlockLastCharsLength: Int? = null,
     ): UnlockResult =
         withContext(Dispatchers.Default) {
             var fileKey: ByteArray? = null
@@ -626,12 +642,103 @@ class VaultCrypto @Inject constructor(
                 open(key, fileKey, responder, beforeKdf = beforeKdf).also { result ->
                     if (result == UnlockResult.Success) {
                         if (keyFile != null) storage.rememberKeyFile(keyFile) else if (withoutKeyFile) storage.forgetKeyFile()
+                        if (quickUnlockLastCharsLength != null) {
+                            val tail = PasscodeQuickUnlock.extractLastChars(password, quickUnlockLastCharsLength)
+                            if (tail != null) {
+                                try {
+                                    startPasscodeQuickUnlock(PasscodeQuickUnlock.Kind.LAST_CHARS, tail)
+                                } finally {
+                                    tail.fill('\u0000')
+                                }
+                            }
+                        }
                     }
                 }
             } finally {
                 password.fill('\u0000')
                 key?.fill(0)
                 fileKey?.fill(0)
+            }
+        }
+
+    /** Seal the currently open vault's key material into a memory-only quick-unlock session. */
+    fun startPasscodeQuickUnlock(kind: PasscodeQuickUnlock.Kind, passcode: CharArray): Boolean {
+        val vaultId = sessionVaultId ?: return false
+        var seedDigest: ByteArray? = null
+        val material = synchronized(sessionLock) {
+            val database = document ?: return false
+            val withChallenge = sessionChallenge != null
+            val passwordKey = Kdbx.passwordKeyOf(database.credentials)
+            val fileKey = Kdbx.keyFileKeyOf(database.credentials, withChallenge = withChallenge)
+            try {
+                if (withChallenge) {
+                    (database as? KeePassDatabase.Ver4x)?.let { seedDigest = KdbxChallenge.seedDigest(KdbxChallenge.seedOf(it)) }
+                }
+                if (passwordKey == null && fileKey == null && sessionChallenge == null) return false
+                KeyMaterial.join(passwordKey, fileKey, sessionChallenge)
+            } finally {
+                passwordKey?.fill(0)
+                fileKey?.fill(0)
+            }
+        }
+        return try {
+            passcodeQuick.start(vaultId, kind, passcode, material, seedDigest)
+        } finally {
+            material.fill(0)
+            seedDigest?.fill(0)
+        }
+    }
+
+    /** Clear any active non-biometric quick-unlock session immediately. */
+    fun clearPasscodeQuickUnlock() {
+        passcodeQuick.end(PasscodeQuickUnlock.End.TURNED_OFF)
+    }
+
+    /** Non-null when the selected vault has an active PIN or last-N-chars session in RAM. */
+    suspend fun passcodeQuickInfo(): PasscodeQuickUnlock.SessionInfo? {
+        val id = keyStore.readActiveProfile()?.id ?: return null
+        return passcodeQuick.activeInfo(id)
+    }
+
+    /** Unlock the selected vault via its memory-only PIN or last-N-chars quick-unlock session. */
+    suspend fun unlockWithPasscodeQuick(passcode: CharArray, responder: ChallengeResponder? = null): PasscodeUnlockResult =
+        withContext(Dispatchers.Default) {
+            try {
+                val profile = keyStore.readActiveProfile() ?: return@withContext PasscodeUnlockResult.Unavailable
+                when (val unsealed = passcodeQuick.unseal(profile.id, passcode)) {
+                    is PasscodeQuickUnlock.UnsealResult.WrongPasscode ->
+                        PasscodeUnlockResult.WrongPasscode(unsealed.attemptsRemaining)
+                    PasscodeQuickUnlock.UnsealResult.Exhausted -> PasscodeUnlockResult.Exhausted
+                    PasscodeQuickUnlock.UnsealResult.Unavailable -> PasscodeUnlockResult.Unavailable
+                    is PasscodeQuickUnlock.UnsealResult.Success -> {
+                        val (passwordKey, fileKey, challengeResult) = try {
+                            KeyMaterial.split(unsealed.material)
+                        } catch (_: Exception) {
+                            passcodeQuick.end(profile.id, PasscodeQuickUnlock.End.KEY_CHANGED)
+                            return@withContext PasscodeUnlockResult.Exhausted
+                        } finally {
+                            unsealed.material.fill(0)
+                        }
+                        val opened = try {
+                            open(passwordKey, fileKey, responder, challengeResult?.let { WrappedChallenge(it, unsealed.seedDigest) })
+                        } finally {
+                            passwordKey?.fill(0)
+                            fileKey?.fill(0)
+                            challengeResult?.fill(0)
+                            unsealed.seedDigest?.fill(0)
+                        }
+                        when (opened) {
+                            UnlockResult.Success -> PasscodeUnlockResult.Success
+                            UnlockResult.WrongPassword -> {
+                                passcodeQuick.end(profile.id, PasscodeQuickUnlock.End.KEY_CHANGED)
+                                PasscodeUnlockResult.Exhausted
+                            }
+                            is UnlockResult.Error -> PasscodeUnlockResult.Error(opened.text)
+                        }
+                    }
+                }
+            } finally {
+                passcode.fill('\u0000')
             }
         }
 
@@ -863,6 +970,7 @@ class VaultCrypto @Inject constructor(
                 keyStore.clearBiometricWrap()
                 bioKeystore.deleteKey(id)
                 quick.end(id, QuickUnlockSession.End.VAULT_REMOVED)
+                passcodeQuick.end(id, PasscodeQuickUnlock.End.VAULT_REMOVED)
                 runCatching { bioKeystore.deleteQuickKey(id) }
                 if (damagedVault.value == id) damagedVault.value = null
                 if (unreachableVault.value == id) unreachableVault.value = null
@@ -1285,6 +1393,7 @@ class VaultCrypto @Inject constructor(
      */
     private suspend fun keyChanged(vaultId: String) {
         quick.end(vaultId, QuickUnlockSession.End.KEY_CHANGED)
+        passcodeQuick.end(vaultId, PasscodeQuickUnlock.End.KEY_CHANGED)
         val profile = keyStore.readProfiles().firstOrNull { it.id == vaultId } ?: return
         if (profile.usesYubiKey && runCatching { bioKeystore.hasQuickKey(profile.id) }.getOrDefault(false)) {
             keyStore.clearBiometricWrap(profile.id)
@@ -1305,6 +1414,7 @@ class VaultCrypto @Inject constructor(
         if (profile != null && profile.yubiKeySlot != slot) {
             // Opened another way now: the session's material is for the old way.
             quick.end(profile.id, QuickUnlockSession.End.KEY_CHANGED)
+            passcodeQuick.end(profile.id, PasscodeQuickUnlock.End.KEY_CHANGED)
             if (slot == null) runCatching { bioKeystore.deleteQuickKey(profile.id) }
         }
         storage.setYubiKey(slot)

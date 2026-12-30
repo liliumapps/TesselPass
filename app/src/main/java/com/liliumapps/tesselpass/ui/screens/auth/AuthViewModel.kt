@@ -11,9 +11,13 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import com.liliumapps.tesselpass.data.repository.SettingsRepository
 import com.liliumapps.tesselpass.data.repository.VaultRepository
+import com.liliumapps.tesselpass.domain.QuickUnlockMode
 import com.liliumapps.tesselpass.security.AppLockManager
+import com.liliumapps.tesselpass.security.PasscodeQuickUnlock
 import com.liliumapps.tesselpass.security.PasswordStrength
+import kotlinx.coroutines.flow.first
 import com.liliumapps.tesselpass.security.VaultCrypto
 import com.liliumapps.tesselpass.security.VaultProfile
 import com.liliumapps.tesselpass.security.VaultStorage
@@ -47,6 +51,8 @@ data class AuthUiState(
     val fingerprintNeedsKey: Boolean = false,
     /** Fingerprint is on for the selected vault with a YubiKey, but its quick-unlock session ended. */
     val fingerprintSessionEnded: Boolean = false,
+    /** Active memory-only PIN or last-N-chars quick-unlock session for the selected vault, if any. */
+    val quickUnlock: PasscodeQuickUnlock.SessionInfo? = null,
     /** Vault ID for which biometric and file-access flags have settled (prevents stale switch effects). */
     val settledVaultId: String? = null,
 )
@@ -56,6 +62,7 @@ data class AuthUiState(
 class AuthViewModel @Inject constructor(
     private val crypto: VaultCrypto,
     private val repository: VaultRepository,
+    private val settingsRepository: SettingsRepository,
     private val appLockManager: AppLockManager,
     private val proAccess: ProAccess,
 ) : ViewModel() {
@@ -215,6 +222,7 @@ class AuthViewModel @Inject constructor(
             val needsKey = available && crypto.fingerprintNeedsYubiKey()
             val sessionEnded = crypto.fingerprintSessionEnded()
             val bioIds = crypto.fingerprintAvailableVaultIds()
+            val quickInfo = crypto.passcodeQuickInfo()
             if (crypto.activeVault.value?.id != targetId) return@launch
             _fileAccessLost.value = lost
             _biometricVaultIds.value = bioIds
@@ -222,6 +230,7 @@ class AuthViewModel @Inject constructor(
                 biometricAvailable = available,
                 fingerprintNeedsKey = needsKey,
                 fingerprintSessionEnded = sessionEnded,
+                quickUnlock = quickInfo,
                 settledVaultId = targetId,
             )
         }
@@ -244,12 +253,14 @@ class AuthViewModel @Inject constructor(
             val needsKey = available && crypto.fingerprintNeedsYubiKey()
             val sessionEnded = crypto.fingerprintSessionEnded()
             val bioIds = crypto.fingerprintAvailableVaultIds()
+            val quickInfo = crypto.passcodeQuickInfo()
             if (crypto.activeVault.value?.id != targetId) return@launch
             _biometricVaultIds.value = bioIds
             _state.value = _state.value.copy(
                 biometricAvailable = available,
                 fingerprintNeedsKey = needsKey,
                 fingerprintSessionEnded = sessionEnded,
+                quickUnlock = quickInfo,
             )
         }
     }
@@ -360,6 +371,10 @@ class AuthViewModel @Inject constructor(
             // hitting a key-file error never increments the lockout/self-destruct counter.
             var attempt: AppLockManager.AttemptToken? = null
             val responder = crypto.activeVault.value?.yubiKeySlot?.let(yubiKey::responder)
+            val appSettings = runCatching { settingsRepository.settings.first() }.getOrNull()
+            val lastCharsLen = appSettings
+                ?.takeIf { it.quickUnlockMode == QuickUnlockMode.LAST_CHARS }
+                ?.quickUnlockLength
             when (
                 val result = crypto.unlockWithPassword(
                     password = password.toCharArray(),
@@ -367,6 +382,7 @@ class AuthViewModel @Inject constructor(
                     responder = responder,
                     withoutKeyFile = withoutKeyFile,
                     beforeKdf = { attempt = appLockManager.beginAttempt(now) },
+                    quickUnlockLastCharsLength = lastCharsLen,
                 )
             ) {
                 VaultCrypto.UnlockResult.Success -> {
@@ -397,6 +413,34 @@ class AuthViewModel @Inject constructor(
     }
 
     suspend fun biometricCipher(): Cipher? = crypto.biometricDecryptCipher()
+
+    fun unlockWithQuickPasscode(code: String) {
+        operate {
+            _state.value = _state.value.copy(loading = true, step = uiText(R.string.unlock_step_unlocking), error = null)
+            val responder = crypto.activeVault.value?.yubiKeySlot?.let(yubiKey::responder)
+            when (val result = crypto.unlockWithPasscodeQuick(code.toCharArray(), responder)) {
+                VaultCrypto.PasscodeUnlockResult.Success -> {
+                    yubiKey.reset()
+                    finishUnlock()
+                }
+                is VaultCrypto.PasscodeUnlockResult.WrongPasscode -> _state.value = _state.value.copy(
+                    loading = false,
+                    error = uiPlural(R.plurals.unlock_quick_wrong_attempts, result.attemptsRemaining),
+                    rejections = _state.value.rejections + 1,
+                )
+                VaultCrypto.PasscodeUnlockResult.Exhausted, VaultCrypto.PasscodeUnlockResult.Unavailable -> _state.value = _state.value.copy(
+                    loading = false,
+                    quickUnlock = null,
+                    error = uiText(R.string.unlock_quick_exhausted),
+                    rejections = _state.value.rejections + 1,
+                )
+                is VaultCrypto.PasscodeUnlockResult.Error -> _state.value = _state.value.copy(
+                    loading = false,
+                    error = result.text,
+                )
+            }
+        }
+    }
 
     fun unlockWithBiometric(cipher: Cipher) {
         operate {

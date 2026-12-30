@@ -77,6 +77,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -166,6 +167,13 @@ fun UnlockScreen(
     val vaultLimitReached = !isPro && vaults.size >= Limits.Free.vaults
 
     var password by remember(active?.id) { mutableStateOf("") }
+    var quickCode by remember(active?.id, state.quickUnlock) { mutableStateOf("") }
+    var useFullPassword by remember(active?.id, state.quickUnlock) { mutableStateOf(false) }
+    val quickInfo = state.quickUnlock
+    val now = rememberTicker()
+    val remainingLockMs = lockStatus.remainingLockMs(now)
+    val locked = remainingLockMs > 0L
+    val usingQuick = quickInfo != null && !useFullPassword && !locked
     // A key file picked for this unlock, or none (Unlock options); remembered once the vault opens.
     var keyFileOverride by remember(active?.id) { mutableStateOf<Uri?>(null) }
     var withoutKeyFile by remember(active?.id) { mutableStateOf(false) }
@@ -190,7 +198,12 @@ fun UnlockScreen(
     }
     fun unlock() {
         keyboard?.hide()
-        viewModel.unlock(password, System.currentTimeMillis(), keyFileOverride, withoutKeyFile = withoutKeyFile && keyFileOverride == null)
+        if (usingQuick) {
+            viewModel.unlockWithQuickPasscode(quickCode)
+            quickCode = ""
+        } else {
+            viewModel.unlock(password, System.currentTimeMillis(), keyFileOverride, withoutKeyFile = withoutKeyFile && keyFileOverride == null)
+        }
     }
     fun requestAddVault() {
         val add = onAddVault ?: return
@@ -200,13 +213,10 @@ fun UnlockScreen(
     val biometricTitle = active?.name?.let { stringResource(R.string.unlock_biometric_title, it) } ?: stringResource(R.string.unlock_biometric_title_default)
     val biometricSubtitle = stringResource(R.string.unlock_biometric_subtitle)
 
-    val now = rememberTicker()
-    val remainingLockMs = lockStatus.remainingLockMs(now)
-    val locked = remainingLockMs > 0L
     val keyState by viewModel.yubiKey.state.collectAsStateWithLifecycle()
     // The options sheet reads the key's slots with its own listener.
     YubiKeyListener(viewModel.yubiKey, enabled = parts.yubiKeySlot != null && !options)
-    val canUnlock = parts.canUnlock(password) && !locked
+    val canUnlock = if (usingQuick) quickCode.isNotEmpty() && !locked else parts.canUnlock(password) && !locked
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.checkFileAccess() }
 
@@ -311,19 +321,39 @@ fun UnlockScreen(
                 }
                 Spacer(Modifier.height(32.dp))
 
-                QpTextField(
-                    value = password,
-                    onValueChange = { password = it; viewModel.clearError() },
-                    label = stringResource(R.string.unlock_master_password),
-                    secret = true,
-                    imeAction = ImeAction.Done,
-                    isError = state.error != null,
-                    focusRequester = passwordFocus,
-                    onImeAction = {
-                        if (canUnlock && !state.loading && !state.awaitingKey) unlock()
-                    },
-                )
-                if (!parts.isEmpty) {
+                if (usingQuick) {
+                    val quickLabel = when (quickInfo.kind) {
+                        com.liliumapps.tesselpass.security.PasscodeQuickUnlock.Kind.PIN -> stringResource(R.string.unlock_quick_pin_label)
+                        com.liliumapps.tesselpass.security.PasscodeQuickUnlock.Kind.LAST_CHARS -> stringResource(R.string.unlock_quick_last_chars_label, quickInfo.length)
+                    }
+                    QpTextField(
+                        value = quickCode,
+                        onValueChange = { quickCode = it; viewModel.clearError() },
+                        label = quickLabel,
+                        secret = true,
+                        keyboardType = if (quickInfo.kind == com.liliumapps.tesselpass.security.PasscodeQuickUnlock.Kind.PIN) KeyboardType.NumberPassword else KeyboardType.Password,
+                        imeAction = ImeAction.Done,
+                        isError = state.error != null,
+                        focusRequester = passwordFocus,
+                        onImeAction = {
+                            if (canUnlock && !state.loading && !state.awaitingKey) unlock()
+                        },
+                    )
+                } else {
+                    QpTextField(
+                        value = password,
+                        onValueChange = { password = it; viewModel.clearError() },
+                        label = stringResource(R.string.unlock_master_password),
+                        secret = true,
+                        imeAction = ImeAction.Done,
+                        isError = state.error != null,
+                        focusRequester = passwordFocus,
+                        onImeAction = {
+                            if (canUnlock && !state.loading && !state.awaitingKey) unlock()
+                        },
+                    )
+                }
+                if (!usingQuick && !parts.isEmpty) {
                     Spacer(Modifier.height(10.dp))
                     UnlockPartsCard(
                         parts = parts,
@@ -358,8 +388,22 @@ fun UnlockScreen(
                     enabled = canUnlock && !state.awaitingKey,
                     loading = state.loading,
                 )
-                TextButton(onClick = { options = true }, enabled = !state.awaitingKey && !state.loading, modifier = Modifier.padding(top = 4.dp)) {
-                    Text(stringResource(R.string.unlock_options), color = MaterialTheme.ext.textMed)
+                if (quickInfo != null && !locked) {
+                    TextButton(
+                        onClick = { useFullPassword = !useFullPassword; viewModel.clearError() },
+                        enabled = !state.awaitingKey && !state.loading,
+                        modifier = Modifier.padding(top = 4.dp),
+                    ) {
+                        Text(
+                            stringResource(if (usingQuick) R.string.unlock_use_master_password else R.string.unlock_use_quick_unlock),
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                }
+                if (!usingQuick) {
+                    TextButton(onClick = { options = true }, enabled = !state.awaitingKey && !state.loading, modifier = Modifier.padding(top = 4.dp)) {
+                        Text(stringResource(R.string.unlock_options), color = MaterialTheme.ext.textMed)
+                    }
                 }
                 if (!state.biometricAvailable && state.fingerprintSessionEnded && !locked) {
                     Spacer(Modifier.height(12.dp))
@@ -550,20 +594,41 @@ fun UnlockScreen(
                                     if (fileAccessLost) {
                                         FileLinkLost(active?.documentName, onFind = viewModel::relinkVaultFile)
                                     }
-                                    QpTextField(
-                                        value = password,
-                                        onValueChange = { password = it; viewModel.clearError() },
-                                        label = stringResource(R.string.unlock_master_password),
-                                        secret = true,
-                                        imeAction = ImeAction.Done,
-                                        isError = state.error != null,
-                                        focusRequester = passwordFocus,
-                                        modifier = Modifier.border(1.dp, MaterialTheme.ext.hairline, MaterialTheme.shapes.large),
-                                        onImeAction = {
-                                            if (canUnlock && !state.loading && !state.awaitingKey) unlock()
-                                        },
-                                    )
-                                    if (!parts.isEmpty) {
+                                    if (usingQuick) {
+                                        val quickLabel = when (quickInfo.kind) {
+                                            com.liliumapps.tesselpass.security.PasscodeQuickUnlock.Kind.PIN -> stringResource(R.string.unlock_quick_pin_label)
+                                            com.liliumapps.tesselpass.security.PasscodeQuickUnlock.Kind.LAST_CHARS -> stringResource(R.string.unlock_quick_last_chars_label, quickInfo.length)
+                                        }
+                                        QpTextField(
+                                            value = quickCode,
+                                            onValueChange = { quickCode = it; viewModel.clearError() },
+                                            label = quickLabel,
+                                            secret = true,
+                                            keyboardType = if (quickInfo.kind == com.liliumapps.tesselpass.security.PasscodeQuickUnlock.Kind.PIN) KeyboardType.NumberPassword else KeyboardType.Password,
+                                            imeAction = ImeAction.Done,
+                                            isError = state.error != null,
+                                            focusRequester = passwordFocus,
+                                            modifier = Modifier.border(1.dp, MaterialTheme.ext.hairline, MaterialTheme.shapes.large),
+                                            onImeAction = {
+                                                if (canUnlock && !state.loading && !state.awaitingKey) unlock()
+                                            },
+                                        )
+                                    } else {
+                                        QpTextField(
+                                            value = password,
+                                            onValueChange = { password = it; viewModel.clearError() },
+                                            label = stringResource(R.string.unlock_master_password),
+                                            secret = true,
+                                            imeAction = ImeAction.Done,
+                                            isError = state.error != null,
+                                            focusRequester = passwordFocus,
+                                            modifier = Modifier.border(1.dp, MaterialTheme.ext.hairline, MaterialTheme.shapes.large),
+                                            onImeAction = {
+                                                if (canUnlock && !state.loading && !state.awaitingKey) unlock()
+                                            },
+                                        )
+                                    }
+                                    if (!usingQuick && !parts.isEmpty) {
                                         UnlockPartsCard(
                                             parts = parts,
                                             keyState = keyState,
@@ -571,6 +636,17 @@ fun UnlockScreen(
                                             onChangeKeyFile = { pickKeyFile.launch(arrayOf("*/*")) },
                                             onCancelKey = viewModel::cancelKeyWait,
                                         )
+                                    }
+                                    if (quickInfo != null && !locked) {
+                                        TextButton(
+                                            onClick = { useFullPassword = !useFullPassword; viewModel.clearError() },
+                                            enabled = !state.awaitingKey && !state.loading,
+                                        ) {
+                                            Text(
+                                                stringResource(if (usingQuick) R.string.unlock_use_master_password else R.string.unlock_use_quick_unlock),
+                                                color = MaterialTheme.colorScheme.primary,
+                                            )
+                                        }
                                     }
                                     AnimatedVisibility(visible = locked) {
                                         Text(

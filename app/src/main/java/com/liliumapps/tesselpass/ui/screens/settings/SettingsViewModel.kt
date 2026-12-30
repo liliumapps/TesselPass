@@ -19,9 +19,11 @@ import com.liliumapps.tesselpass.data.repository.SettingsRepository
 import com.liliumapps.tesselpass.data.repository.VaultRepository
 import com.liliumapps.tesselpass.domain.AppSettings
 import com.liliumapps.tesselpass.domain.ProFeature
+import com.liliumapps.tesselpass.domain.QuickUnlockMode
 import com.liliumapps.tesselpass.domain.ThemeMode
 import com.liliumapps.tesselpass.security.AppLockManager
 import com.liliumapps.tesselpass.security.KeyPart
+import com.liliumapps.tesselpass.security.PasscodeQuickUnlock
 import com.liliumapps.tesselpass.security.PersonCheck
 import com.liliumapps.tesselpass.security.VaultKeyParts
 import com.liliumapps.tesselpass.security.VaultCrypto
@@ -78,6 +80,9 @@ class SettingsViewModel @Inject constructor(
     private val _biometric = MutableStateFlow(false)
     val biometric: StateFlow<Boolean> = _biometric.asStateFlow()
 
+    private val _quickUnlockPinActive = MutableStateFlow(false)
+    val quickUnlockPinActive: StateFlow<Boolean> = _quickUnlockPinActive.asStateFlow()
+
     /** The YubiKey asked when adding or changing it, or when the master password changes. */
     val yubiKey = YubiKeySession()
 
@@ -116,6 +121,7 @@ class SettingsViewModel @Inject constructor(
     private fun refreshBiometric() {
         viewModelScope.launch {
             _biometric.value = crypto.fingerprintEnabled()
+            _quickUnlockPinActive.value = crypto.passcodeQuickInfo()?.kind == PasscodeQuickUnlock.Kind.PIN
         }
     }
 
@@ -137,6 +143,34 @@ class SettingsViewModel @Inject constructor(
     fun setScreenshotBlocking(v: Boolean) = viewModelScope.launch { settingsRepository.setScreenshotBlocking(v) }
     fun setLockOnScreenOff(v: Boolean) = viewModelScope.launch { settingsRepository.setLockOnScreenOff(v) }
     fun setCloseOnLock(v: Boolean) = viewModelScope.launch { settingsRepository.setCloseOnLock(v) }
+
+    fun setQuickUnlockMode(mode: QuickUnlockMode) = viewModelScope.launch {
+        settingsRepository.setQuickUnlockMode(mode)
+        if (mode != QuickUnlockMode.PIN) {
+            crypto.clearPasscodeQuickUnlock()
+            _quickUnlockPinActive.value = false
+        }
+    }
+
+    fun setQuickUnlockLength(length: Int) = viewModelScope.launch {
+        settingsRepository.setQuickUnlockLength(length)
+        crypto.clearPasscodeQuickUnlock()
+    }
+
+    fun activateQuickUnlockPin(pin: String, onResult: (UiText) -> Unit) = viewModelScope.launch {
+        if (!PasscodeQuickUnlock.isValidPin(pin)) return@launch
+        val chars = pin.toCharArray()
+        val ok = try {
+            crypto.startPasscodeQuickUnlock(PasscodeQuickUnlock.Kind.PIN, chars)
+        } finally {
+            chars.fill('\u0000')
+        }
+        if (ok) {
+            settingsRepository.setQuickUnlockMode(QuickUnlockMode.PIN)
+            _quickUnlockPinActive.value = true
+            onResult(uiText(R.string.settings_quick_unlock_pin_activated))
+        }
+    }
 
     // ---- Vault ----------------------------------------------------------------------
 

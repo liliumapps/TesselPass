@@ -140,6 +140,7 @@ fun SettingsScreen(
     val location by viewModel.location.collectAsStateWithLifecycle()
     val lastSyncedAt by viewModel.lastSyncedAt.collectAsStateWithLifecycle()
     val reloading by viewModel.reloading.collectAsStateWithLifecycle()
+    val quickUnlockPinActive by viewModel.quickUnlockPinActive.collectAsStateWithLifecycle()
     val trashCount by viewModel.trashCount.collectAsStateWithLifecycle()
     val hasTrash by viewModel.hasTrash.collectAsStateWithLifecycle()
     val appLanguage by viewModel.appLanguage.collectAsStateWithLifecycle()
@@ -153,6 +154,7 @@ fun SettingsScreen(
     var moving by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf(false) }
     var dbSettings by remember { mutableStateOf<com.liliumapps.tesselpass.data.kdbx.DatabaseSettingsSnapshot?>(null) }
+    var showQuickUnlock by remember { mutableStateOf(false) }
     var showProUnlocks by remember { mutableStateOf(false) }
     var picker by remember { mutableStateOf<Picker?>(null) }
     val relinkFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -309,6 +311,20 @@ fun SettingsScreen(
 
             // ---- Unlock & privacy ----
             QpGroup(title = stringResource(R.string.settings_group_unlock_privacy)) {
+                item {
+                    val quickValue = when (settings.quickUnlockMode) {
+                        com.liliumapps.tesselpass.domain.QuickUnlockMode.OFF -> stringResource(R.string.action_off)
+                        com.liliumapps.tesselpass.domain.QuickUnlockMode.LAST_CHARS -> stringResource(R.string.settings_quick_unlock_last_chars, settings.quickUnlockLength)
+                        com.liliumapps.tesselpass.domain.QuickUnlockMode.PIN -> stringResource(
+                            if (quickUnlockPinActive) R.string.settings_quick_unlock_pin_active else R.string.settings_quick_unlock_pin,
+                        )
+                    }
+                    QpValueRow(
+                        title = stringResource(R.string.settings_quick_unlock),
+                        value = quickValue,
+                        leading = { LeadingIcon(Icons.Filled.Password) },
+                    ) { showQuickUnlock = true }
+                }
                 item { QpValueRow(stringResource(Picker.AutoLock.title), Picker.AutoLock.label(settings.autoLockSeconds), leading = { LeadingIcon(Icons.Filled.Timer) }) { picker = Picker.AutoLock } }
                 item {
                     QpSwitchRow(stringResource(R.string.settings_lock_on_screen_off), settings.lockOnScreenOff, viewModel::setLockOnScreenOff, leading = { LeadingIcon(Icons.Filled.ScreenLockPortrait) })
@@ -497,6 +513,17 @@ fun SettingsScreen(
     if (showProUnlocks) {
         val isPro by viewModel.isPro.collectAsStateWithLifecycle()
         ProUnlocksDialog(isPro = isPro, onDismiss = { showProUnlocks = false })
+    }
+    if (showQuickUnlock) {
+        QuickUnlockSheet(
+            mode = settings.quickUnlockMode,
+            lastCharsLength = settings.quickUnlockLength,
+            pinSessionActive = quickUnlockPinActive,
+            onSelectMode = viewModel::setQuickUnlockMode,
+            onSelectLength = viewModel::setQuickUnlockLength,
+            onActivatePin = { pin -> viewModel.activateQuickUnlockPin(pin, uiToast) },
+            onDismiss = { showQuickUnlock = false },
+        )
     }
     dbSettings?.let { initial ->
         DatabaseSettingsSheet(

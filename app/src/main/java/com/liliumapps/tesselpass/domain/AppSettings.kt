@@ -16,6 +16,9 @@ enum class SortOrder(val label: String) {
 /** How the vault's "All" tab lays items out. */
 enum class VaultView { LIST, FOLDERS }
 
+/** Non-biometric memory-only quick unlock after locking. */
+enum class QuickUnlockMode { OFF, PIN, LAST_CHARS }
+
 /**
  * User preferences persisted in DataStore (safe to read while the vault is locked, since
  * none of it is secret).
@@ -30,6 +33,8 @@ data class AppSettings(
     /** Pro: show full-height left-side notebook folder tabs instead of top horizontal tabs. */
     val sideFolderRail: Boolean = false,
     val biometricEnabled: Boolean = false,
+    val quickUnlockMode: QuickUnlockMode = QuickUnlockMode.OFF,
+    val quickUnlockLength: Int = 4,
     val autoLockSeconds: Int = 60,          // lock after N seconds in background
     val lockOnScreenOff: Boolean = true,
     val closeOnLock: Boolean = false,       // the Lock button also closes the app

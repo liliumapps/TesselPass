@@ -2004,4 +2004,25 @@ From a browser export: open Password Manager › Settings › Export passwords (
     <string name="db_settings_default_user">Default username for new logins</string>
     <string name="db_settings_description">Database description</string>
     <string name="db_settings_saved">Database settings saved</string>
+
+    <string name="settings_quick_unlock">Quick unlock</string>
+    <string name="settings_quick_unlock_pin">Session PIN</string>
+    <string name="settings_quick_unlock_pin_active">Session PIN (active)</string>
+    <string name="settings_quick_unlock_last_chars">Last %1$d characters</string>
+    <string name="settings_quick_unlock_desc">Reopen this vault faster after it locks without saving your password on disk. Ends when the app closes or after 3 wrong tries.</string>
+    <string name="settings_quick_unlock_pin_desc">Choose a 4–8 digit PIN kept only in memory until the app closes.</string>
+    <string name="settings_quick_unlock_pin_label">Session PIN (4–8 digits)</string>
+    <string name="settings_quick_unlock_pin_activate">Activate session PIN</string>
+    <string name="settings_quick_unlock_pin_activated">Session PIN active until the app closes</string>
+    <string name="settings_quick_unlock_last_chars_desc">Type the last characters of your master password to reopen after your next full unlock.</string>
+    <string name="settings_quick_unlock_length">Characters to type</string>
+    <string name="unlock_quick_pin_label">Session PIN</string>
+    <string name="unlock_quick_last_chars_label">Last %1$d characters of master password</string>
+    <string name="unlock_use_master_password">Use master password</string>
+    <string name="unlock_use_quick_unlock">Use quick unlock</string>
+    <string name="unlock_quick_exhausted">Quick unlock cleared after 3 wrong tries. Enter your master password.</string>
+    <plurals name="unlock_quick_wrong_attempts">
+        <item quantity="one">Wrong code · %d try left</item>
+        <item quantity="other">Wrong code · %d tries left</item>
+    </plurals>
 </resources>

@@ -1511,4 +1511,24 @@ Từ trình duyệt: Trình quản lý mật khẩu › Cài đặt › Xuất m
     <string name="db_settings_default_user">Tên đăng nhập mặc định cho mục mới</string>
     <string name="db_settings_description">Mô tả cơ sở dữ liệu</string>
     <string name="db_settings_saved">Đã lưu cài đặt cơ sở dữ liệu</string>
+
+    <string name="settings_quick_unlock">Mở khóa nhanh</string>
+    <string name="settings_quick_unlock_pin">Mã PIN phiên</string>
+    <string name="settings_quick_unlock_pin_active">Mã PIN phiên (đang bật)</string>
+    <string name="settings_quick_unlock_last_chars">%1$d ký tự cuối</string>
+    <string name="settings_quick_unlock_desc">Mở lại kho này nhanh hơn sau khi khóa mà không lưu mật khẩu trên thiết bị. Kết thúc khi đóng ứng dụng hoặc sau 3 lần nhập sai.</string>
+    <string name="settings_quick_unlock_pin_desc">Chọn mã PIN 4–8 chữ số chỉ lưu trong bộ nhớ tạm cho đến khi đóng ứng dụng.</string>
+    <string name="settings_quick_unlock_pin_label">Mã PIN phiên (4–8 chữ số)</string>
+    <string name="settings_quick_unlock_pin_activate">Kích hoạt mã PIN phiên</string>
+    <string name="settings_quick_unlock_pin_activated">Mã PIN phiên đang bật cho đến khi đóng ứng dụng</string>
+    <string name="settings_quick_unlock_last_chars_desc">Nhập các ký tự cuối của mật khẩu chính để mở lại sau lần mở khóa đầy đủ tiếp theo.</string>
+    <string name="settings_quick_unlock_length">Số ký tự cần nhập</string>
+    <string name="unlock_quick_pin_label">Mã PIN phiên</string>
+    <string name="unlock_quick_last_chars_label">%1$d ký tự cuối của mật khẩu chính</string>
+    <string name="unlock_use_master_password">Dùng mật khẩu chính</string>
+    <string name="unlock_use_quick_unlock">Dùng mở khóa nhanh</string>
+    <string name="unlock_quick_exhausted">Đã xóa mở khóa nhanh sau 3 lần sai. Vui lòng nhập mật khẩu chính.</string>
+    <plurals name="unlock_quick_wrong_attempts">
+        <item quantity="other">Mã sai · còn %d lần thử</item>
+    </plurals>
 </resources>

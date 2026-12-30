@@ -1691,4 +1691,27 @@
     <string name="db_settings_default_user">Ім\'я користувача за замовчуванням</string>
     <string name="db_settings_description">Опис бази даних</string>
     <string name="db_settings_saved">Налаштування бази даних збережено</string>
+
+    <string name="settings_quick_unlock">Швидке розблокування</string>
+    <string name="settings_quick_unlock_pin">PIN-код сесії</string>
+    <string name="settings_quick_unlock_pin_active">PIN-код сесії (активний)</string>
+    <string name="settings_quick_unlock_last_chars">Останні %1$d символів</string>
+    <string name="settings_quick_unlock_desc">Швидше відкривайте це сховище після блокування без збереження пароля на диску. Завершується при закритті додатка або після 3 невдалих спроб.</string>
+    <string name="settings_quick_unlock_pin_desc">Оберіть PIN-код із 4–8 цифр, який зберігається лише в пам\'яті до закриття додатка.</string>
+    <string name="settings_quick_unlock_pin_label">PIN-код сесії (4–8 цифр)</string>
+    <string name="settings_quick_unlock_pin_activate">Активувати PIN-код сесії</string>
+    <string name="settings_quick_unlock_pin_activated">PIN-код сесії активний до закриття додатка</string>
+    <string name="settings_quick_unlock_last_chars_desc">Вводьте останні символи головного пароля для повторного відкриття після наступного повного розблокування.</string>
+    <string name="settings_quick_unlock_length">Кількість символів</string>
+    <string name="unlock_quick_pin_label">PIN-код сесії</string>
+    <string name="unlock_quick_last_chars_label">Останні %1$d символів головного пароля</string>
+    <string name="unlock_use_master_password">Використати головний пароль</string>
+    <string name="unlock_use_quick_unlock">Швидке розблокування</string>
+    <string name="unlock_quick_exhausted">Швидке розблокування скинуто після 3 невдалих спроб. Введіть головний пароль.</string>
+    <plurals name="unlock_quick_wrong_attempts">
+        <item quantity="one">Неправильний код · залишилася %d спроба</item>
+        <item quantity="few">Неправильний код · залишилося %d спроби</item>
+        <item quantity="many">Неправильний код · залишилося %d спроб</item>
+        <item quantity="other">Неправильний код · залишилося %d спроби</item>
+    </plurals>
 </resources>

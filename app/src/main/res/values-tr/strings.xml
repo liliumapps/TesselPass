@@ -1571,4 +1571,25 @@ Tarayıcıdan: Parola Yöneticisi › Ayarlar › Parolaları dışa aktar (.csv
     <string name="db_settings_default_user">Yeni girişler için varsayılan kullanıcı adı</string>
     <string name="db_settings_description">Veritabanı açıklaması</string>
     <string name="db_settings_saved">Veritabanı ayarları kaydedildi</string>
+
+    <string name="settings_quick_unlock">Hızlı kilit açma</string>
+    <string name="settings_quick_unlock_pin">Oturum PIN\'i</string>
+    <string name="settings_quick_unlock_pin_active">Oturum PIN\'i (etkin)</string>
+    <string name="settings_quick_unlock_last_chars">Son %1$d karakter</string>
+    <string name="settings_quick_unlock_desc">Parolanızı diske kaydetmeden kilitlendikten sonra bu kasayı daha hızlı açın. Uygulama kapandığında veya 3 yanlış denemeden sonra sona erer.</string>
+    <string name="settings_quick_unlock_pin_desc">Uygulama kapanana kadar yalnızca bellekte tutulan 4–8 haneli bir PIN seçin.</string>
+    <string name="settings_quick_unlock_pin_label">Oturum PIN\'i (4–8 hane)</string>
+    <string name="settings_quick_unlock_pin_activate">Oturum PIN\'ini etkinleştir</string>
+    <string name="settings_quick_unlock_pin_activated">Oturum PIN\'i uygulama kapanana kadar etkin</string>
+    <string name="settings_quick_unlock_last_chars_desc">Bir sonraki tam kilit açmadan sonra yeniden açmak için ana parolanızın son karakterlerini yazın.</string>
+    <string name="settings_quick_unlock_length">Yazılacak karakter sayısı</string>
+    <string name="unlock_quick_pin_label">Oturum PIN\'i</string>
+    <string name="unlock_quick_last_chars_label">Ana parolanın son %1$d karakteri</string>
+    <string name="unlock_use_master_password">Ana parolayı kullan</string>
+    <string name="unlock_use_quick_unlock">Hızlı kilit açmayı kullan</string>
+    <string name="unlock_quick_exhausted">3 yanlış denemeden sonra hızlı kilit açma temizlendi. Ana parolanızı girin.</string>
+    <plurals name="unlock_quick_wrong_attempts">
+        <item quantity="one">Yanlış kod · %d deneme kaldı</item>
+        <item quantity="other">Yanlış kod · %d deneme kaldı</item>
+    </plurals>
 </resources>

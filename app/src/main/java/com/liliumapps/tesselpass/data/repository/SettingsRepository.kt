@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import com.liliumapps.tesselpass.domain.AppSettings
+import com.liliumapps.tesselpass.domain.QuickUnlockMode
 import com.liliumapps.tesselpass.domain.SortOrder
 import com.liliumapps.tesselpass.domain.VaultView
 import com.liliumapps.tesselpass.domain.ThemeMode
@@ -42,6 +43,8 @@ class SettingsRepository @Inject constructor(
         val AMOLED = booleanPreferencesKey("amoled")
         val SIDE_FOLDER_RAIL = booleanPreferencesKey("side_folder_rail")
         val BIOMETRIC = booleanPreferencesKey("biometric_enabled")
+        val QUICK_UNLOCK_MODE = stringPreferencesKey("quick_unlock_mode")
+        val QUICK_UNLOCK_LENGTH = intPreferencesKey("quick_unlock_length")
         val AUTO_LOCK = intPreferencesKey("auto_lock_seconds")
         val LOCK_SCREEN_OFF = booleanPreferencesKey("lock_on_screen_off")
         val CLOSE_ON_LOCK = booleanPreferencesKey("close_on_lock")
@@ -76,6 +79,8 @@ class SettingsRepository @Inject constructor(
             amoled = p[Keys.AMOLED] ?: false,
             sideFolderRail = (p[Keys.SIDE_FOLDER_RAIL] ?: false) && pro,
             biometricEnabled = p[Keys.BIOMETRIC] ?: false,
+            quickUnlockMode = runCatching { QuickUnlockMode.valueOf(p[Keys.QUICK_UNLOCK_MODE] ?: "OFF") }.getOrDefault(QuickUnlockMode.OFF),
+            quickUnlockLength = (p[Keys.QUICK_UNLOCK_LENGTH] ?: 4).coerceIn(3, 6),
             autoLockSeconds = p[Keys.AUTO_LOCK] ?: 60,
             lockOnScreenOff = p[Keys.LOCK_SCREEN_OFF] ?: true,
             closeOnLock = p[Keys.CLOSE_ON_LOCK] ?: false,
@@ -104,6 +109,8 @@ class SettingsRepository @Inject constructor(
     suspend fun setAmoled(value: Boolean) = edit { it[Keys.AMOLED] = value }
     suspend fun setSideFolderRail(value: Boolean) = edit { it[Keys.SIDE_FOLDER_RAIL] = value }
     suspend fun setBiometricEnabled(value: Boolean) = edit { it[Keys.BIOMETRIC] = value }
+    suspend fun setQuickUnlockMode(mode: QuickUnlockMode) = edit { it[Keys.QUICK_UNLOCK_MODE] = mode.name }
+    suspend fun setQuickUnlockLength(length: Int) = edit { it[Keys.QUICK_UNLOCK_LENGTH] = length.coerceIn(3, 6) }
     suspend fun setAutoLockSeconds(value: Int) = edit { it[Keys.AUTO_LOCK] = value }
     suspend fun setLockOnScreenOff(value: Boolean) = edit { it[Keys.LOCK_SCREEN_OFF] = value }
     suspend fun setCloseOnLock(value: Boolean) = edit { it[Keys.CLOSE_ON_LOCK] = value }

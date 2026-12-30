@@ -1691,4 +1691,27 @@
     <string name="db_settings_default_user">Имя пользователя по умолчанию</string>
     <string name="db_settings_description">Описание базы данных</string>
     <string name="db_settings_saved">Настройки базы данных сохранены</string>
+
+    <string name="settings_quick_unlock">Быстрая разблокировка</string>
+    <string name="settings_quick_unlock_pin">PIN-код сессии</string>
+    <string name="settings_quick_unlock_pin_active">PIN-код сессии (активен)</string>
+    <string name="settings_quick_unlock_last_chars">Последние %1$d символов</string>
+    <string name="settings_quick_unlock_desc">Быстрее открывайте это хранилище после блокировки без сохранения пароля на диске. Завершается при закрытии приложения или после 3 неверных попыток.</string>
+    <string name="settings_quick_unlock_pin_desc">Выберите PIN-код из 4–8 цифр, который хранится только в памяти до закрытия приложения.</string>
+    <string name="settings_quick_unlock_pin_label">PIN-код сессии (4–8 цифр)</string>
+    <string name="settings_quick_unlock_pin_activate">Активировать PIN-код сессии</string>
+    <string name="settings_quick_unlock_pin_activated">PIN-код сессии активен до закрытия приложения</string>
+    <string name="settings_quick_unlock_last_chars_desc">Вводите последние символы мастер-пароля для повторного открытия после следующей полной разблокировки.</string>
+    <string name="settings_quick_unlock_length">Количество символов</string>
+    <string name="unlock_quick_pin_label">PIN-код сессии</string>
+    <string name="unlock_quick_last_chars_label">Последние %1$d символов мастер-пароля</string>
+    <string name="unlock_use_master_password">Использовать мастер-пароль</string>
+    <string name="unlock_use_quick_unlock">Быстрая разблокировка</string>
+    <string name="unlock_quick_exhausted">Быстрая разблокировка сброшена после 3 неверных попыток. Введите мастер-пароль.</string>
+    <plurals name="unlock_quick_wrong_attempts">
+        <item quantity="one">Неверный код · осталась %d попытка</item>
+        <item quantity="few">Неверный код · осталось %d попытки</item>
+        <item quantity="many">Неверный код · осталось %d попыток</item>
+        <item quantity="other">Неверный код · осталось %d попытки</item>
+    </plurals>
 </resources>

@@ -1571,4 +1571,25 @@ Per Browser-Export: Passwortmanager › Einstellungen › Passwörter exportiere
     <string name="db_settings_default_user">Standard-Benutzername für neue Logins</string>
     <string name="db_settings_description">Datenbankbeschreibung</string>
     <string name="db_settings_saved">Datenbankeinstellungen gespeichert</string>
+
+    <string name="settings_quick_unlock">Schnellentsperrung</string>
+    <string name="settings_quick_unlock_pin">Sitzungs-PIN</string>
+    <string name="settings_quick_unlock_pin_active">Sitzungs-PIN (aktiv)</string>
+    <string name="settings_quick_unlock_last_chars">Letzte %1$d Zeichen</string>
+    <string name="settings_quick_unlock_desc">Öffne diesen Tresor nach dem Sperren schneller, ohne dein Passwort auf dem Gerät zu speichern. Endet beim Schließen der App oder nach 3 Fehlversuchen.</string>
+    <string name="settings_quick_unlock_pin_desc">Wähle eine 4–8-stellige PIN, die nur im Arbeitsspeicher bleibt, bis die App geschlossen wird.</string>
+    <string name="settings_quick_unlock_pin_label">Sitzungs-PIN (4–8 Ziffern)</string>
+    <string name="settings_quick_unlock_pin_activate">Sitzungs-PIN aktivieren</string>
+    <string name="settings_quick_unlock_pin_activated">Sitzungs-PIN aktiv bis zum Schließen der App</string>
+    <string name="settings_quick_unlock_last_chars_desc">Gib nach dem nächsten vollständigen Entsperren die letzten Zeichen deines Master-Passworts zum erneuten Öffnen ein.</string>
+    <string name="settings_quick_unlock_length">Einzugebende Zeichen</string>
+    <string name="unlock_quick_pin_label">Sitzungs-PIN</string>
+    <string name="unlock_quick_last_chars_label">Letzte %1$d Zeichen des Master-Passworts</string>
+    <string name="unlock_use_master_password">Master-Passwort verwenden</string>
+    <string name="unlock_use_quick_unlock">Schnellentsperrung verwenden</string>
+    <string name="unlock_quick_exhausted">Schnellentsperrung nach 3 Fehlversuchen gelöscht. Gib dein Master-Passwort ein.</string>
+    <plurals name="unlock_quick_wrong_attempts">
+        <item quantity="one">Falscher Code · noch %d Versuch</item>
+        <item quantity="other">Falscher Code · noch %d Versuche</item>
+    </plurals>
 </resources>

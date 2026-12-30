@@ -1663,4 +1663,25 @@ Desde navegador: abre Gestor de contraseñas › Ajustes › Exportar contraseñ
     <string name="db_settings_default_user">Usuario predeterminado para nuevos inicios</string>
     <string name="db_settings_description">Descripción de la base de datos</string>
     <string name="db_settings_saved">Ajustes de base de datos guardados</string>
+
+    <string name="settings_quick_unlock">Desbloqueo rápido</string>
+    <string name="settings_quick_unlock_pin">PIN de sesión</string>
+    <string name="settings_quick_unlock_pin_active">PIN de sesión (activo)</string>
+    <string name="settings_quick_unlock_last_chars">Últimos %1$d caracteres</string>
+    <string name="settings_quick_unlock_desc">Vuelve a abrir esta bóveda más rápido tras bloquearla sin guardar tu contraseña en el disco. Termina al cerrar la app o tras 3 intentos fallidos.</string>
+    <string name="settings_quick_unlock_pin_desc">Elige un PIN de 4 a 8 dígitos guardado solo en memoria hasta cerrar la app.</string>
+    <string name="settings_quick_unlock_pin_label">PIN de sesión (4–8 dígitos)</string>
+    <string name="settings_quick_unlock_pin_activate">Activar PIN de sesión</string>
+    <string name="settings_quick_unlock_pin_activated">PIN de sesión activo hasta cerrar la app</string>
+    <string name="settings_quick_unlock_last_chars_desc">Escribe los últimos caracteres de tu contraseña maestra para reabrir tras el próximo desbloqueo completo.</string>
+    <string name="settings_quick_unlock_length">Caracteres a escribir</string>
+    <string name="unlock_quick_pin_label">PIN de sesión</string>
+    <string name="unlock_quick_last_chars_label">Últimos %1$d caracteres de la contraseña maestra</string>
+    <string name="unlock_use_master_password">Usar contraseña maestra</string>
+    <string name="unlock_use_quick_unlock">Usar desbloqueo rápido</string>
+    <string name="unlock_quick_exhausted">Desbloqueo rápido borrado tras 3 intentos fallidos. Introduce tu contraseña maestra.</string>
+    <plurals name="unlock_quick_wrong_attempts">
+        <item quantity="one">Código incorrecto · queda %d intento</item>
+        <item quantity="other">Código incorrecto · quedan %d intentos</item>
+    </plurals>
 </resources>

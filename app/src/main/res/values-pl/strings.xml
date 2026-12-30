@@ -1691,4 +1691,27 @@ Z przeglądarki: Menedżer haseł › Ustawienia › Eksportuj hasła (.csv), sk
     <string name="db_settings_default_user">Domyślna nazwa użytkownika dla nowych loginów</string>
     <string name="db_settings_description">Opis bazy danych</string>
     <string name="db_settings_saved">Zapisano ustawienia bazy danych</string>
+
+    <string name="settings_quick_unlock">Szybkie odblokowanie</string>
+    <string name="settings_quick_unlock_pin">PIN sesji</string>
+    <string name="settings_quick_unlock_pin_active">PIN sesji (aktywny)</string>
+    <string name="settings_quick_unlock_last_chars">Ostatnie %1$d znaki</string>
+    <string name="settings_quick_unlock_desc">Otwieraj ten sejf szybciej po zablokowaniu bez zapisywania hasła na dysku. Kończy się po zamknięciu aplikacji lub 3 błędnych próbach.</string>
+    <string name="settings_quick_unlock_pin_desc">Wybierz 4–8-cyfrowy PIN przechowywany wyłącznie w pamięci do zamknięcia aplikacji.</string>
+    <string name="settings_quick_unlock_pin_label">PIN sesji (4–8 cyfr)</string>
+    <string name="settings_quick_unlock_pin_activate">Aktywuj PIN sesji</string>
+    <string name="settings_quick_unlock_pin_activated">PIN sesji aktywny do zamknięcia aplikacji</string>
+    <string name="settings_quick_unlock_last_chars_desc">Wpisz ostatnie znaki hasła głównego, aby ponownie otworzyć sejf po następnym pełnym odblokowaniu.</string>
+    <string name="settings_quick_unlock_length">Liczba znaków</string>
+    <string name="unlock_quick_pin_label">PIN sesji</string>
+    <string name="unlock_quick_last_chars_label">Ostatnie %1$d znaki hasła głównego</string>
+    <string name="unlock_use_master_password">Użyj hasła głównego</string>
+    <string name="unlock_use_quick_unlock">Użyj szybkiego odblokowania</string>
+    <string name="unlock_quick_exhausted">Szybkie odblokowanie wyczyszczone po 3 błędnych próbach. Wpisz hasło główne.</string>
+    <plurals name="unlock_quick_wrong_attempts">
+        <item quantity="one">Błędny kod · została %d próba</item>
+        <item quantity="few">Błędny kod · zostały %d próby</item>
+        <item quantity="many">Błędny kod · zostało %d prób</item>
+        <item quantity="other">Błędny kod · zostało %d próby</item>
+    </plurals>
 </resources>
