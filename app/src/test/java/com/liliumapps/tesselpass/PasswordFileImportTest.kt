@@ -548,6 +548,18 @@ class PasswordFileImportTest {
         assertEquals(listOf(emptyList(), listOf("Archived")), items.map { it.tags })
     }
 
+    @Test
+    fun onePasswordDatesEmailsAndOtherTypesAreKept() {
+        val item = parseOnePassword(onePasswordItem("004", """"sections": [{"fields": [
+            {"id": "birthdate", "title": "birth date", "value": {"date": 641520000}},
+            {"id": "sex", "title": "gender", "value": {"gender": "female"}},
+            {"id": "email", "title": "email", "value": {"email": {"email_address": "a@example.com", "provider": null}}},
+            {"id": "x", "title": "empty", "value": {"monthYear": 0}},
+            {"id": "ref", "title": "related", "value": {"reference": "abc"}}]}]""")).items.single()
+        assertEquals("a@example.com", item.fields["email"])
+        assertEquals(mapOf("birth date" to "1990-05-01", "gender" to "female", "related" to "abc"), item.customFields.associate { it.label to it.value })
+    }
+
     private fun buildZip(vararg entries: Pair<String, ByteArray>): ByteArray {
         val out = ByteArrayOutputStream()
         ZipOutputStream(out).use { zos ->

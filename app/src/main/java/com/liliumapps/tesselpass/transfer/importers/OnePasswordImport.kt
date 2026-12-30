@@ -1,6 +1,7 @@
 package com.liliumapps.tesselpass.transfer.importers
 
 import com.liliumapps.tesselpass.domain.CustomField
+import com.liliumapps.tesselpass.domain.FieldKind
 import com.liliumapps.tesselpass.domain.ItemType
 import com.liliumapps.tesselpass.domain.VaultItem
 import com.liliumapps.tesselpass.transfer.importers.PasswordFileImport.folderCache
@@ -9,6 +10,8 @@ import com.liliumapps.tesselpass.transfer.importers.PasswordFileImport.optText
 import com.liliumapps.tesselpass.transfer.importers.PasswordFileImport.parseTotp
 import org.json.JSONArray
 import org.json.JSONObject
+import java.time.Instant
+import java.time.ZoneOffset
 
 /**
  * 1Password `.1pux` importer (ZIP archive containing `export.data` JSON and optional `files/`
@@ -18,6 +21,9 @@ object OnePasswordImport {
 
     private const val SOURCE = "1Password"
     private const val ARCHIVED_TAG = "Archived"
+
+    /** Value types read by name; an empty one must not fall through to its raw number. */
+    private val structuredTypes = setOf("monthYear", "date", "email", "address", "file", "totp", "sshKey")
 
     fun parse(zipEntries: Map<String, ByteArray>, nowMillis: Long): ParsedVaultImport {
         val rawData = zipEntries["export.data"] ?: throw ImportFormatException("Missing export.data in .1pux archive")
@@ -159,11 +165,12 @@ object OnePasswordImport {
                         filesByDocId[docId]?.let { (_, bytes) -> itemAttachments += fileName to bytes }
                         continue
                     }
-                    val (textVal, isSecret) = extractTypedValue(valueObj) ?: continue
+                    val extracted = extractTypedValue(valueObj) ?: continue
+                    val textVal = extracted.value
                     if (textVal.isBlank()) continue
                     rawMap[id] = textVal
                     if (!mapKnownSectionField(itemType, id, textVal, fields)) {
-                        customFields += CustomField(label, textVal, secret = isSecret)
+                        customFields += extracted.copy(label = label)
                     }
                 }
             }
@@ -210,38 +217,42 @@ object OnePasswordImport {
         return item to itemAttachments.map { (name, bytes) -> ImportedAttachment(item.id, name, bytes) }
     }
 
-    private fun extractTypedValue(valueObj: JSONObject): Pair<String, Boolean>? {
+    private fun extractTypedValue(valueObj: JSONObject): CustomField? {
         val secretKeys = listOf("concealed", "creditCardNumber", "sshKey")
         for (key in secretKeys) {
             if (!valueObj.isNull(key)) {
                 if (key == "sshKey") {
                     val pk = valueObj.optJSONObject(key)?.optText("privateKey").orEmpty()
-                    if (pk.isNotEmpty()) return pk to true
+                    if (pk.isNotEmpty()) return CustomField("", pk, secret = true)
                 } else {
                     val v = valueObj.optText(key)
-                    if (v.isNotEmpty()) return v to true
+                    if (v.isNotEmpty()) return CustomField("", v, secret = true)
                 }
             }
         }
-        val plainKeys = listOf("string", "url", "email", "phone", "creditCardType", "menu")
-        for (key in plainKeys) {
-            if (!valueObj.isNull(key)) {
-                val v = valueObj.optText(key)
-                if (v.isNotEmpty()) return v to false
-            }
+        // Newer exports write an email as {"email_address": …, "provider": …}.
+        valueObj.optJSONObject("email")?.optText("email_address")?.takeIf { it.isNotEmpty() }?.let { return CustomField("", it, kind = FieldKind.EMAIL) }
+        if (valueObj.opt("date") is Number) {
+            val day = Instant.ofEpochSecond(valueObj.optLong("date")).atZone(ZoneOffset.UTC).toLocalDate()
+            return CustomField("", day.toString(), kind = FieldKind.DATE)
         }
         if (!valueObj.isNull("monthYear")) {
             val my = valueObj.optInt("monthYear", 0)
             if (my > 100) {
                 val year = (my / 100) % 100
                 val month = my % 100
-                return "%02d/%02d".format(java.util.Locale.ROOT, month, year) to false
+                return CustomField("", "%02d/%02d".format(java.util.Locale.ROOT, month, year))
             }
         }
         valueObj.optJSONObject("address")?.let { a ->
             val lines = listOf(a.optText("street"), a.optText("city"), a.optText("state"), a.optText("zip"), a.optText("country"))
                 .filter { it.isNotBlank() }
-            if (lines.isNotEmpty()) return lines.joinToString("\n") to false
+            if (lines.isNotEmpty()) return CustomField("", lines.joinToString("\n"), kind = FieldKind.MULTILINE)
+        }
+        // string, url, phone, menu, gender, creditCardType… and any plain type added since.
+        for (key in valueObj.keys()) {
+            val value = valueObj.opt(key)
+            if (key !in structuredTypes && (value is String || value is Number) && value.toString().isNotEmpty()) return CustomField("", value.toString())
         }
         return null
     }
