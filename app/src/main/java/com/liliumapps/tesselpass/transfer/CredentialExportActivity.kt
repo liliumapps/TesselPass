@@ -228,6 +228,7 @@ class CredentialExportActivity : FragmentActivity() {
             CxfCodec.WIFI -> getString(R.string.transfer_kind_wifi)
             CxfCodec.CREDIT_CARD -> getString(R.string.transfer_kind_cards)
             CxfCodec.SSH_KEY -> getString(R.string.transfer_kind_ssh_keys)
+            CxfCodec.PASSKEY -> getString(R.string.transfer_kind_passkeys)
             CxfCodec.CUSTOM_FIELDS -> getString(R.string.transfer_kind_other_fields)
             else -> null
         }

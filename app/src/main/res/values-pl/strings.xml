@@ -1552,4 +1552,15 @@
     <string name="pro_benefit_scan">Skanowanie do wypełniania kart, dowodów i dokumentów</string>
     <string name="pro_benefit_templates">Własne szablony elementów i ikony elementów</string>
     <string name="pro_benefit_themes">Dodatkowe motywy i sejfy oznaczone kolorami</string>
+
+    <string name="transfer_kind_passkeys">klucze dostępu</string>
+    <string name="backup_export_cxf">Eksportuj jako plik CXF (.json)</string>
+    <string name="backup_export_cxf_subtitle">Nieszyfrowany plik FIDO Credential Exchange do przeniesienia do innego menedżera</string>
+    <string name="backup_export_cxf_warning_title">Wyeksportować nieszyfrowany plik?</string>
+    <string name="backup_export_cxf_warning_text">Pliki CXF nie są szyfrowane. Każdy z tym plikiem może odczytać Twoje hasła, kody i klucze dostępu. Usuń go od razu po zakończeniu przenoszenia.</string>
+    <string name="backup_export_cxf_continue">Wybierz miejsce zapisu</string>
+    <string name="backup_import_cxf">Z pliku CXF (.json)</string>
+    <string name="backup_import_cxf_subtitle">Plik FIDO Credential Exchange wyeksportowany z innego urządzenia lub menedżera</string>
+    <string name="backup_cxf_invalid">Ten plik nie jest prawidłowym eksportem CXF.</string>
+    <string name="backup_cxf_too_large">Ten plik CXF jest zbyt duży do zaimportowania.</string>
 </resources>

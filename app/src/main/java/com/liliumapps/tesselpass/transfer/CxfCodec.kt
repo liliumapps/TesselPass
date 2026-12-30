@@ -4,6 +4,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import com.liliumapps.tesselpass.autofill.AppLinks
 import com.liliumapps.tesselpass.credentials.Passkeys
+import com.liliumapps.tesselpass.credentials.WebAuthn
 import com.liliumapps.tesselpass.domain.CustomField
 import com.liliumapps.tesselpass.domain.Folder
 import com.liliumapps.tesselpass.domain.ItemType
@@ -26,7 +27,7 @@ import java.util.UUID
  * - other fields (and custom fields) → `custom-fields`
  * - websites and linked apps (with signing certificates) → the item's `scope`
  * - folders → collections
- * - passkeys (import only for now) → KeePassXC's `KPEX_PASSKEY_*` fields, so Tessel Pass
+ * - passkeys ⇄ KeePassXC's `KPEX_PASSKEY_*` fields, so Tessel Pass
  *   ([com.liliumapps.tesselpass.credentials.Passkeys]) and KeePassXC on a computer sign in with them.
  */
 object CxfCodec {
@@ -108,6 +109,7 @@ object CxfCodec {
         }
         if (item.type != ItemType.WIFI && BASIC_AUTH in types && (!f["username"].isNullOrEmpty() || !f["password"].isNullOrEmpty())) return true
         if (TOTP in types && !item.totpSecret.isNullOrBlank() && !item.totpSteam) return true
+        if (PASSKEY in types && passkeyCredential(item) != null) return true
         if (SSH_KEY in types && item.type == ItemType.SERVER && sshKey(f["privateKey"]) != null) return true
         if (NOTE in types && item.notes.isNotBlank()) return true
         if (CUSTOM_FIELDS in types) {
@@ -184,6 +186,9 @@ object CxfCodec {
                 out.put(JSONObject().put("type", SSH_KEY).put("keyType", keyType).put("privateKey", b64(der)).put("keyComment", item.title))
                 used += "privateKey"
             }
+        }
+        if (want(PASSKEY)) {
+            passkeyCredential(item)?.let(out::put)
         }
         if (want(NOTE) && item.notes.isNotBlank()) {
             out.put(JSONObject().put("type", NOTE).put("content", field("string", item.notes)))
@@ -443,12 +448,44 @@ object CxfCodec {
     private fun pem(label: String, der: ByteArray): String =
         "-----BEGIN $label-----\n" + Base64.getMimeEncoder(64, "\n".toByteArray()).encodeToString(der) + "\n-----END $label-----"
 
+    /** True when [json] parses as a FIDO CXF 1.0 document (object with `version` and `accounts`). */
+    fun isCxfDocument(json: String): Boolean = runCatching {
+        if (json.length > MAX_IMPORT_BYTES) return false
+        val root = JSONObject(json)
+        root.optJSONObject("version") != null && root.optJSONArray("accounts") != null
+    }.getOrDefault(false)
+
+    /** Display name of the app that exported [json], if present. */
+    fun exporterDisplayName(json: String): String? = runCatching {
+        JSONObject(json).optStringOrNull("exporterDisplayName")?.trim()?.takeIf { it.isNotEmpty() }
+    }.getOrNull()
+
+    private fun passkeyCredential(item: VaultItem): JSONObject? {
+        val passkey = Passkeys.of(item) ?: return null
+        if (passkey.hidden) return null
+        val keyDer = pkcs8Der(passkey.privateKeyPem) ?: return null
+        val credId = WebAuthn.b64decode(passkey.credentialId)?.takeIf { it.isNotEmpty() } ?: return null
+        val userHandle = WebAuthn.b64decode(passkey.userHandle) ?: ByteArray(0)
+        return JSONObject()
+            .put("type", PASSKEY)
+            .put("credentialId", b64(credId))
+            .put("rpId", passkey.rpId)
+            .put("userName", passkey.username)
+            .put("userDisplayName", passkey.username)
+            .put("userHandle", b64(userHandle))
+            .put("key", b64(keyDer))
+    }
+
+    private fun pkcs8Der(pem: String?): ByteArray? {
+        val clean = pem?.trim() ?: return null
+        if (!clean.startsWith("-----BEGIN PRIVATE KEY-----")) return null
+        val body = clean.removePrefix("-----BEGIN PRIVATE KEY-----").substringBefore("-----END")
+        return runCatching { Base64.getMimeDecoder().decode(body) }.getOrNull()?.takeIf { it.isNotEmpty() }
+    }
+
     /** A PKCS#8 PEM key and its SSH key type; null for other formats (OpenSSH keys stay a field). */
     private fun sshKey(text: String?): Pair<String, ByteArray>? {
-        val pem = text?.trim() ?: return null
-        if (!pem.startsWith("-----BEGIN PRIVATE KEY-----")) return null
-        val der = runCatching { Base64.getMimeDecoder().decode(pem.removePrefix("-----BEGIN PRIVATE KEY-----").substringBefore("-----END")) }.getOrNull() ?: return null
-        if (der.isEmpty()) return null
+        val der = pkcs8Der(text) ?: return null
         if (runCatching { KeyFactory.getInstance("Ed25519").generatePrivate(PKCS8EncodedKeySpec(der)) }.isSuccess || isEd25519Pkcs8(der)) {
             return "ssh-ed25519" to der
         }

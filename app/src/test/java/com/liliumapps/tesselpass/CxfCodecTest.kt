@@ -204,4 +204,48 @@ class CxfCodecTest {
         assertEquals(2, items.map { it.id }.toSet().size)
         assertEquals("01020304-0506-0708-090a-0b0c0d0e0f10", items.first().id)
     }
+
+    @Test
+    fun passkeysRoundTripThroughExportAndImport() {
+        val passkey = com.liliumapps.tesselpass.credentials.Passkey(
+            rpId = "github.com",
+            username = "alice",
+            credentialId = "Y3JlZGVudGlhbC1pZC0xMjM",
+            userHandle = "dXNlci1oYW5kbGUtMTIz",
+            privateKeyPem = "-----BEGIN PRIVATE KEY-----\nMIIBAgEBAg==\n-----END PRIVATE KEY-----",
+        )
+        val hiddenPasskey = passkey.copy(rpId = "hidden.example", hidden = true)
+        val withPasskey = com.liliumapps.tesselpass.credentials.Passkeys.withPasskey(
+            VaultItem(type = ItemType.LOGIN, title = "GitHub", fields = mapOf("url" to "https://github.com"), createdAt = 1_000, updatedAt = 2_000),
+            passkey,
+            2_000,
+        )
+        val withHidden = com.liliumapps.tesselpass.credentials.Passkeys.withPasskey(
+            VaultItem(type = ItemType.LOGIN, title = "Hidden", createdAt = 1_000, updatedAt = 2_000),
+            hiddenPasskey,
+            2_000,
+        )
+
+        assertEquals(1, CxfCodec.countExportable(listOf(withPasskey, withHidden), setOf(CxfCodec.PASSKEY)))
+        val plan = CxfCodec.export(listOf(withPasskey, withHidden), emptyList(), "v1", "Personal", setOf(CxfCodec.PASSKEY), 1_800_000_000)
+        assertEquals(1, plan.itemCount)
+        assertTrue(CxfCodec.isCxfDocument(plan.json))
+        assertEquals("Tessel Pass", CxfCodec.exporterDisplayName(plan.json))
+
+        val reimported = CxfCodec.import(plan.json, nowMillis = 3_000).items.single()
+        val back = com.liliumapps.tesselpass.credentials.Passkeys.of(reimported)!!
+        assertEquals("github.com", back.rpId)
+        assertEquals("alice", back.username)
+        assertEquals("Y3JlZGVudGlhbC1pZC0xMjM", back.credentialId)
+        assertEquals("dXNlci1oYW5kbGUtMTIz", back.userHandle)
+        assertTrue(back.privateKeyPem.startsWith("-----BEGIN PRIVATE KEY-----"))
+        assertFalse(back.hidden)
+    }
+
+    @Test
+    fun isCxfDocumentRejectsNonCxfJson() {
+        assertFalse(CxfCodec.isCxfDocument("{}"))
+        assertFalse(CxfCodec.isCxfDocument("""{"items":[]}"""))
+        assertFalse(CxfCodec.isCxfDocument("not json"))
+    }
 }

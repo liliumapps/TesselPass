@@ -45,6 +45,7 @@ class CredentialTransfer @Inject constructor(
         CredentialTypes.CREDENTIAL_TYPE_CREDIT_CARD,
         CredentialTypes.CREDENTIAL_TYPE_SSH_KEY,
         CredentialTypes.CREDENTIAL_TYPE_CUSTOM_FIELDS,
+        CredentialTypes.CREDENTIAL_TYPE_PUBLIC_KEY,
     )
 
     /**
@@ -83,7 +84,7 @@ class CredentialTransfer @Inject constructor(
 
     /** Let the user pick a password manager to import from; returns its CXF JSON and name. */
     suspend fun importFrom(activityContext: Context): Pair<String, String> {
-        val response = manager.importCredentials(activityContext, ImportCredentialsRequest(types + CredentialTypes.CREDENTIAL_TYPE_PUBLIC_KEY, emptySet()))
+        val response = manager.importCredentials(activityContext, ImportCredentialsRequest(types, emptySet()))
         val pkg = response.callingAppInfo.packageName
         val label = runCatching { context.packageManager.getApplicationLabel(context.packageManager.getApplicationInfo(pkg, 0)).toString() }.getOrDefault(pkg)
         return response.response.responseJson to label

@@ -69,11 +69,7 @@ class ImportExportViewModel @Inject constructor(
             _state.value = ImportExportUiState(busy = true)
             try {
                 val (json, source) = transfer.importFrom(activityContext)
-                val result = withContext(Dispatchers.Default) { CxfCodec.import(json, System.currentTimeMillis()) }
-                val have = repository.items.value.map { it.id }.toSet()
-                val fresh = result.items.filter { it.id !in have }
-                val usedFolders = result.folders.filter { f -> fresh.any { it.folderId == f.id } }
-                _state.value = ImportExportUiState(transfer = TransferPreview(source, fresh, usedFolders, result.items.size - fresh.size, result.skipped))
+                previewCxfJson(json, source)
             } catch (e: ImportCredentialsCancellationException) {
                 _state.value = ImportExportUiState()
             } catch (_: VirtualMachineError) {
@@ -83,6 +79,79 @@ class ImportExportViewModel @Inject constructor(
                 _state.value = ImportExportUiState(error = uiText(R.string.backup_import_failed_reason, e.userMessage(uiText(R.string.backup_other_app_no_answer))))
             }
         }
+    }
+
+    /** Read an offline FIDO CXF 1.0 JSON file and preview items before adding them. */
+    fun importCxfFile(uri: Uri, fallbackName: String) {
+        viewModelScope.launch {
+            _state.value = ImportExportUiState(busy = true)
+            try {
+                val bytes = withContext(Dispatchers.IO) {
+                    context.contentResolver.openInputStream(uri)?.use { stream ->
+                        readLimited(stream, CxfCodec.MAX_IMPORT_BYTES)
+                    } ?: throw LocalizedException(uiText(R.string.backup_could_not_read_file), "Could not read file")
+                }
+                val json = bytes.toString(Charsets.UTF_8)
+                if (!CxfCodec.isCxfDocument(json)) {
+                    _state.value = ImportExportUiState(error = uiText(R.string.backup_cxf_invalid))
+                    return@launch
+                }
+                val source = CxfCodec.exporterDisplayName(json) ?: fallbackName
+                previewCxfJson(json, source)
+            } catch (_: VirtualMachineError) {
+                _state.value = ImportExportUiState(error = uiText(R.string.backup_import_failed))
+            } catch (e: Exception) {
+                _state.value = ImportExportUiState(error = e.userMessage(uiText(R.string.backup_import_failed)))
+            }
+        }
+    }
+
+    private suspend fun previewCxfJson(json: String, source: String) {
+        val result = withContext(Dispatchers.Default) { CxfCodec.import(json, System.currentTimeMillis()) }
+        val have = repository.items.value.map { it.id }.toSet()
+        val fresh = result.items.filter { it.id !in have }
+        val usedFolders = result.folders.filter { f -> fresh.any { it.folderId == f.id } }
+        _state.value = ImportExportUiState(transfer = TransferPreview(source, fresh, usedFolders, result.items.size - fresh.size, result.skipped))
+    }
+
+    /** Write the unlocked vault as an unencrypted FIDO CXF 1.0 JSON file (for offline migration). */
+    fun exportCxfFile(uri: Uri) {
+        viewModelScope.launch {
+            _state.value = ImportExportUiState(busy = true)
+            try {
+                val plan = withContext(Dispatchers.Default) {
+                    CxfCodec.export(
+                        items = repository.items.value,
+                        folders = repository.folders.value,
+                        vaultId = crypto.activeVault.value?.id.orEmpty(),
+                        vaultName = crypto.activeVault.value?.name ?: "Tessel Pass",
+                        requestedTypes = CxfCodec.SUPPORTED_TYPES,
+                        nowSeconds = System.currentTimeMillis() / 1000,
+                    )
+                }
+                withContext(Dispatchers.IO) {
+                    context.contentResolver.openOutputStream(uri)?.use { it.write(plan.json.toByteArray(Charsets.UTF_8)) }
+                        ?: throw LocalizedException(uiText(R.string.backup_could_not_open_file), "Could not open file")
+                }
+                _state.value = ImportExportUiState(message = uiPlural(R.plurals.backup_exported, plan.itemCount))
+            } catch (e: Exception) {
+                _state.value = ImportExportUiState(error = e.userMessage(uiText(R.string.backup_export_failed)))
+            }
+        }
+    }
+
+    private fun readLimited(input: java.io.InputStream, maxBytes: Int): ByteArray {
+        val out = java.io.ByteArrayOutputStream()
+        val buf = ByteArray(DEFAULT_BUFFER_SIZE)
+        var total = 0
+        while (true) {
+            val n = input.read(buf)
+            if (n < 0) break
+            total += n
+            if (total > maxBytes) throw LocalizedException(uiText(R.string.backup_cxf_too_large), "File too large")
+            out.write(buf, 0, n)
+        }
+        return out.toByteArray()
     }
 
     fun confirmTransfer() {

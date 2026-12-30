@@ -1532,4 +1532,15 @@
     <string name="pro_benefit_scan">Escanear para preencher cartões, identidades e documentos</string>
     <string name="pro_benefit_templates">Modelos de item personalizados e ícones de item</string>
     <string name="pro_benefit_themes">Temas extras e cofres identificados por cor</string>
+
+    <string name="transfer_kind_passkeys">chaves de acesso</string>
+    <string name="backup_export_cxf">Exportar como arquivo CXF (.json)</string>
+    <string name="backup_export_cxf_subtitle">Arquivo FIDO Credential Exchange sem criptografia para migrar para outro gerenciador</string>
+    <string name="backup_export_cxf_warning_title">Exportar arquivo sem criptografia?</string>
+    <string name="backup_export_cxf_warning_text">Arquivos CXF não são criptografados. Qualquer pessoa com este arquivo pode ler suas senhas, códigos e chaves de acesso. Exclua-o assim que terminar a migração.</string>
+    <string name="backup_export_cxf_continue">Escolher onde salvar</string>
+    <string name="backup_import_cxf">De um arquivo CXF (.json)</string>
+    <string name="backup_import_cxf_subtitle">Arquivo FIDO Credential Exchange exportado de outro dispositivo ou gerenciador</string>
+    <string name="backup_cxf_invalid">Esse arquivo não é uma exportação CXF válida.</string>
+    <string name="backup_cxf_too_large">Esse arquivo CXF é grande demais para importar.</string>
 </resources>

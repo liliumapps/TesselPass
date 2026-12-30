@@ -1440,4 +1440,15 @@
     <string name="pro_benefit_scan">Kart, kimlik ve belgeleri doldurmak için tarama</string>
     <string name="pro_benefit_templates">Özel öğe şablonları ve öğe simgeleri</string>
     <string name="pro_benefit_themes">Ekstra temalar ve renk kodlu kasalar</string>
+
+    <string name="transfer_kind_passkeys">geçiş anahtarları</string>
+    <string name="backup_export_cxf">CXF dosyası (.json) olarak dışa aktar</string>
+    <string name="backup_export_cxf_subtitle">Başka bir yöneticiye geçmek için şifresiz FIDO Credential Exchange dosyası</string>
+    <string name="backup_export_cxf_warning_title">Şifresiz dosya dışa aktarılsın mı?</string>
+    <string name="backup_export_cxf_warning_text">CXF dosyaları şifrelenmez. Bu dosyaya sahip herkes parolalarınızı, kodlarınızı ve geçiş anahtarlarınızı okuyabilir. Taşıma biter bitmez silin.</string>
+    <string name="backup_export_cxf_continue">Kaydedilecek yeri seç</string>
+    <string name="backup_import_cxf">Bir CXF dosyasından (.json)</string>
+    <string name="backup_import_cxf_subtitle">Başka bir cihaz veya yöneticiden dışa aktarılan FIDO Credential Exchange dosyası</string>
+    <string name="backup_cxf_invalid">Bu dosya geçerli bir CXF dışa aktarımı değil.</string>
+    <string name="backup_cxf_too_large">Bu CXF dosyası içe aktarmak için çok büyük.</string>
 </resources>

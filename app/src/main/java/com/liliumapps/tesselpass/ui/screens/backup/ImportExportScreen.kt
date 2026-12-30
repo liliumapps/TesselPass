@@ -73,14 +73,21 @@ fun ImportExportScreen(onBack: () -> Unit, viewModel: ImportExportViewModel = hi
     val context = LocalContext.current
     val toast = rememberUiToast()
     var exporting by rememberSaveable { mutableStateOf(false) }
+    var confirmCxfExport by rememberSaveable { mutableStateOf(false) }
     var importing by rememberSaveable { mutableStateOf<Uri?>(null) }
     LaunchedEffect(state.message, state.error) {
         (state.message ?: state.error)?.let { toast(it); viewModel.clearMessage() }
     }
     val pickImport = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { if (it != null) importing = it }
+    val pickCxfImport = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) viewModel.importCxfFile(uri, fileLabel(context, uri))
+    }
     val createExport = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
         exporting = false
         viewModel.completePreparedExport(uri)
+    }
+    val createCxfExport = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) viewModel.exportCxfFile(uri)
     }
     val keyWanted by viewModel.keyWanted.collectAsStateWithLifecycle()
     val keyState by viewModel.yubiKey.state.collectAsStateWithLifecycle()
@@ -105,6 +112,16 @@ fun ImportExportScreen(onBack: () -> Unit, viewModel: ImportExportViewModel = hi
                     )
                 }
                 item {
+                    QpRow(
+                        title = stringResource(R.string.backup_export_cxf),
+                        subtitle = stringResource(R.string.backup_export_cxf_subtitle),
+                        leading = { LeadingIcon(Icons.Filled.FileDownload) },
+                        enabled = !state.busy,
+                        showChevron = true,
+                        onClick = { confirmCxfExport = true },
+                    )
+                }
+                item {
                     QpSwitchRow(
                         title = stringResource(R.string.backup_allow_transfer),
                         subtitle = stringResource(R.string.backup_allow_transfer_subtitle),
@@ -122,6 +139,16 @@ fun ImportExportScreen(onBack: () -> Unit, viewModel: ImportExportViewModel = hi
                         enabled = !state.busy,
                         showChevron = true,
                         onClick = { viewModel.importFromApp(context) },
+                    )
+                }
+                item {
+                    QpRow(
+                        title = stringResource(R.string.backup_import_cxf),
+                        subtitle = stringResource(R.string.backup_import_cxf_subtitle),
+                        leading = { LeadingIcon(Icons.Filled.FileUpload) },
+                        enabled = !state.busy,
+                        showChevron = true,
+                        onClick = { pickCxfImport.launch(arrayOf("application/json", "text/plain", "*/*")) },
                     )
                 }
                 item {
@@ -156,6 +183,22 @@ fun ImportExportScreen(onBack: () -> Unit, viewModel: ImportExportViewModel = hi
         },
         onDone = { exporting = false },
     )
+    if (confirmCxfExport) {
+        AlertDialog(
+            onDismissRequest = { confirmCxfExport = false },
+            title = { Text(stringResource(R.string.backup_export_cxf_warning_title)) },
+            text = { Text(stringResource(R.string.backup_export_cxf_warning_text)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmCxfExport = false
+                    createCxfExport.launch("Tessel Pass-cxf-${System.currentTimeMillis() / 1000}.json")
+                }) { Text(stringResource(R.string.backup_export_cxf_continue)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmCxfExport = false }) { Text(stringResource(R.string.action_cancel)) }
+            },
+        )
+    }
     importing?.let { uri -> ImportSheet(uri, viewModel, onDone = { importing = null }) }
     AuthenticatorImport(otpImport)
     state.transfer?.let { preview ->

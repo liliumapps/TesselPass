@@ -1873,4 +1873,15 @@
     <string name="settings_vault_color_subtitle">Stored inside your KeePass file. Shifts the app accent while this vault is open.</string>
     <string name="settings_side_folders">Side folder tabs</string>
     <string name="settings_side_folders_subtitle">Notebook-style folder tabs along the left edge</string>
+
+    <string name="transfer_kind_passkeys">passkeys</string>
+    <string name="backup_export_cxf">Export as CXF file (.json)</string>
+    <string name="backup_export_cxf_subtitle">Unencrypted FIDO Credential Exchange file for moving to another manager</string>
+    <string name="backup_export_cxf_warning_title">Export unencrypted file?</string>
+    <string name="backup_export_cxf_warning_text">CXF files aren\'t encrypted. Anyone with this file can read your passwords, codes and passkeys. Delete it as soon as you finish moving.</string>
+    <string name="backup_export_cxf_continue">Choose where to save</string>
+    <string name="backup_import_cxf">From a CXF file (.json)</string>
+    <string name="backup_import_cxf_subtitle">FIDO Credential Exchange file exported from another device or manager</string>
+    <string name="backup_cxf_invalid">That file isn\'t a valid CXF export.</string>
+    <string name="backup_cxf_too_large">That CXF file is too large to import.</string>
 </resources>

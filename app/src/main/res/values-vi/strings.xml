@@ -1384,4 +1384,15 @@
     <string name="pro_benefit_scan">Quét để điền thẻ, giấy tờ tùy thân và tài liệu</string>
     <string name="pro_benefit_templates">Mẫu mục tùy chỉnh và biểu tượng mục</string>
     <string name="pro_benefit_themes">Chủ đề bổ sung và kho phân loại theo màu</string>
+
+    <string name="transfer_kind_passkeys">khóa truy cập</string>
+    <string name="backup_export_cxf">Xuất tệp CXF (.json)</string>
+    <string name="backup_export_cxf_subtitle">Tệp FIDO Credential Exchange không mã hóa để chuyển sang trình quản lý khác</string>
+    <string name="backup_export_cxf_warning_title">Xuất tệp không mã hóa?</string>
+    <string name="backup_export_cxf_warning_text">Tệp CXF không được mã hóa. Bất kỳ ai có tệp này đều có thể đọc mật khẩu, mã xác thực và khóa truy cập của bạn. Hãy xóa ngay sau khi chuyển xong.</string>
+    <string name="backup_export_cxf_continue">Chọn nơi lưu</string>
+    <string name="backup_import_cxf">Từ tệp CXF (.json)</string>
+    <string name="backup_import_cxf_subtitle">Tệp FIDO Credential Exchange xuất từ thiết bị hoặc trình quản lý khác</string>
+    <string name="backup_cxf_invalid">Tệp này không phải là bản xuất CXF hợp lệ.</string>
+    <string name="backup_cxf_too_large">Tệp CXF này quá lớn để nhập.</string>
 </resources>
