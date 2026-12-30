@@ -2,6 +2,7 @@ package com.liliumapps.tesselpass.transfer.importers
 
 import com.liliumapps.tesselpass.credentials.Passkey
 import com.liliumapps.tesselpass.domain.CustomField
+import com.liliumapps.tesselpass.domain.FieldKind
 import com.liliumapps.tesselpass.domain.ItemType
 import com.liliumapps.tesselpass.domain.VaultItem
 import com.liliumapps.tesselpass.transfer.importers.PasswordFileImport.folderCache
@@ -15,6 +16,19 @@ import org.json.JSONObject
 object ProtonPassImport {
 
     private const val SOURCE = "Proton Pass"
+    private val WIFI_SECURITY = mapOf(1 to "WPA", 2 to "WPA2", 3 to "WPA3", 4 to "WEP")
+    private val ISO_DAY = Regex("""^\d{4}-\d{2}-\d{2}""")
+
+    /** Identity details with a field of their own; the rest become custom fields. */
+    private val identityFields = setOf(
+        "fullName", "email", "phoneNumber", "organization", "passportNumber", "socialSecurityNumber",
+        "streetAddress", "city", "stateOrProvince", "zipOrPostalCode", "countryOrRegion",
+    )
+    private val identityLists = listOf("extraPersonalDetails", "extraAddressDetails", "extraContactDetails", "extraWorkDetails")
+
+    /** "secondPhoneNumber" as "Second phone number". */
+    private fun labelOf(key: String): String =
+        key.replace(Regex("(?<=[a-z])(?=[A-Z])"), " ").lowercase().replaceFirstChar { it.uppercase() }
 
     fun looksLikeProtonPass(root: JSONObject): Boolean =
         root.optJSONObject("vaults") != null && (root.has("version") || root.has("encrypted"))
@@ -139,19 +153,42 @@ object ProtonPassImport {
                 }
                 ItemType.NOTE
             }
+            "wifi" -> {
+                content.optText("ssid").takeIf { it.isNotEmpty() }?.let { fields["ssid"] = it }
+                content.optText("password").takeIf { it.isNotEmpty() }?.let { fields["password"] = it }
+                WIFI_SECURITY[content.optInt("security")]?.let { fields["security"] = it }
+                ItemType.WIFI
+            }
+            "sshkey" -> {
+                content.optText("privateKey").takeIf { it.isNotEmpty() }?.let { fields["privateKey"] = it }
+                content.optText("publicKey").takeIf { it.isNotEmpty() }?.let { customFields += CustomField("Public Key", it) }
+                ItemType.SERVER
+            }
             else -> ItemType.NOTE
         }
+        if (type == "identity") {
+            for (key in content.keys()) {
+                if (key in identityFields) continue
+                val value = content.optString(key).takeIf { content.opt(key) is String && it.isNotBlank() } ?: continue
+                customFields += CustomField(labelOf(key), value, secret = key == "licenseNumber")
+            }
+        }
 
-        data.optJSONArray("extraFields")?.let { arr ->
-            for (k in 0 until arr.length()) {
-                val ef = arr.optJSONObject(k) ?: continue
-                val fieldName = ef.optText("fieldName").trim().ifEmpty { "Field" }
-                val efData = ef.optJSONObject("data") ?: continue
-                when (ef.optText("type").lowercase()) {
-                    "totp" -> if (totpRaw == null) totpRaw = efData.optText("totpUri").takeIf { it.isNotEmpty() }
-                    "hidden" -> efData.optText("content").takeIf { it.isNotEmpty() }?.let { customFields += CustomField(fieldName, it, secret = true) }
-                    else -> efData.optText("content").takeIf { it.isNotEmpty() }?.let { customFields += CustomField(fieldName, it) }
+        val sections = content.optJSONArray("sections").objects() + content.optJSONArray("extraSections").objects()
+        val extraFields = data.optJSONArray("extraFields").objects() +
+            identityLists.flatMap { content.optJSONArray(it).objects() } +
+            sections.flatMap { it.optJSONArray("sectionFields").objects() }
+        for (ef in extraFields) {
+            val fieldName = ef.optText("fieldName").trim().ifEmpty { "Field" }
+            val efData = ef.optJSONObject("data") ?: continue
+            when (ef.optText("type").lowercase()) {
+                "totp" -> if (totpRaw == null) totpRaw = efData.optText("totpUri").takeIf { it.isNotEmpty() }
+                "hidden" -> efData.optText("content").takeIf { it.isNotEmpty() }?.let { customFields += CustomField(fieldName, it, secret = true) }
+                "timestamp" -> efData.optText("timestamp").takeIf { it.isNotEmpty() }?.let { raw ->
+                    val day = ISO_DAY.find(raw)?.value
+                    customFields += CustomField(fieldName, day ?: raw, kind = if (day != null) FieldKind.DATE else FieldKind.TEXT)
                 }
+                else -> efData.optText("content").takeIf { it.isNotEmpty() }?.let { customFields += CustomField(fieldName, it) }
             }
         }
 

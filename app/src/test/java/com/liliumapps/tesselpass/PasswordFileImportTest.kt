@@ -490,6 +490,30 @@ class PasswordFileImportTest {
         assertEquals(listOf("https://a.example", "https://b.example"), item.allUrls)
     }
 
+    @Test
+    fun protonWifiSshCustomAndIdentityItemsKeepTheirContents() {
+        fun item(type: String, content: String) =
+            """{"state": 1, "data": {"type": "$type", "metadata": {"name": "$type", "note": ""}, "extraFields": [], "content": $content}}"""
+        val sections = """"sections": [{"sectionName": "S", "sectionFields": [
+            {"fieldName": "PIN", "type": "hidden", "data": {"content": "1234"}},
+            {"fieldName": "Since", "type": "timestamp", "data": {"timestamp": "2024-05-06T00:00:00.000Z"}}]}]"""
+        val items = parse(
+            """{"version": "1", "vaults": {"v": {"name": "Personal", "items": [
+              ${item("wifi", """{"ssid": "Home", "password": "wpw", "security": 2, $sections}""")},
+              ${item("sshKey", """{"privateKey": "PRIV", "publicKey": "PUB", "sections": []}""")},
+              ${item("custom", "{$sections}")},
+              ${item("identity", """{"fullName": "Alice", "jobTitle": "Engineer", "extraWorkDetails": [{"fieldName": "Desk", "type": "text", "data": {"content": "4B"}}]}""")}
+            ]}}}""",
+        ).items
+        assertEquals(listOf(ItemType.WIFI, ItemType.SERVER, ItemType.NOTE, ItemType.IDENTITY), items.map { it.type })
+        assertEquals(mapOf("ssid" to "Home", "password" to "wpw", "security" to "WPA2"), items[0].fields)
+        assertEquals("PRIV", items[1].fields["privateKey"])
+        assertEquals("PUB", items[1].customFields.single().value)
+        assertTrue(items[2].customFields.single { it.label == "PIN" }.secret)
+        assertEquals("2024-05-06", items[2].customFields.single { it.label == "Since" }.value)
+        assertEquals(mapOf("Job title" to "Engineer", "Desk" to "4B"), items[3].customFields.associate { it.label to it.value })
+    }
+
     private fun buildZip(vararg entries: Pair<String, ByteArray>): ByteArray {
         val out = ByteArrayOutputStream()
         ZipOutputStream(out).use { zos ->
