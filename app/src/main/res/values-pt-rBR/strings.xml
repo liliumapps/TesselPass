@@ -1673,6 +1673,7 @@ Seu cofre permanece sempre criptografado com sua chave mestra.</string>
     <string name="db_settings_benchmark">Testar velocidade</string>
     <string name="db_settings_benchmarking">Testando…</string>
     <string name="db_settings_benchmark_result">Desbloqueio leva ~%1$d ms neste telefone</string>
+    <string name="db_settings_number_invalid">Digite um número inteiro em cada campo numérico. No histórico, -1 significa sem limite.</string>
     <string name="db_settings_compression">Compressão GZip</string>
     <string name="db_settings_compression_subtitle">Mantém o arquivo .kdbx menor (recomendado)</string>
     <string name="db_settings_recycle_bin">Usar lixeira</string>

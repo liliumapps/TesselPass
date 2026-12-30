@@ -1701,6 +1701,7 @@ Twój sejf pozostaje zawsze zaszyfrowany kluczem głównym.</string>
     <string name="db_settings_benchmark">Sprawdź szybkość</string>
     <string name="db_settings_benchmarking">Testowanie…</string>
     <string name="db_settings_benchmark_result">Odblokowanie zajmuje ~%1$d ms na tym telefonie</string>
+    <string name="db_settings_number_invalid">Wpisz liczbę całkowitą w każdym polu liczbowym. W historii -1 oznacza brak limitu.</string>
     <string name="db_settings_compression">Kompresja GZip</string>
     <string name="db_settings_compression_subtitle">Zmniejsza rozmiar pliku .kdbx (zalecane)</string>
     <string name="db_settings_recycle_bin">Używaj kosza</string>

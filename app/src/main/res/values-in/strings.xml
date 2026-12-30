@@ -1521,6 +1521,7 @@ Brankas Anda tetap terenkripsi dengan kunci utama setiap saat.</string>
     <string name="db_settings_benchmark">Uji kecepatan</string>
     <string name="db_settings_benchmarking">Menguji…</string>
     <string name="db_settings_benchmark_result">Buka kunci butuh ~%1$d md di ponsel ini</string>
+    <string name="db_settings_number_invalid">Masukkan bilangan bulat di setiap kolom angka. Untuk riwayat, -1 berarti tanpa batas.</string>
     <string name="db_settings_compression">Kompresi GZip</string>
     <string name="db_settings_compression_subtitle">Membuat ukuran file .kdbx lebih kecil (disarankan)</string>
     <string name="db_settings_recycle_bin">Gunakan tempat sampah</string>

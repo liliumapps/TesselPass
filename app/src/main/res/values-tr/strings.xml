@@ -1581,6 +1581,7 @@ Kasanız her zaman ana anahtarınızla şifreli kalır.</string>
     <string name="db_settings_benchmark">Hızı test et</string>
     <string name="db_settings_benchmarking">Test ediliyor…</string>
     <string name="db_settings_benchmark_result">Bu telefonda kilit açma ~%1$d ms sürer</string>
+    <string name="db_settings_number_invalid">Her sayı alanına bir tam sayı girin. Geçmiş için -1 sınırsız anlamına gelir.</string>
     <string name="db_settings_compression">GZip sıkıştırması</string>
     <string name="db_settings_compression_subtitle">.kdbx dosyasını daha küçük tutar (önerilen)</string>
     <string name="db_settings_recycle_bin">Çöp kutusunu kullan</string>

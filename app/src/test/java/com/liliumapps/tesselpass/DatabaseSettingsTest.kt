@@ -9,6 +9,7 @@ import com.liliumapps.tesselpass.KdbxTestSupport.reopen
 import com.liliumapps.tesselpass.data.kdbx.DatabaseCipher
 import com.liliumapps.tesselpass.data.kdbx.DatabaseKdfKind
 import com.liliumapps.tesselpass.data.kdbx.DatabaseSettings
+import com.liliumapps.tesselpass.data.kdbx.UnsupportedKdfException
 import com.liliumapps.tesselpass.data.kdbx.VaultDocument
 import com.liliumapps.tesselpass.domain.Folder
 import org.junit.Assert.assertEquals
@@ -67,5 +68,31 @@ class DatabaseSettingsTest {
         val childOut = proj.folders.first { it.id == child.id }
         assertFalse(archiveOut.searchable)
         assertFalse(childOut.searchable) // inherits Disabled from parent Archive
+    }
+
+    @Test
+    fun untouchedKdfKeepsTheExactParametersOfTheFile() {
+        val db = newDatabase() as KeePassDatabase.Ver4x
+        // 900 KiB with 20 threads: neither fits the sheet's whole MiB, nor its former limit of 16.
+        val kdf = (db.header.kdfParameters as KdfParameters.Argon2).copy(memory = (900UL * 1024UL), parallelism = 20u)
+        val custom = db.copy(header = db.header.copy(kdfParameters = kdf))
+        val edited = DatabaseSettings.read(custom).copy(description = "Changed")
+        val updated = DatabaseSettings.apply(custom, edited, allowKdfChange = true, now = Instant.ofEpochSecond(1_700_000_000)) as KeePassDatabase.Ver4x
+        assertEquals(kdf, updated.header.kdfParameters)
+    }
+
+    @Test
+    fun kdfValuesOutOfRangeAreRejectedInsteadOfAdjusted() {
+        val initial = DatabaseSettings.read(newDatabase())
+        listOf(
+            initial.copy(argon2Iterations = 5_000),
+            initial.copy(argon2MemoryMib = 100_000),
+            initial.copy(argon2Parallelism = 0),
+            initial.copy(kdfKind = DatabaseKdfKind.AES_KDF, aesRounds = 900_000_000),
+        ).forEach { snapshot ->
+            assertTrue(runCatching { DatabaseSettings.buildKdf(snapshot) }.exceptionOrNull() is UnsupportedKdfException)
+        }
+        val aes = DatabaseSettings.buildKdf(initial.copy(kdfKind = DatabaseKdfKind.AES_KDF, aesRounds = 6_000)) as KdfParameters.Aes
+        assertEquals(6_000UL, aes.rounds)
     }
 }

@@ -86,7 +86,10 @@ object DatabaseSettings {
         )
     }
 
-    /** Build a [KdfParameters] from [snapshot] and validate it against [KdbxKdf.checkSupported]. */
+    /**
+     * Build a [KdfParameters] from [snapshot]; throws [UnsupportedKdfException] for values this
+     * device can't use. Values are never adjusted quietly: what was typed is what is saved.
+     */
     fun buildKdf(snapshot: DatabaseSettingsSnapshot, random: SecureRandom = SecureRandom()): KdfParameters {
         val salt = ByteArray(32).also(random::nextBytes).toByteString()
         val params = when (snapshot.kdfKind) {
@@ -97,21 +100,31 @@ object DatabaseSettings {
                     KdfParameters.Argon2.Variant.Argon2id
                 },
                 salt = salt,
-                parallelism = snapshot.argon2Parallelism.coerceIn(1, 16).toUInt(),
-                memory = (snapshot.argon2MemoryMib.coerceIn(1, 512).toLong() * MB).toULong(),
-                iterations = snapshot.argon2Iterations.coerceIn(1L, 500L).toULong(),
+                parallelism = snapshot.argon2Parallelism.coerceAtLeast(0).toUInt(),
+                memory = (snapshot.argon2MemoryMib.coerceAtLeast(0).toLong() * MB).toULong(),
+                iterations = snapshot.argon2Iterations.coerceAtLeast(0L).toULong(),
                 version = 0x13u,
                 secretKey = null,
                 associatedData = null,
             )
             DatabaseKdfKind.AES_KDF -> KdfParameters.Aes(
-                rounds = snapshot.aesRounds.coerceIn(10_000L, 100_000_000L).toULong(),
+                rounds = snapshot.aesRounds.coerceAtLeast(0L).toULong(),
                 seed = salt,
             )
         }
         KdbxKdf.checkSupported(params)
         return params
     }
+
+    /** Whether [edited] asks for another key derivation than [original]. */
+    fun kdfChanged(original: DatabaseSettingsSnapshot, edited: DatabaseSettingsSnapshot): Boolean =
+        original.kdfKind != edited.kdfKind || when (edited.kdfKind) {
+            DatabaseKdfKind.AES_KDF -> original.aesRounds != edited.aesRounds
+            DatabaseKdfKind.ARGON2ID, DatabaseKdfKind.ARGON2D ->
+                original.argon2MemoryMib != edited.argon2MemoryMib ||
+                    original.argon2Iterations != edited.argon2Iterations ||
+                    original.argon2Parallelism != edited.argon2Parallelism
+        }
 
     /** Measure how many milliseconds [snapshot]'s KDF takes on this device. */
     fun benchmarkMillis(snapshot: DatabaseSettingsSnapshot): Long {
@@ -155,7 +168,8 @@ object DatabaseSettings {
             )
         }
         if (updated is KeePassDatabase.Ver4x) {
-            val nextKdf = if (allowKdfChange) buildKdf(snapshot) else updated.header.kdfParameters
+            // Untouched settings keep the file's exact parameters, whatever app wrote them.
+            val nextKdf = if (allowKdfChange && kdfChanged(read(database), snapshot)) buildKdf(snapshot) else updated.header.kdfParameters
             updated = updated.copy(
                 header = updated.header.copy(
                     cipherId = cipherUuid,

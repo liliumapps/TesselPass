@@ -1673,6 +1673,7 @@ Tu bóveda permanece siempre cifrada con tu clave maestra.</string>
     <string name="db_settings_benchmark">Probar velocidad</string>
     <string name="db_settings_benchmarking">Probando…</string>
     <string name="db_settings_benchmark_result">Desbloquear tarda ~%1$d ms en este teléfono</string>
+    <string name="db_settings_number_invalid">Escribe un número entero en cada campo numérico. En el historial, -1 significa sin límite.</string>
     <string name="db_settings_compression">Compresión GZip</string>
     <string name="db_settings_compression_subtitle">Mantiene el archivo .kdbx más pequeño (recomendado)</string>
     <string name="db_settings_recycle_bin">Usar papelera</string>

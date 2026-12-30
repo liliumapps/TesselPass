@@ -26,7 +26,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
 import com.liliumapps.tesselpass.R
+import com.liliumapps.tesselpass.data.kdbx.UnsupportedKdfException
+import com.liliumapps.tesselpass.ui.resolve
 import com.liliumapps.tesselpass.data.kdbx.DatabaseCipher
 import com.liliumapps.tesselpass.data.kdbx.DatabaseKdfKind
 import com.liliumapps.tesselpass.data.kdbx.DatabaseSettings
@@ -72,6 +75,20 @@ internal fun DatabaseSettingsSheet(
     var benchMs by remember { mutableStateOf<Long?>(null) }
     var benching by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+
+    val resources = LocalContext.current.resources
+
+    /** Fields that aren't shown for the chosen key derivation keep their saved value. */
+    val argon2 = kdfKind != DatabaseKdfKind.AES_KDF
+    fun numbersValid(): Boolean =
+        histItemsText.toIntOrNull() != null && histSizeText.toIntOrNull() != null &&
+            (!initial.isVer4 || if (argon2) {
+                memoryText.toIntOrNull() != null && iterText.toLongOrNull() != null && parallelText.toIntOrNull() != null
+            } else {
+                roundsText.toLongOrNull() != null
+            })
+
+    fun describe(e: Throwable): String? = if (e is UnsupportedKdfException) resources.resolve(e.text) else e.message
 
     fun buildSnapshot(): DatabaseSettingsSnapshot = initial.copy(
         cipher = cipher,
@@ -193,6 +210,10 @@ internal fun DatabaseSettingsSheet(
                         TextButton(
                             enabled = !benching,
                             onClick = {
+                                if (!numbersValid()) {
+                                    error = resources.getString(R.string.db_settings_number_invalid)
+                                    return@TextButton
+                                }
                                 benching = true
                                 error = null
                                 val snap = buildSnapshot()
@@ -200,7 +221,7 @@ internal fun DatabaseSettingsSheet(
                                     try {
                                         benchMs = withContext(Dispatchers.Default) { DatabaseSettings.benchmarkMillis(snap) }
                                     } catch (e: Exception) {
-                                        error = e.message
+                                        error = describe(e)
                                     } finally {
                                         benching = false
                                     }
@@ -273,9 +294,13 @@ internal fun DatabaseSettingsSheet(
                 PrimaryButton(
                     text = stringResource(R.string.action_save),
                     onClick = {
+                        if (!numbersValid()) {
+                            error = resources.getString(R.string.db_settings_number_invalid)
+                            return@PrimaryButton
+                        }
                         val snap = buildSnapshot()
-                        val check = if (canEditKdf) runCatching { DatabaseSettings.buildKdf(snap) } else Result.success(Unit)
-                        check.onSuccess { onSave(snap) }.onFailure { error = it.message }
+                        val check = if (canEditKdf && DatabaseSettings.kdfChanged(initial, snap)) runCatching { DatabaseSettings.buildKdf(snap) } else Result.success(Unit)
+                        check.onSuccess { onSave(snap) }.onFailure { error = describe(it) }
                     },
                 )
             }

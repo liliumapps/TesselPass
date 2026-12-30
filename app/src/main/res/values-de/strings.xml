@@ -1581,6 +1581,7 @@ Dein Tresor bleibt jederzeit mit deinem Master-Schlüssel verschlüsselt.</strin
     <string name="db_settings_benchmark">Geschwindigkeit testen</string>
     <string name="db_settings_benchmarking">Teste…</string>
     <string name="db_settings_benchmark_result">Entsperren dauert ~%1$d ms auf diesem Gerät</string>
+    <string name="db_settings_number_invalid">Gib in jedes Zahlenfeld eine ganze Zahl ein. Beim Verlauf bedeutet -1: keine Begrenzung.</string>
     <string name="db_settings_compression">GZip-Komprimierung</string>
     <string name="db_settings_compression_subtitle">Hält die .kdbx-Datei kleiner (empfohlen)</string>
     <string name="db_settings_recycle_bin">Papierkorb verwenden</string>
