@@ -1,5 +1,6 @@
 package com.liliumapps.tesselpass.ui.navigation
 
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -7,11 +8,15 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.liliumapps.tesselpass.domain.ItemType
@@ -29,6 +34,8 @@ import com.liliumapps.tesselpass.ui.screens.setup.HowItWorksScreen
 import com.liliumapps.tesselpass.ui.screens.templates.TemplatesScreen
 import com.liliumapps.tesselpass.ui.screens.trash.TrashScreen
 
+private val FORMS = setOf(Routes.ADD_ITEM, Routes.ADD_FROM_TEMPLATE, Routes.EDIT_ITEM, Routes.CHANGE_MASTER)
+
 /** The navigation graph of an unlocked vault, scoped to [viewModelStoreOwner] so lock clears every ViewModel. */
 @Composable
 fun TesselPassNavHost(
@@ -40,6 +47,15 @@ fun TesselPassNavHost(
     CompositionLocalProvider(LocalViewModelStoreOwner provides viewModelStoreOwner) {
         val nav = rememberNavController()
         val back: () -> Unit = { nav.popBackStack() }
+        // Launcher shortcuts are carried out by the home screen, so go back to it first. A form
+        // is left the way Back leaves it, which asks before throwing away what was typed.
+        val pendingShortcut by shortcutAction.collectAsStateWithLifecycle()
+        val route = nav.currentBackStackEntryAsState().value?.destination?.route
+        val backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
+        LaunchedEffect(pendingShortcut, route) {
+            if (pendingShortcut == null || route == null || route == Routes.HOME) return@LaunchedEffect
+            if (route in FORMS) backDispatcher?.onBackPressed() else nav.popBackStack(Routes.HOME, inclusive = false)
+        }
         NavHost(
             navController = nav,
             startDestination = Routes.HOME,
