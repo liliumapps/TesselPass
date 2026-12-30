@@ -46,6 +46,10 @@ import com.liliumapps.tesselpass.security.PasswordStrength
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.liliumapps.tesselpass.R
+import com.liliumapps.tesselpass.security.BiometricAuth
+import com.liliumapps.tesselpass.security.PersonCheck
+import com.liliumapps.tesselpass.ui.screens.settings.PersonCheckFields
+import androidx.fragment.app.FragmentActivity
 import com.liliumapps.tesselpass.ui.rememberUiToast
 import com.liliumapps.tesselpass.ui.design.InfoNote
 import com.liliumapps.tesselpass.ui.design.KeyFileRow
@@ -76,7 +80,7 @@ fun ImportExportScreen(onBack: () -> Unit, viewModel: ImportExportViewModel = hi
     val context = LocalContext.current
     val toast = rememberUiToast()
     var exporting by rememberSaveable { mutableStateOf(false) }
-    var confirmCxfExport by rememberSaveable { mutableStateOf(false) }
+    val plainExport by viewModel.plainExport.collectAsStateWithLifecycle()
     var showGuide by rememberSaveable { mutableStateOf(false) }
     var importing by rememberSaveable { mutableStateOf<Uri?>(null) }
     LaunchedEffect(state.message, state.error) {
@@ -91,7 +95,10 @@ fun ImportExportScreen(onBack: () -> Unit, viewModel: ImportExportViewModel = hi
         viewModel.completePreparedExport(uri)
     }
     val createCxfExport = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
-        if (uri != null) viewModel.exportCxfFile(uri)
+        if (uri != null) viewModel.exportCxfFile(uri) else viewModel.cancelPlainExport()
+    }
+    LaunchedEffect(plainExport?.passed) {
+        if (plainExport?.passed == true) createCxfExport.launch("Tessel Pass-cxf-${System.currentTimeMillis() / 1000}.json")
     }
     val createEmergencySheet = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/html")) { uri ->
         if (uri != null) viewModel.exportEmergencySheet(uri)
@@ -125,7 +132,7 @@ fun ImportExportScreen(onBack: () -> Unit, viewModel: ImportExportViewModel = hi
                         leading = { LeadingIcon(Icons.Filled.FileDownload) },
                         enabled = !state.busy,
                         showChevron = true,
-                        onClick = { confirmCxfExport = true },
+                        onClick = { viewModel.startPlainExport((context as? FragmentActivity)?.let(BiometricAuth::canAuthenticate) == true) },
                     )
                 }
                 item {
@@ -216,22 +223,7 @@ fun ImportExportScreen(onBack: () -> Unit, viewModel: ImportExportViewModel = hi
         },
         onDone = { exporting = false },
     )
-    if (confirmCxfExport) {
-        AlertDialog(
-            onDismissRequest = { confirmCxfExport = false },
-            title = { Text(stringResource(R.string.backup_export_cxf_warning_title)) },
-            text = { Text(stringResource(R.string.backup_export_cxf_warning_text)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmCxfExport = false
-                    createCxfExport.launch("Tessel Pass-cxf-${System.currentTimeMillis() / 1000}.json")
-                }) { Text(stringResource(R.string.backup_export_cxf_continue)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmCxfExport = false }) { Text(stringResource(R.string.action_cancel)) }
-            },
-        )
-    }
+    plainExport?.takeIf { !it.passed }?.let { PlainExportDialog(it, viewModel) }
     importing?.let { uri -> ImportSheet(uri, viewModel, onDone = { importing = null }) }
     if (showGuide) com.liliumapps.tesselpass.ui.screens.vault.MigrationGuideSheet(onDismiss = { showGuide = false })
     FileImportDialogs(state, viewModel)
@@ -263,6 +255,48 @@ fun ImportExportScreen(onBack: () -> Unit, viewModel: ImportExportViewModel = hi
             dismissButton = { TextButton(onClick = viewModel::cancelTransfer) { Text(stringResource(R.string.action_cancel)) } },
         )
     }
+}
+
+/** Says what an unencrypted export means, and asks the person to confirm it's them. */
+@Composable
+private fun PlainExportDialog(check: PlainExportCheck, viewModel: ImportExportViewModel) {
+    var password by remember { mutableStateOf("") }
+    val usesPassword = PersonCheck.PASSWORD in check.checks
+    fun confirm() {
+        if (check.busy) return
+        if (check.checks.isEmpty()) viewModel.confirmPlainExport() else if (password.isNotEmpty()) viewModel.confirmPlainExportWithPassword(password)
+    }
+    AlertDialog(
+        onDismissRequest = viewModel::cancelPlainExport,
+        title = { Text(stringResource(R.string.backup_export_cxf_warning_title)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(stringResource(R.string.backup_export_cxf_warning_text))
+                if (check.checks.isNotEmpty()) {
+                    PersonCheckFields(
+                        checks = check.checks,
+                        failed = check.failed,
+                        busy = check.busy,
+                        reason = stringResource(R.string.backup_export_cxf),
+                        password = password,
+                        onPasswordChange = { password = it },
+                        onPassword = ::confirm,
+                        onKeyFile = viewModel::confirmPlainExportWithKeyFile,
+                        fingerprintCipher = viewModel::biometricConfirmCipher,
+                        onFingerprint = viewModel::confirmPlainExportWithFingerprint,
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            if (usesPassword || check.checks.isEmpty()) {
+                TextButton(onClick = ::confirm, enabled = !check.busy && (!usesPassword || password.isNotEmpty())) {
+                    Text(stringResource(R.string.backup_export_cxf_continue))
+                }
+            }
+        },
+        dismissButton = { TextButton(onClick = viewModel::cancelPlainExport) { Text(stringResource(R.string.action_cancel)) } },
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

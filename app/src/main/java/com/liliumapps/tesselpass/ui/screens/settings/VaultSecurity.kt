@@ -1,8 +1,6 @@
 package com.liliumapps.tesselpass.ui.screens.settings
 
 import android.icu.text.ListFormatter
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -11,7 +9,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Fingerprint
-import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Password
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -29,7 +26,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.Lifecycle
@@ -49,8 +45,6 @@ import com.liliumapps.tesselpass.ui.design.LeadingIcon
 import com.liliumapps.tesselpass.ui.design.QpGroup
 import com.liliumapps.tesselpass.ui.design.QpRow
 import com.liliumapps.tesselpass.ui.design.QpSwitchRow
-import com.liliumapps.tesselpass.ui.design.QpTextField
-import com.liliumapps.tesselpass.ui.design.SecondaryButton
 import com.liliumapps.tesselpass.ui.design.SectionHeader
 import com.liliumapps.tesselpass.ui.rememberUiToast
 import com.liliumapps.tesselpass.ui.theme.ext
@@ -203,20 +197,10 @@ private fun keyPartsList(parts: List<KeyPart>, joined: Boolean): String {
  */
 @Composable
 private fun RemoveKeyPartDialog(removal: KeyPartRemoval, vaultName: String, viewModel: SettingsViewModel) {
-    val context = LocalContext.current
-    val activity = context as? FragmentActivity
-    val toast = LocalToast.current
     val uiToast = rememberUiToast()
-    val scope = rememberCoroutineScope()
     var password by remember { mutableStateOf("") }
     val busy = removal.busy
     val title = stringResource(if (removal.part == KeyPart.KEY_FILE) R.string.vault_security_remove_key_file else R.string.settings_yubikey_remove)
-    val confirmTitle = stringResource(R.string.unlock_biometric_subtitle)
-    val cancelLabel = stringResource(R.string.action_cancel)
-    val fingerprintFailed = stringResource(R.string.settings_fingerprint_failed)
-    val pickKeyFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) viewModel.confirmRemovalWithKeyFile(uri, uiToast)
-    }
     fun confirmPassword() {
         if (password.isNotEmpty() && !busy) viewModel.confirmRemovalWithPassword(password, uiToast)
     }
@@ -231,57 +215,18 @@ private fun RemoveKeyPartDialog(removal: KeyPartRemoval, vaultName: String, view
                     color = MaterialTheme.ext.textMed,
                 )
                 if (removal.turnsFingerprintOff) Text(stringResource(R.string.vault_security_fingerprint_turns_off), color = MaterialTheme.ext.textMed)
-                Text(confirmTitle, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.ext.textMed)
-                if (PersonCheck.PASSWORD in removal.checks) {
-                    QpTextField(
-                        value = password,
-                        onValueChange = { password = it },
-                        label = stringResource(R.string.unlock_master_password),
-                        secret = true,
-                        enabled = !busy,
-                        imeAction = ImeAction.Done,
-                        isError = removal.failed == PersonCheck.PASSWORD,
-                        supportingText = if (removal.failed == PersonCheck.PASSWORD) stringResource(R.string.unlock_error_wrong_password) else null,
-                        onImeAction = ::confirmPassword,
-                    )
-                }
-                if (PersonCheck.KEY_FILE in removal.checks) {
-                    SecondaryButton(
-                        text = stringResource(R.string.vault_security_confirm_key_file),
-                        icon = Icons.Filled.FolderOpen,
-                        enabled = !busy,
-                        onClick = { pickKeyFile.launch(arrayOf("*/*")) },
-                    )
-                    if (removal.failed == PersonCheck.KEY_FILE) {
-                        Text(stringResource(R.string.vault_security_wrong_key_file), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.ext.danger)
-                    }
-                }
-                if (PersonCheck.FINGERPRINT in removal.checks && activity != null) {
-                    SecondaryButton(
-                        text = stringResource(R.string.unlock_use_fingerprint),
-                        icon = Icons.Filled.Fingerprint,
-                        enabled = !busy,
-                        onClick = {
-                            scope.launch {
-                                val cipher = viewModel.biometricConfirmCipher()
-                                if (cipher == null) {
-                                    toast(fingerprintFailed)
-                                    return@launch
-                                }
-                                BiometricAuth.authenticate(
-                                    activity = activity,
-                                    cipher = cipher,
-                                    title = confirmTitle,
-                                    subtitle = title,
-                                    onSuccess = { authCipher -> viewModel.confirmRemovalWithFingerprint(authCipher, uiToast) },
-                                    onError = { toast(it) },
-                                    negativeButtonText = cancelLabel,
-                                    confirmationRequired = true,
-                                )
-                            }
-                        },
-                    )
-                }
+                PersonCheckFields(
+                    checks = removal.checks,
+                    failed = removal.failed,
+                    busy = busy,
+                    reason = title,
+                    password = password,
+                    onPasswordChange = { password = it },
+                    onPassword = ::confirmPassword,
+                    onKeyFile = { viewModel.confirmRemovalWithKeyFile(it, uiToast) },
+                    fingerprintCipher = viewModel::biometricConfirmCipher,
+                    onFingerprint = { viewModel.confirmRemovalWithFingerprint(it, uiToast) },
+                )
                 if (busy) CircularProgressIndicator(Modifier.size(24.dp).align(Alignment.CenterHorizontally), strokeWidth = 2.dp)
             }
         },

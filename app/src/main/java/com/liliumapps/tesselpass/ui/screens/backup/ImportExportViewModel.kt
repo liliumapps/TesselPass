@@ -17,6 +17,7 @@ import com.liliumapps.tesselpass.data.repository.SettingsRepository
 import com.liliumapps.tesselpass.data.repository.VaultRepository
 import com.liliumapps.tesselpass.domain.Folder
 import com.liliumapps.tesselpass.domain.VaultItem
+import com.liliumapps.tesselpass.security.PersonCheck
 import com.liliumapps.tesselpass.security.VaultCrypto
 import com.liliumapps.tesselpass.security.yubikey.YubiKeySession
 import com.liliumapps.tesselpass.transfer.CredentialTransfer
@@ -61,6 +62,14 @@ data class ImportExportUiState(
 
 /** [incomplete] when some of the file wasn't imported, so it shouldn't be deleted unchecked. */
 data class CleanupReminder(val fileName: String, val incomplete: Boolean)
+
+/** [passed] once the person confirmed it's them with one of [checks]; [failed] is the one they just got wrong. */
+data class PlainExportCheck(
+    val checks: List<PersonCheck>,
+    val failed: PersonCheck? = null,
+    val busy: Boolean = false,
+    val passed: Boolean = false,
+)
 
 data class TransferPreview(val source: String, val items: List<VaultItem>, val folders: List<Folder>, val alreadyHere: Int, val skipped: Int)
 
@@ -274,8 +283,59 @@ class ImportExportViewModel @Inject constructor(
         _state.value = ImportExportUiState(transfer = TransferPreview(source, fresh, usedFolders, result.items.size - fresh.size, result.skipped))
     }
 
-    /** Write the unlocked vault as an unencrypted FIDO CXF 1.0 JSON file (for offline migration). */
+    private val _plainExport = MutableStateFlow<PlainExportCheck?>(null)
+
+    /** An unencrypted export waiting for the person to show it's them; null when none is. */
+    val plainExport: StateFlow<PlainExportCheck?> = _plainExport.asStateFlow()
+
+    /**
+     * Ask for the unencrypted export. Someone holding an unlocked phone must not be able to copy
+     * the whole vault out, so nothing is written before one of the vault's checks passed. A
+     * vault that opens with a YubiKey alone has none to ask for.
+     */
+    fun startPlainExport(deviceBiometricAvailable: Boolean) {
+        val parts = crypto.keyParts() ?: return
+        viewModelScope.launch {
+            val fingerprint = deviceBiometricAvailable && crypto.biometricConfirmCipher() != null
+            _plainExport.value = PlainExportCheck(parts.personChecks(fingerprint))
+        }
+    }
+
+    fun cancelPlainExport() { _plainExport.value = null }
+
+    suspend fun biometricConfirmCipher(): javax.crypto.Cipher? = crypto.biometricConfirmCipher()
+
+    fun confirmPlainExportWithPassword(password: String) = checkPerson(PersonCheck.PASSWORD) { crypto.verifyPassword(password.toCharArray()) }
+
+    fun confirmPlainExportWithKeyFile(uri: Uri) = checkPerson(PersonCheck.KEY_FILE) { crypto.verifyKeyFile(uri) }
+
+    fun confirmPlainExportWithFingerprint(cipher: javax.crypto.Cipher) = checkPerson(PersonCheck.FINGERPRINT) { crypto.verifyBiometricConfirmation(cipher) }
+
+    /** Go on without a check, when the vault has none ([PlainExportCheck.checks] is empty). */
+    fun confirmPlainExport() {
+        _plainExport.value = _plainExport.value?.takeIf { it.checks.isEmpty() }?.copy(passed = true) ?: _plainExport.value
+    }
+
+    private fun checkPerson(check: PersonCheck, verify: suspend () -> Boolean) {
+        val asked = _plainExport.value?.takeIf { check in it.checks && !it.busy && !it.passed } ?: return
+        _plainExport.value = asked.copy(busy = true, failed = null)
+        viewModelScope.launch {
+            val passed = try {
+                verify()
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                false
+            }
+            // Cancelled meanwhile: stay cancelled.
+            if (_plainExport.value != null) _plainExport.value = asked.copy(passed = passed, failed = check.takeIf { !passed })
+        }
+    }
+
+    /** Write the unlocked vault as an unencrypted FIDO CXF 1.0 JSON file, once [plainExport] passed. */
     fun exportCxfFile(uri: Uri) {
+        val allowed = _plainExport.value?.passed == true
+        _plainExport.value = null
+        if (!allowed) return
         viewModelScope.launch {
             _state.value = ImportExportUiState(busy = true)
             try {
