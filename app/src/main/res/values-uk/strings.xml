@@ -1746,6 +1746,7 @@
     <string name="quick_copy_btn_code">Код</string>
     <string name="quick_copy_btn_dismiss">Прибрати</string>
     <string name="quick_copy_pinned">Сповіщення готове — відкрийте шторку, щоб скопіювати</string>
+    <string name="quick_copy_locks_immediately">Це сховище блокується одразу після виходу з Tessel Pass, і сповіщення зникає. Щоб користуватися ним, виберіть у налаштуваннях довший час автоблокування.</string>
     <string name="quick_copy_permission_denied">Дозвольте сповіщення для закріплення швидкого копіювання</string>
 
     <string name="generator_mode_pattern">Шаблон</string>

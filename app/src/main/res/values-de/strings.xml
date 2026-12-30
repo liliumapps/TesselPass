@@ -1624,6 +1624,7 @@ Dein Tresor bleibt jederzeit mit deinem Master-Schlüssel verschlüsselt.</strin
     <string name="quick_copy_btn_code">Code</string>
     <string name="quick_copy_btn_dismiss">Entfernen</string>
     <string name="quick_copy_pinned">Kopier-Benachrichtigung bereit — ziehe die Leiste herunter</string>
+    <string name="quick_copy_locks_immediately">Dieser Tresor wird gesperrt, sobald du Tessel Pass verlässt, und die Benachrichtigung verschwindet. Wähle in den Einstellungen eine längere Zeit bis zur automatischen Sperre.</string>
     <string name="quick_copy_permission_denied">Erlaube Benachrichtigungen für Schnellkopier-Aktionen</string>
 
     <string name="generator_mode_pattern">Muster</string>

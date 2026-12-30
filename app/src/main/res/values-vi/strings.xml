@@ -1563,6 +1563,7 @@ Kho của bạn luôn được mã hóa bằng khóa chính mọi lúc.</string>
     <string name="quick_copy_btn_code">Mã</string>
     <string name="quick_copy_btn_dismiss">Xóa</string>
     <string name="quick_copy_pinned">Thông báo sao chép đã sẵn sàng — kéo thanh thông báo xuống để sao chép</string>
+    <string name="quick_copy_locks_immediately">Kho này khóa ngay khi bạn rời Tessel Pass nên thông báo sẽ biến mất. Hãy chọn thời gian tự động khóa dài hơn trong Cài đặt để dùng.</string>
     <string name="quick_copy_permission_denied">Hãy cấp quyền thông báo để ghim thao tác sao chép nhanh</string>
 
     <string name="generator_mode_pattern">Mẫu</string>

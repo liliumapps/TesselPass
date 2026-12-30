@@ -1746,6 +1746,7 @@ Twój sejf pozostaje zawsze zaszyfrowany kluczem głównym.</string>
     <string name="quick_copy_btn_code">Kod</string>
     <string name="quick_copy_btn_dismiss">Wyczyść</string>
     <string name="quick_copy_pinned">Powiadomienie gotowe — rozwiń pasek, aby skopiować</string>
+    <string name="quick_copy_locks_immediately">Ten sejf blokuje się zaraz po wyjściu z Tessel Pass, a powiadomienie znika. Aby z niego korzystać, wybierz w ustawieniach dłuższy czas automatycznej blokady.</string>
     <string name="quick_copy_permission_denied">Zezwól na powiadomienia, aby przypiąć szybkie kopiowanie</string>
 
     <string name="generator_mode_pattern">Wzór</string>

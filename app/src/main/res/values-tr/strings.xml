@@ -1624,6 +1624,7 @@ Kasanız her zaman ana anahtarınızla şifreli kalır.</string>
     <string name="quick_copy_btn_code">Kod</string>
     <string name="quick_copy_btn_dismiss">Temizle</string>
     <string name="quick_copy_pinned">Kopyalama bildirimi hazır — kopyalamak için bildirim çubuğunu açın</string>
+    <string name="quick_copy_locks_immediately">Bu kasa Tessel Pass\'ten çıkar çıkmaz kilitlenir ve bildirim kaybolur. Kullanmak için Ayarlar\'dan daha uzun bir otomatik kilit süresi seçin.</string>
     <string name="quick_copy_permission_denied">Hızlı kopyalama eylemlerini sabitlemek için bildirimlere izin verin</string>
 
     <string name="generator_mode_pattern">Desen</string>

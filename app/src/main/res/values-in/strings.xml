@@ -1563,6 +1563,7 @@ Brankas Anda tetap terenkripsi dengan kunci utama setiap saat.</string>
     <string name="quick_copy_btn_code">Kode</string>
     <string name="quick_copy_btn_dismiss">Hapus</string>
     <string name="quick_copy_pinned">Notifikasi salin siap — tarik panel notifikasi untuk menyalin</string>
+    <string name="quick_copy_locks_immediately">Brankas ini terkunci begitu Anda keluar dari Tessel Pass, sehingga notifikasinya hilang. Pilih waktu kunci otomatis yang lebih lama di Setelan untuk memakainya.</string>
     <string name="quick_copy_permission_denied">Izinkan notifikasi untuk menyematkan tindakan salin cepat</string>
 
     <string name="generator_mode_pattern">Pola</string>

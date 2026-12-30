@@ -2057,6 +2057,7 @@ Your vault stays encrypted with your master key at all times.</string>
     <string name="quick_copy_btn_code">Code</string>
     <string name="quick_copy_btn_dismiss">Clear</string>
     <string name="quick_copy_pinned">Copy notification ready — pull down the shade to copy</string>
+    <string name="quick_copy_locks_immediately">This vault locks as soon as you leave Tessel Pass, which removes the notification. Choose a longer auto-lock time in Settings to use it.</string>
     <string name="quick_copy_permission_denied">Allow notifications to pin quick-copy actions</string>
 
     <string name="generator_mode_pattern">Pattern</string>

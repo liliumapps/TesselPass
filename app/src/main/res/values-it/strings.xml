@@ -1680,6 +1680,7 @@ L\'archivio rimane sempre crittografato con la tua chiave principale.</string>
     <string name="quick_copy_btn_code">Codice</string>
     <string name="quick_copy_btn_dismiss">Rimuovi</string>
     <string name="quick_copy_pinned">Notifica pronta — abbassa la tendina per copiare</string>
+    <string name="quick_copy_locks_immediately">Questa cassaforte si blocca appena esci da Tessel Pass e la notifica scompare. Scegli un blocco automatico più lungo nelle impostazioni per usarla.</string>
     <string name="quick_copy_permission_denied">Consenti le notifiche per fissare le azioni di copia rapida</string>
 
     <string name="generator_mode_pattern">Schema</string>

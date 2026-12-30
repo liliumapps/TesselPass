@@ -76,6 +76,7 @@ class ItemDetailViewModel @Inject constructor(
     val state: StateFlow<ItemDetailUiState> = _state.asStateFlow()
 
     private var clipboardClearSeconds = 30
+    private var locksOnLeaving = false
     private var itemId: String? = null
 
     init {
@@ -83,6 +84,7 @@ class ItemDetailViewModel @Inject constructor(
         viewModelScope.launch {
             combine(repository.items, settingsRepository.settings) { items, settings ->
                 clipboardClearSeconds = settings.clipboardClearSeconds
+                locksOnLeaving = settings.autoLockSeconds <= 0
                 items.firstOrNull { it.id == itemId }
             }.collect { item ->
                 if (itemId != null) {
@@ -114,6 +116,11 @@ class ItemDetailViewModel @Inject constructor(
 
     fun pinQuickCopyNotification(): Boolean {
         val item = _state.value.item ?: return false
+        if (locksOnLeaving) {
+            // Locking clears the notification, so it would be gone before it could be used.
+            _state.value = _state.value.copy(message = uiText(R.string.quick_copy_locks_immediately))
+            return false
+        }
         val all = repository.items.value
         val now = System.currentTimeMillis()
         val rawUser = item.fields["username"] ?: item.fields["email"]

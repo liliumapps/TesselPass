@@ -1716,6 +1716,7 @@ Tu bóveda permanece siempre cifrada con tu clave maestra.</string>
     <string name="quick_copy_btn_code">Código</string>
     <string name="quick_copy_btn_dismiss">Quitar</string>
     <string name="quick_copy_pinned">Notificación lista — baja la barra para copiar</string>
+    <string name="quick_copy_locks_immediately">Esta bóveda se bloquea en cuanto sales de Tessel Pass y la notificación desaparece. Elige un bloqueo automático más largo en Ajustes para usarla.</string>
     <string name="quick_copy_permission_denied">Permite notificaciones para fijar acciones de copia rápida</string>
 
     <string name="generator_mode_pattern">Patrón</string>

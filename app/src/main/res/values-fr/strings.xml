@@ -1680,6 +1680,7 @@ Votre coffre reste chiffré à tout moment avec votre clé principale.</string>
     <string name="quick_copy_btn_code">Code</string>
     <string name="quick_copy_btn_dismiss">Effacer</string>
     <string name="quick_copy_pinned">Notification prête — déroulez le volet pour copier</string>
+    <string name="quick_copy_locks_immediately">Ce coffre se verrouille dès que vous quittez Tessel Pass, ce qui supprime la notification. Choisissez un délai de verrouillage plus long dans les réglages pour l\'utiliser.</string>
     <string name="quick_copy_permission_denied">Autorisez les notifications pour épingler les actions de copie rapide</string>
 
     <string name="generator_mode_pattern">Modèle</string>

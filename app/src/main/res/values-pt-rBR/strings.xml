@@ -1716,6 +1716,7 @@ Seu cofre permanece sempre criptografado com sua chave mestra.</string>
     <string name="quick_copy_btn_code">Código</string>
     <string name="quick_copy_btn_dismiss">Limpar</string>
     <string name="quick_copy_pinned">Notificação pronta — puxe a barra para copiar</string>
+    <string name="quick_copy_locks_immediately">Este cofre é bloqueado assim que você sai do Tessel Pass, e a notificação some. Escolha um bloqueio automático mais longo nas configurações para usá-la.</string>
     <string name="quick_copy_permission_denied">Permita notificações para fixar ações de cópia rápida</string>
 
     <string name="generator_mode_pattern">Padrão</string>
