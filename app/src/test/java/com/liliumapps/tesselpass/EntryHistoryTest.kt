@@ -68,4 +68,19 @@ class EntryHistoryTest {
         db = VaultDocument.deleteHistoryVersion(db, v1.id, afterHistory.first().index)
         assertEquals(1, VaultDocument.entryHistory(db, v1.id).size)
     }
+
+    @Test
+    fun usingACounterCodeAddsNoHistoryVersion() {
+        val t1 = Instant.ofEpochSecond(1_700_000_000)
+        val item = VaultItem(type = ItemType.LOGIN, title = "A", fields = mapOf("password" to "old"), totpSecret = "JBSWY3DPEHPK3PXP", totpCounter = 5)
+        var db = VaultDocument.upsertItem(emptyDb(), item, t1)
+        var current = item.copy(fields = mapOf("password" to "new"))
+        db = VaultDocument.upsertItem(db, current, t1.plusSeconds(10))
+        repeat(30) { i ->
+            current = current.copy(totpCounter = current.totpCounter!! + 1)
+            db = VaultDocument.setHotpCounter(db, current, t1.plusSeconds(20L + i))
+        }
+        assertEquals(35L, VaultDocument.project(db).items.single().totpCounter)
+        assertEquals(listOf("old"), VaultDocument.entryHistory(db, item.id).map { it.snapshot.fields["password"] })
+    }
 }

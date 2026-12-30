@@ -257,6 +257,17 @@ object VaultDocument {
         return KdbxIcons.prune(upsertStored(withIcon, stored, now), KdbxIcons.iconsOf(previous))
     }
 
+    /**
+     * Store [item]'s one-time code counter. Using a code isn't an edit: it adds no history
+     * version, which would push real ones (an old password) out of the history.
+     */
+    fun setHotpCounter(database: KeePassDatabase, item: VaultItem, now: Instant): KeePassDatabase {
+        val history = locate(database, item.id)?.entry?.history ?: return database
+        val updated = upsertItem(database, item, now)
+        val entry = locate(updated, item.id)?.entry ?: return database
+        return KdbxTree.withRoot(updated, KdbxTree.replaceEntry(updated.content.group, entry.copy(history = history)))
+    }
+
     private fun upsertStored(database: KeePassDatabase, item: VaultItem, now: Instant): KeePassDatabase {
         var db = database
         val located = locate(db, item.id)

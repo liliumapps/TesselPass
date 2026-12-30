@@ -206,7 +206,7 @@ class VaultRepository @Inject constructor(
         val item = getById(id) ?: return@withLock null
         val counter = item.totpCounter ?: return@withLock item
         val next = item.copy(totpCounter = counter + 1L, updatedAt = now)
-        mutateLocked { VaultDocument.upsertItem(it, next, Instant.ofEpochMilli(now)) }
+        mutateLocked { VaultDocument.setHotpCounter(it, next, Instant.ofEpochMilli(now)) }
         next
     }
 
