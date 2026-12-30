@@ -1748,4 +1748,11 @@ Z przeglądarki: Menedżer haseł › Ustawienia › Eksportuj hasła (.csv), sk
     <string name="qr_sheet_totp_title">Kod QR konfiguracji 2FA</string>
     <string name="qr_sheet_totp_warning">Każdy, kto zeskanuje ten kod, będzie mógł generować Twoje kody 2FA.</string>
     <string name="qr_sheet_wifi_hint">Zeskanuj aparatem telefonu, aby połączyć się z %1$s.</string>
+
+    <string name="emergency_sheet_row">Utwórz kartę awaryjną</string>
+    <string name="emergency_sheet_subtitle">Karta awaryjna do wydruku offline (nigdy nie zawiera haseł)</string>
+    <string name="emergency_sheet_saved">Zapisano kartę awaryjną</string>
+    <string name="emergency_sheet_failed">Nie udało się utworzyć karty awaryjnej</string>
+    <string name="emergency_sheet_title">Karta awaryjnego odzyskiwania Tessel Pass</string>
+    <string name="emergency_sheet_warning">Wydrukuj tę kartę, wpisz ręcznie hasło główne i przechowuj ją w bezpiecznym miejscu.</string>
 </resources>

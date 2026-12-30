@@ -1565,4 +1565,11 @@ Từ trình duyệt: Trình quản lý mật khẩu › Cài đặt › Xuất m
     <string name="qr_sheet_totp_title">Mã QR thiết lập 2FA</string>
     <string name="qr_sheet_totp_warning">Bất kỳ ai quét mã này đều có thể tạo mã 2FA của bạn.</string>
     <string name="qr_sheet_wifi_hint">Quét bằng máy ảnh điện thoại để kết nối với %1$s.</string>
+
+    <string name="emergency_sheet_row">Tạo phiếu khôi phục khẩn cấp</string>
+    <string name="emergency_sheet_subtitle">Phiếu khôi phục ngoại tuyến để in (không bao giờ chứa mật khẩu)</string>
+    <string name="emergency_sheet_saved">Đã lưu phiếu khôi phục khẩn cấp</string>
+    <string name="emergency_sheet_failed">Không thể tạo phiếu khôi phục khẩn cấp</string>
+    <string name="emergency_sheet_title">Phiếu khôi phục khẩn cấp Tessel Pass</string>
+    <string name="emergency_sheet_warning">In phiếu này ra, viết tay mật khẩu chính của bạn và cất giữ ở nơi an toàn.</string>
 </resources>

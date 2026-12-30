@@ -984,6 +984,17 @@ class VaultCrypto @Inject constructor(
 
     fun currentDocument(): KeePassDatabase? = document
 
+    /** Non-reversible verification fingerprint for the open vault's key file, or null if none. */
+    fun keyFileFingerprint(): String? {
+        val database = synchronized(sessionLock) { document } ?: return null
+        val fileKey = Kdbx.keyFileKeyOf(database.credentials, withChallenge = usesChallenge()) ?: return null
+        return try {
+            com.liliumapps.tesselpass.data.backup.EmergencySheet.keyFileFingerprint(fileKey)
+        } finally {
+            fileKey.fill(0)
+        }
+    }
+
     /**
      * Apply [transform] to the open database and queue a save. All writers go through here,
      * so a credential change can't be lost to a concurrent edit.

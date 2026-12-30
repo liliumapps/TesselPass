@@ -1718,4 +1718,11 @@ Desde navegador: abre Gestor de contraseñas › Ajustes › Exportar contraseñ
     <string name="qr_sheet_totp_title">Código QR de configuración 2FA</string>
     <string name="qr_sheet_totp_warning">Quien escanee este código podrá generar tus códigos 2FA.</string>
     <string name="qr_sheet_wifi_hint">Escanea con la cámara para conectarte a %1$s.</string>
+
+    <string name="emergency_sheet_row">Crear hoja de emergencia</string>
+    <string name="emergency_sheet_subtitle">Hoja imprimible sin conexión (nunca incluye contraseñas)</string>
+    <string name="emergency_sheet_saved">Hoja de emergencia guardada</string>
+    <string name="emergency_sheet_failed">No se pudo crear la hoja de emergencia</string>
+    <string name="emergency_sheet_title">Hoja de recuperación de emergencia de Tessel Pass</string>
+    <string name="emergency_sheet_warning">Imprime esta hoja, escribe tu contraseña maestra a mano y guárdala en un lugar seguro.</string>
 </resources>

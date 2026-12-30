@@ -1565,4 +1565,11 @@ Dari peramban: buka Pengelola Kata Sandi › Setelan › Ekspor kata sandi (.csv
     <string name="qr_sheet_totp_title">Kode QR pengaturan 2FA</string>
     <string name="qr_sheet_totp_warning">Siapa pun yang memindai kode ini dapat membuat kode 2FA Anda.</string>
     <string name="qr_sheet_wifi_hint">Pindai dengan kamera ponsel untuk terhubung ke %1$s.</string>
+
+    <string name="emergency_sheet_row">Buat lembar darurat</string>
+    <string name="emergency_sheet_subtitle">Lembar pemulihan offline siap cetak (tidak pernah menyertakan sandi)</string>
+    <string name="emergency_sheet_saved">Lembar darurat disimpan</string>
+    <string name="emergency_sheet_failed">Tidak dapat membuat lembar darurat</string>
+    <string name="emergency_sheet_title">Lembar Pemulihan Darurat Tessel Pass</string>
+    <string name="emergency_sheet_warning">Cetak lembar ini, tulis sandi utama Anda dengan tangan, dan simpan di tempat aman.</string>
 </resources>

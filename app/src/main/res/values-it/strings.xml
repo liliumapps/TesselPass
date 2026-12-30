@@ -1682,4 +1682,11 @@ Da un browser: Gestore delle password › Impostazioni › Esporta password (.cs
     <string name="qr_sheet_totp_title">Codice QR configurazione 2FA</string>
     <string name="qr_sheet_totp_warning">Chiunque scansioni questo codice può generare i tuoi codici 2FA.</string>
     <string name="qr_sheet_wifi_hint">Scansiona con la fotocamera per connetterti a %1$s.</string>
+
+    <string name="emergency_sheet_row">Crea foglio di emergenza</string>
+    <string name="emergency_sheet_subtitle">Foglio stampabile offline (non include mai le password)</string>
+    <string name="emergency_sheet_saved">Foglio di emergenza salvato</string>
+    <string name="emergency_sheet_failed">Impossibile creare il foglio di emergenza</string>
+    <string name="emergency_sheet_title">Foglio di recupero di emergenza Tessel Pass</string>
+    <string name="emergency_sheet_warning">Stampa questo foglio, scrivi la tua password principale a mano e conservalo in un luogo sicuro.</string>
 </resources>

@@ -1748,4 +1748,11 @@
     <string name="qr_sheet_totp_title">QR-код настройки 2FA</string>
     <string name="qr_sheet_totp_warning">Любой, кто отсканирует этот код, сможет генерировать ваши коды 2FA.</string>
     <string name="qr_sheet_wifi_hint">Отсканируйте камерой телефона, чтобы подключиться к %1$s.</string>
+
+    <string name="emergency_sheet_row">Создать лист восстановления</string>
+    <string name="emergency_sheet_subtitle">Печатный офлайн-лист восстановления (без паролей)</string>
+    <string name="emergency_sheet_saved">Лист восстановления сохранён</string>
+    <string name="emergency_sheet_failed">Не удалось создать лист восстановления</string>
+    <string name="emergency_sheet_title">Лист экстренного восстановления Tessel Pass</string>
+    <string name="emergency_sheet_warning">Распечатайте этот лист, впишите мастер-пароль от руки и храните его в надёжном месте.</string>
 </resources>

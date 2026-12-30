@@ -1626,4 +1626,11 @@ Tarayıcıdan: Parola Yöneticisi › Ayarlar › Parolaları dışa aktar (.csv
     <string name="qr_sheet_totp_title">2FA kurulum QR kodu</string>
     <string name="qr_sheet_totp_warning">Bu kodu tarayan herkes 2FA kodlarınızı üretebilir.</string>
     <string name="qr_sheet_wifi_hint">%1$s ağına bağlanmak için telefon kamerasıyla tarayın.</string>
+
+    <string name="emergency_sheet_row">Acil durum belgesi oluştur</string>
+    <string name="emergency_sheet_subtitle">Yazdırılabilir çevrimdışı kurtarma belgesi (asla parola içermez)</string>
+    <string name="emergency_sheet_saved">Acil durum belgesi kaydedildi</string>
+    <string name="emergency_sheet_failed">Acil durum belgesi oluşturulamadı</string>
+    <string name="emergency_sheet_title">Tessel Pass Acil Durum Kurtarma Belgesi</string>
+    <string name="emergency_sheet_warning">Bu belgeyi yazdırın, ana parolanızı elle yazın ve güvenli bir yerde saklayın.</string>
 </resources>

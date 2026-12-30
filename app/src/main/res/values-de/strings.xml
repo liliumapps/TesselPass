@@ -1626,4 +1626,11 @@ Per Browser-Export: Passwortmanager › Einstellungen › Passwörter exportiere
     <string name="qr_sheet_totp_title">2FA-Einrichtungs-QR-Code</string>
     <string name="qr_sheet_totp_warning">Jeder, der diesen Code scannt, kann deine 2FA-Codes erzeugen.</string>
     <string name="qr_sheet_wifi_hint">Mit der Handykamera scannen, um mit %1$s zu verbinden.</string>
+
+    <string name="emergency_sheet_row">Notfallblatt erstellen</string>
+    <string name="emergency_sheet_subtitle">Druckbares Offline-Notfallblatt (enthält niemals Passwörter)</string>
+    <string name="emergency_sheet_saved">Notfallblatt gespeichert</string>
+    <string name="emergency_sheet_failed">Notfallblatt konnte nicht erstellt werden</string>
+    <string name="emergency_sheet_title">Tessel Pass Notfall-Wiederherstellungsblatt</string>
+    <string name="emergency_sheet_warning">Drucke dieses Blatt aus, schreibe dein Master-Passwort von Hand auf und bewahre es sicher auf.</string>
 </resources>

@@ -1682,4 +1682,11 @@ Depuis un navigateur : Gestionnaire de mots de passe › Paramètres › Exporte
     <string name="qr_sheet_totp_title">QR code de configuration 2FA</string>
     <string name="qr_sheet_totp_warning">Quiconque scanne ce code peut générer vos codes 2FA.</string>
     <string name="qr_sheet_wifi_hint">Scannez avec l\'appareil photo pour vous connecter à %1$s.</string>
+
+    <string name="emergency_sheet_row">Créer une fiche d\'urgence</string>
+    <string name="emergency_sheet_subtitle">Fiche imprimable hors ligne (n\'inclut jamais les mots de passe)</string>
+    <string name="emergency_sheet_saved">Fiche d\'urgence enregistrée</string>
+    <string name="emergency_sheet_failed">Impossible de créer la fiche d\'urgence</string>
+    <string name="emergency_sheet_title">Fiche de récupération d\'urgence Tessel Pass</string>
+    <string name="emergency_sheet_warning">Imprimez cette fiche, écrivez votre mot de passe principal à la main et rangez-la en lieu sûr.</string>
 </resources>

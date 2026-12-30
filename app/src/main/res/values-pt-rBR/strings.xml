@@ -1718,4 +1718,11 @@ De um navegador: Gerenciador de senhas › Configurações › Exportar senhas (
     <string name="qr_sheet_totp_title">Código QR de configuração 2FA</string>
     <string name="qr_sheet_totp_warning">Qualquer pessoa que escanear este código poderá gerar seus códigos 2FA.</string>
     <string name="qr_sheet_wifi_hint">Escaneie com a câmera do celular para conectar a %1$s.</string>
+
+    <string name="emergency_sheet_row">Criar folha de emergência</string>
+    <string name="emergency_sheet_subtitle">Folha imprimível offline (nunca inclui senhas)</string>
+    <string name="emergency_sheet_saved">Folha de emergência salva</string>
+    <string name="emergency_sheet_failed">Não foi possível criar a folha de emergência</string>
+    <string name="emergency_sheet_title">Folha de recuperação de emergência do Tessel Pass</string>
+    <string name="emergency_sheet_warning">Imprima esta folha, escreva sua senha mestra à mão e guarde-a em um local seguro.</string>
 </resources>

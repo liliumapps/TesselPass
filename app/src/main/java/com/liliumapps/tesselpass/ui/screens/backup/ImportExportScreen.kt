@@ -12,6 +12,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.HelpOutline
+import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.QrCodeScanner
@@ -91,6 +92,9 @@ fun ImportExportScreen(onBack: () -> Unit, viewModel: ImportExportViewModel = hi
     val createCxfExport = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) viewModel.exportCxfFile(uri)
     }
+    val createEmergencySheet = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/html")) { uri ->
+        if (uri != null) viewModel.exportEmergencySheet(uri)
+    }
     val keyWanted by viewModel.keyWanted.collectAsStateWithLifecycle()
     val keyState by viewModel.yubiKey.state.collectAsStateWithLifecycle()
     YubiKeyListener(viewModel.yubiKey, enabled = keyWanted)
@@ -121,6 +125,16 @@ fun ImportExportScreen(onBack: () -> Unit, viewModel: ImportExportViewModel = hi
                         enabled = !state.busy,
                         showChevron = true,
                         onClick = { confirmCxfExport = true },
+                    )
+                }
+                item {
+                    QpRow(
+                        title = stringResource(R.string.emergency_sheet_row),
+                        subtitle = stringResource(R.string.emergency_sheet_subtitle),
+                        leading = { LeadingIcon(Icons.Filled.Description) },
+                        enabled = !state.busy,
+                        showChevron = true,
+                        onClick = { createEmergencySheet.launch("Tessel Pass-emergency-sheet.html") },
                     )
                 }
                 item {

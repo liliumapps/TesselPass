@@ -348,6 +348,52 @@ class ImportExportViewModel @Inject constructor(
         exportChars(uri, password.toCharArray(), keepKeyFile)
     }
 
+    /** Export a self-contained offline printable HTML Emergency Recovery Sheet (no secrets). */
+    fun exportEmergencySheet(uri: Uri) {
+        viewModelScope.launch {
+            _state.value = ImportExportUiState(busy = true)
+            try {
+                val profile = crypto.activeVault.value
+                val db = repository.databaseSettings()
+                val cipherName = if (db?.cipher == com.liliumapps.tesselpass.data.kdbx.DatabaseCipher.CHACHA20) "ChaCha20" else "AES-256"
+                val kdfName = when (db?.kdfKind) {
+                    com.liliumapps.tesselpass.data.kdbx.DatabaseKdfKind.ARGON2D -> "Argon2d"
+                    com.liliumapps.tesselpass.data.kdbx.DatabaseKdfKind.AES_KDF -> "AES-KDF"
+                    else -> "Argon2id"
+                }
+                val formatSummary = "${db?.formatVersion ?: "KDBX 4.x"} · $cipherName · $kdfName"
+                val location = if (profile == null || profile.inAppStorage) {
+                    context.getString(R.string.settings_vault_on_this_phone)
+                } else {
+                    profile.documentName ?: context.getString(R.string.settings_vault_file_folder)
+                }
+                val keyFileName = profile?.keyFileUri?.let { raw ->
+                    runCatching { com.liliumapps.tesselpass.ui.design.fileLabel(context, Uri.parse(raw)) }.getOrNull()
+                }
+                val html = com.liliumapps.tesselpass.data.backup.EmergencySheet.renderHtml(
+                    com.liliumapps.tesselpass.data.backup.EmergencySheet.Metadata(
+                        sheetTitle = context.getString(R.string.emergency_sheet_title),
+                        warningText = context.getString(R.string.emergency_sheet_warning),
+                        vaultName = profile?.name ?: "Tessel Pass",
+                        fileLocation = location,
+                        formatSummary = formatSummary,
+                        keyFileName = keyFileName,
+                        keyFileFingerprint = crypto.keyFileFingerprint(),
+                        yubiKeySlot = profile?.yubiKeySlot,
+                    ),
+                )
+                withContext(Dispatchers.IO) {
+                    context.contentResolver.openOutputStream(uri)?.use { out ->
+                        out.write(html.toByteArray(Charsets.UTF_8))
+                    } ?: throw LocalizedException(uiText(R.string.backup_could_not_open_file), "Could not open file")
+                }
+                _state.value = ImportExportUiState(message = uiText(R.string.emergency_sheet_saved))
+            } catch (e: Exception) {
+                _state.value = ImportExportUiState(error = e.userMessage(uiText(R.string.emergency_sheet_failed)))
+            }
+        }
+    }
+
     private fun exportChars(uri: Uri, password: CharArray, keepKeyFile: Boolean) {
         viewModelScope.launch {
             _state.value = ImportExportUiState(busy = true)
