@@ -115,4 +115,16 @@ class ExtraOtpImportTest {
         assertEquals("Linear", bFile.tokens.single().issuer)
         assertTrue(bFile.tokens.single().kind == ImportedToken.Kind.TOTP)
     }
+
+    @Test
+    fun bitwardenAuthenticatorExportWithNestedCodesIsRead() {
+        val json = """{"encrypted":false,"items":[
+            {"id":"1","name":"Linear","type":1,"login":{"totp":"JBSWY3DPEHPK3PXP"},"favorite":false},
+            {"id":"2","name":"GitHub","type":1,"login":{"totp":"otpauth://totp/GitHub:alice?secret=KRSXG5CTMVRXEZLU&issuer=GitHub"}}
+        ]}"""
+        val file = (ExtraOtpImports.readAuto(json.toByteArray()) as OtpBackup.Plain).file
+        assertEquals(0, file.unreadable)
+        assertEquals(listOf("Linear", "GitHub"), file.tokens.map { it.issuer })
+        assertEquals("alice", file.tokens[1].account)
+    }
 }

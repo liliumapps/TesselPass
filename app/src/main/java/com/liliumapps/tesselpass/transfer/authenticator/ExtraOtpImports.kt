@@ -226,7 +226,9 @@ object ExtraOtpImports {
         for (i in 0 until arr.length()) {
             val obj = arr.optJSONObject(i)
             if (obj == null) { unreadable++; continue }
-            val raw = obj.text("totp").ifBlank { obj.text("key") }
+            // Bitwarden Authenticator nests the code like a Bitwarden login; older files have it flat.
+            val login = obj.optJSONObject("login")
+            val raw = login?.text("totp").orEmpty().ifBlank { obj.text("totp") }.ifBlank { obj.text("key") }
             val tok = when {
                 raw.startsWith("otpauth://", ignoreCase = true) || raw.startsWith("steam://", ignoreCase = true) ->
                     parseSingleOtpUri(raw)?.let { base ->
@@ -235,7 +237,7 @@ object ExtraOtpImports {
                     }
                 OtpImport.secretKey(raw) != null -> ImportedToken(
                     issuer = obj.text("name"),
-                    account = obj.text("account"),
+                    account = login?.text("username").orEmpty().ifBlank { obj.text("account") },
                     secretBase32 = raw.replace(" ", "").uppercase(),
                     kind = ImportedToken.Kind.TOTP,
                 )
