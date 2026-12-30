@@ -1635,6 +1635,7 @@ Kasanız her zaman ana anahtarınızla şifreli kalır.</string>
     <string name="generator_custom_symbols_placeholder">Varsayılan sembol kümesi</string>
     <string name="generator_pattern_label">Desen</string>
     <string name="generator_pattern_help">d = rakam · l = küçük · u = büyük · a = alfanümerik · s = sembol · \ = düz karakter</string>
+    <string name="generator_pattern_impossible">Hariç tutulan karakterler bu desenin bir bölümü için seçenek bırakmıyor.</string>
     <string name="generator_history_title">Son üretilenler (bu oturum)</string>
     <string name="generator_history_clear">Temizle</string>
 

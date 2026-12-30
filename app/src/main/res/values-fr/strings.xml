@@ -1691,6 +1691,7 @@ Votre coffre reste chiffré à tout moment avec votre clé principale.</string>
     <string name="generator_custom_symbols_placeholder">Symboles par défaut</string>
     <string name="generator_pattern_label">Modèle</string>
     <string name="generator_pattern_help">d = chiffre · l = minusc. · u = majusc. · a = alphanum. · s = symbole · \ = littéral</string>
+    <string name="generator_pattern_impossible">Les caractères exclus ne laissent aucun choix pour une partie de ce modèle.</string>
     <string name="generator_history_title">Récents (cette session)</string>
     <string name="generator_history_clear">Effacer</string>
 

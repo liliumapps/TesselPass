@@ -1691,6 +1691,7 @@ L\'archivio rimane sempre crittografato con la tua chiave principale.</string>
     <string name="generator_custom_symbols_placeholder">Simboli predefiniti</string>
     <string name="generator_pattern_label">Schema</string>
     <string name="generator_pattern_help">d = cifra · l = minusc. · u = maiusc. · a = alfanum. · s = simbolo · \ = letterale</string>
+    <string name="generator_pattern_impossible">I caratteri esclusi non lasciano scelta per una parte di questo schema.</string>
     <string name="generator_history_title">Recenti (questa sessione)</string>
     <string name="generator_history_clear">Cancella</string>
 

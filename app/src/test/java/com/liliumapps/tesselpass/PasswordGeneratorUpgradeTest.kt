@@ -76,4 +76,11 @@ class PasswordGeneratorUpgradeTest {
         history.clear()
         assertTrue(history.entries.value.isEmpty())
     }
+
+    @Test
+    fun `a pattern never falls back to excluded characters`() {
+        assertEquals("", PasswordGenerator.generatePattern("ll-dd", excludedChars = "0123456789"))
+        assertEquals("", PasswordGenerator.generatePattern("s", excludedChars = "_-", customSymbols = "_-"))
+        repeat(20) { assertTrue(PasswordGenerator.generatePattern("aaaa", excludedChars = "0123456789").none(Char::isDigit)) }
+    }
 }

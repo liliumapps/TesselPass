@@ -1757,6 +1757,7 @@
     <string name="generator_custom_symbols_placeholder">Набор спецсимволов по умолчанию</string>
     <string name="generator_pattern_label">Шаблон</string>
     <string name="generator_pattern_help">d = цифра · l = строчная · u = заглавная · a = буква/цифра · s = символ · \ = буквально</string>
+    <string name="generator_pattern_impossible">Исключённые символы не оставляют выбора для части этого шаблона.</string>
     <string name="generator_history_title">Недавние (эта сессия)</string>
     <string name="generator_history_clear">Очистить</string>
 

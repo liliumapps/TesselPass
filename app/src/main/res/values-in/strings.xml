@@ -1574,6 +1574,7 @@ Brankas Anda tetap terenkripsi dengan kunci utama setiap saat.</string>
     <string name="generator_custom_symbols_placeholder">Kumpulan simbol bawaan</string>
     <string name="generator_pattern_label">Pola</string>
     <string name="generator_pattern_help">d = angka · l = huruf kecil · u = huruf besar · a = alfanumerik · s = simbol · \ = literal</string>
+    <string name="generator_pattern_impossible">Karakter yang dikecualikan tidak menyisakan pilihan untuk sebagian pola ini.</string>
     <string name="generator_history_title">Terbaru (sesi ini)</string>
     <string name="generator_history_clear">Hapus</string>
 

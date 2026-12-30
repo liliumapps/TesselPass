@@ -2068,6 +2068,7 @@ Your vault stays encrypted with your master key at all times.</string>
     <string name="generator_custom_symbols_placeholder">Default symbol set</string>
     <string name="generator_pattern_label">Pattern</string>
     <string name="generator_pattern_help">d = digit · l = lower · u = upper · a = letter/digit · s = symbol · \ = literal</string>
+    <string name="generator_pattern_impossible">The excluded characters leave nothing to choose from for part of this pattern.</string>
     <string name="generator_history_title">Recent (this session)</string>
     <string name="generator_history_clear">Clear</string>
 

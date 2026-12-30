@@ -1635,6 +1635,7 @@ Dein Tresor bleibt jederzeit mit deinem Master-Schlüssel verschlüsselt.</strin
     <string name="generator_custom_symbols_placeholder">Standard-Sonderzeichen</string>
     <string name="generator_pattern_label">Muster</string>
     <string name="generator_pattern_help">d = Ziffer · l = klein · u = groß · a = Buchst./Ziffer · s = Symbol · \ = Zeichen</string>
+    <string name="generator_pattern_impossible">Die ausgeschlossenen Zeichen lassen für einen Teil dieses Musters nichts übrig.</string>
     <string name="generator_history_title">Zuletzt erstellt (diese Sitzung)</string>
     <string name="generator_history_clear">Leeren</string>
 

@@ -1757,6 +1757,7 @@ Twój sejf pozostaje zawsze zaszyfrowany kluczem głównym.</string>
     <string name="generator_custom_symbols_placeholder">Domyślny zestaw symboli</string>
     <string name="generator_pattern_label">Wzór</string>
     <string name="generator_pattern_help">d = cyfra · l = mała · u = wielka · a = alfanum. · s = symbol · \ = dosłownie</string>
+    <string name="generator_pattern_impossible">Wykluczone znaki nie zostawiają wyboru dla części tego wzorca.</string>
     <string name="generator_history_title">Ostatnie (ta sesja)</string>
     <string name="generator_history_clear">Wyczyść</string>
 

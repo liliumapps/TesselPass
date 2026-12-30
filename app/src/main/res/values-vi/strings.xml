@@ -1574,6 +1574,7 @@ Kho của bạn luôn được mã hóa bằng khóa chính mọi lúc.</string>
     <string name="generator_custom_symbols_placeholder">Bộ ký hiệu mặc định</string>
     <string name="generator_pattern_label">Mẫu</string>
     <string name="generator_pattern_help">d = số · l = chữ thường · u = chữ hoa · a = chữ/số · s = ký hiệu · \ = ký tự gốc</string>
+    <string name="generator_pattern_impossible">Các ký tự bị loại trừ không còn lựa chọn nào cho một phần của mẫu này.</string>
     <string name="generator_history_title">Gần đây (phiên này)</string>
     <string name="generator_history_clear">Xóa</string>
 

@@ -45,6 +45,8 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.liliumapps.tesselpass.ui.LocalToast
+import com.liliumapps.tesselpass.ui.design.BadgeTone
+import com.liliumapps.tesselpass.ui.design.InfoNote
 import com.liliumapps.tesselpass.ui.design.PrimaryButton
 import com.liliumapps.tesselpass.ui.design.QpGroup
 import com.liliumapps.tesselpass.ui.design.QpModalSheet
@@ -205,6 +207,9 @@ fun GeneratorSheet(
                         label = stringResource(R.string.generator_excluded_chars),
                         mono = true,
                     )
+                    if (state.output.isEmpty() && state.pattern.isNotEmpty()) {
+                        InfoNote(stringResource(R.string.generator_pattern_impossible), tone = BadgeTone.Warn)
+                    }
                 }
             }
 

@@ -66,6 +66,9 @@ object PasswordGenerator {
      * - `d` = digit, `l` = lowercase, `u` = uppercase, `a` = alphanumeric,
      * - `s` = symbol, `A` = any class, `h`/`H` = hex lower/upper,
      * - `\<c>` = literal `<c>`, any other char = literal.
+     *
+     * Empty when [excludedChars] leaves nothing for a class the pattern asks for: an excluded
+     * character is never used after all, and a character is never left out quietly.
      */
     fun generatePattern(
         pattern: String,
@@ -75,8 +78,8 @@ object PasswordGenerator {
     ): String {
         if (pattern.isEmpty()) return ""
         val symBase = customSymbols?.takeIf { it.isNotEmpty() }?.toList()?.distinct()?.joinToString("") ?: SYMBOLS
-        fun pick(base: String): Char {
-            val pool = filter(base, avoidAmbiguous, excludedChars).ifEmpty { base }
+        fun pick(base: String): Char? {
+            val pool = filter(base, avoidAmbiguous, excludedChars).ifEmpty { return null }
             return pool[random.nextInt(pool.length)]
         }
         val out = StringBuilder(pattern.length)
@@ -88,14 +91,14 @@ object PasswordGenerator {
                 continue
             }
             when (ch) {
-                'd' -> out.append(pick(DIGITS))
-                'l' -> out.append(pick(LOWER))
-                'u' -> out.append(pick(UPPER))
-                'a' -> out.append(pick(LOWER + UPPER + DIGITS))
-                's' -> out.append(pick(symBase))
-                'A' -> out.append(pick(LOWER + UPPER + DIGITS + symBase))
-                'h' -> out.append(pick(HEX_LOWER))
-                'H' -> out.append(pick(HEX_UPPER))
+                'd' -> out.append(pick(DIGITS) ?: return "")
+                'l' -> out.append(pick(LOWER) ?: return "")
+                'u' -> out.append(pick(UPPER) ?: return "")
+                'a' -> out.append(pick(LOWER + UPPER + DIGITS) ?: return "")
+                's' -> out.append(pick(symBase) ?: return "")
+                'A' -> out.append(pick(LOWER + UPPER + DIGITS + symBase) ?: return "")
+                'h' -> out.append(pick(HEX_LOWER) ?: return "")
+                'H' -> out.append(pick(HEX_UPPER) ?: return "")
                 else -> out.append(ch)
             }
         }

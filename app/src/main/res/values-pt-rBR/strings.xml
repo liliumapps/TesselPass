@@ -1727,6 +1727,7 @@ Seu cofre permanece sempre criptografado com sua chave mestra.</string>
     <string name="generator_custom_symbols_placeholder">Conjunto de símbolos padrão</string>
     <string name="generator_pattern_label">Padrão</string>
     <string name="generator_pattern_help">d = dígito · l = minúsc. · u = maiúsc. · a = alfanum. · s = símbolo · \ = literal</string>
+    <string name="generator_pattern_impossible">Os caracteres excluídos não deixam opções para parte deste padrão.</string>
     <string name="generator_history_title">Recentes (esta sessão)</string>
     <string name="generator_history_clear">Limpar</string>
 
