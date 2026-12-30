@@ -575,6 +575,14 @@ class PasswordFileImportTest {
         assertEquals("not a secret!", proton.customFields.single { it.label == "TOTP" && it.secret }.value)
     }
 
+    @Test
+    fun csvPasswordsKeepTheirSpaces() {
+        val items = parse("name,url,username,password\nA,https://a.example, alice ,\" pw \"\nB,https://b.example,bob,   \n", "x.csv").items
+        assertEquals(" pw ", items[0].fields["password"])
+        assertEquals("alice", items[0].fields["username"])
+        assertEquals(null, items[1].fields["password"])
+    }
+
     private fun buildZip(vararg entries: Pair<String, ByteArray>): ByteArray {
         val out = ByteArrayOutputStream()
         ZipOutputStream(out).use { zos ->

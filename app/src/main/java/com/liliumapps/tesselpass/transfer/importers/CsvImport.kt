@@ -96,7 +96,8 @@ object CsvImport {
 
             val rawTitle = cell(map.title)
             val username = cell(map.username)
-            val password = cell(map.password)
+            // Spaces can be part of a password, so it is taken as written.
+            val password = row.getOrNull(map.password)?.takeIf { it.isNotBlank() }.orEmpty()
             val url = cell(map.url)
             val notes = cell(map.notes)
             val totpRaw = cell(map.totp)
