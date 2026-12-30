@@ -1,5 +1,7 @@
 package com.liliumapps.tesselpass
 
+import com.liliumapps.tesselpass.autofill.PublicSuffixList
+import com.liliumapps.tesselpass.autofill.PublicSuffixes
 import com.liliumapps.tesselpass.domain.ItemType
 import com.liliumapps.tesselpass.domain.VaultItem
 import com.liliumapps.tesselpass.transfer.authenticator.ExtraOtpImports
@@ -126,5 +128,23 @@ class ExtraOtpImportTest {
         assertEquals(0, file.unreadable)
         assertEquals(listOf("Linear", "GitHub"), file.tokens.map { it.issuer })
         assertEquals("alice", file.tokens[1].account)
+    }
+
+    @Test
+    fun codesAttachOnlyToLoginsWithTheSameWholeName() {
+        PublicSuffixes.install(java.io.File("src/main/assets/${PublicSuffixList.ASSET}").inputStream().use(PublicSuffixList::parse))
+        fun login(title: String, url: String, user: String = "") =
+            VaultItem(id = title, type = ItemType.LOGIN, title = title, fields = mapOf("username" to user, "url" to url))
+        fun target(issuer: String, vararg logins: VaultItem) = OtpImport.plan(
+            OtpImportFile(listOf(ImportedToken(issuer, "", "JBSWY3DPEHPK3PXP", ImportedToken.Kind.TOTP))),
+            logins.toList(), "Fallback", now = 1L, attachToExisting = true,
+        ).attachedItems.singleOrNull()?.id
+
+        assertEquals(null, target("Meta", login("MetaMask", "https://metamask.io")))
+        assertEquals(null, target("Apple", login("Pineapple Shop", "https://pineapple.example")))
+        assertEquals(null, target("Proton", login("P", "https://p.example")))
+        assertEquals("GitHub work", target("GitHub", login("GitHub work", "")))
+        assertEquals("Code", target("GitHub", login("Code", "https://gist.github.com/x")))
+        assertEquals("Code", target("github.com", login("Code", "https://github.com")))
     }
 }

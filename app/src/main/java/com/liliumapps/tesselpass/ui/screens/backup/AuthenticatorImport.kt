@@ -202,7 +202,7 @@ fun AuthenticatorImport(viewModel: AuthenticatorImportViewModel) {
             onDismissRequest = viewModel::dismiss,
             title = { Text(stringResource(R.string.backup_transfer_title, stringResource(preview.source.label))) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
                         listOf(
                             pluralStringResource(R.plurals.otp_import_found, plan.found, plan.found),
@@ -235,6 +235,16 @@ fun AuthenticatorImport(viewModel: AuthenticatorImportViewModel) {
                                 color = MaterialTheme.ext.textHigh,
                             )
                         }
+                    }
+                    // Name the logins that get a code: the match is by name, so let the person check it.
+                    if (plan.attachedItems.isNotEmpty()) {
+                        Text(
+                            plan.attachedItems.joinToString("\n") { login ->
+                                listOf(login.title, login.fields["username"].orEmpty()).filter { it.isNotBlank() }.joinToString(" · ", prefix = "• ")
+                            },
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.ext.textMed,
+                        )
                     }
                 }
             },

@@ -145,20 +145,16 @@ object OtpImport {
         val available = candidates.filter { it.id !in claimedIds }
         if (available.isEmpty()) return null
         val issuer = normalizeBrand(token.issuer)
+        val issuerWords = words(token.issuer)
+        val issuerDomain = siteDomain(token.issuer)
         val account = token.account.trim().lowercase()
 
-        fun siteMatches(item: VaultItem): Boolean {
-            if (issuer.isEmpty()) return false
-            val titleNorm = normalizeBrand(item.title)
-            if (titleNorm == issuer || (issuer.length >= 3 && (titleNorm.contains(issuer) || issuer.contains(titleNorm) && titleNorm.length >= 3))) {
-                return true
-            }
-            return item.allUrls.any { url ->
-                val host = AutofillMatcher.normalizeHost(url)?.removePrefix("www.") ?: return@any false
-                val hostLabel = host.substringBefore('.')
-                host == issuer || normalizeBrand(hostLabel) == issuer || (issuer.length >= 4 && host.contains(issuer))
-            }
-        }
+        // Whole names only: "Meta" is not "MetaMask", and "X" is not every site with an x in it.
+        fun exactSite(item: VaultItem): Boolean =
+            issuer.isNotEmpty() && (normalizeBrand(item.title) == issuer || item.allUrls.any { siteName(it) == issuer || (issuerDomain != null && siteDomain(it) == issuerDomain) })
+
+        fun siteMatches(item: VaultItem): Boolean =
+            exactSite(item) || (issuerWords.isNotEmpty() && words(item.title).take(issuerWords.size) == issuerWords)
 
         fun userMatches(item: VaultItem): Boolean {
             if (account.isEmpty()) return false
@@ -169,7 +165,7 @@ object OtpImport {
         // Priority 1: Both site/issuer AND username match.
         val both = available.filter { siteMatches(it) && userMatches(it) }
         if (both.size == 1) return both.single()
-        if (both.size > 1) return both.maxByOrNull { it.updatedAt }
+        if (both.size > 1) return both.filter(::exactSite).maxByOrNull { it.updatedAt }
 
         // Priority 2: Site/issuer matches uniquely, and username doesn't conflict.
         if (issuer.isNotEmpty()) {
@@ -185,7 +181,20 @@ object OtpImport {
     }
 
     private fun normalizeBrand(raw: String): String =
-        raw.trim().lowercase().replace(Regex("[^a-z0-9]"), "")
+        raw.lowercase().filter(Char::isLetterOrDigit)
+
+    private fun words(raw: String): List<String> =
+        raw.lowercase().split(wordBreak).filter { it.isNotEmpty() }
+
+    private val wordBreak = Regex("[^\\p{L}\\p{N}]+")
+
+    /** `github.com` for `https://gist.github.com/x`; null when [url] names no website. */
+    private fun siteDomain(url: String): String? =
+        AutofillMatcher.normalizeHost(url)?.takeIf { '.' in it }?.let { AutofillMatcher.registrableDomain(it) ?: it }
+
+    /** `github` for `https://gist.github.com/x`. */
+    private fun siteName(url: String): String? =
+        siteDomain(url)?.substringBefore('.')?.let(::normalizeBrand)
 
     private fun attachToken(existing: VaultItem, token: ImportedToken, key: String, now: Long): VaultItem {
         val steam = token.kind == ImportedToken.Kind.STEAM
