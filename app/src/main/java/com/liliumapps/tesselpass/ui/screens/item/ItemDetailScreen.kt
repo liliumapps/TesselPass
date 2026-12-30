@@ -50,6 +50,7 @@ import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.PictureAsPdf
+import androidx.compose.material.icons.filled.QrCode2
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.Star
@@ -87,6 +88,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.liliumapps.tesselpass.credentials.Passkeys
 import com.liliumapps.tesselpass.domain.Attachment
+import com.liliumapps.tesselpass.domain.ItemType
+import com.liliumapps.tesselpass.domain.QrPayloads
 import com.liliumapps.tesselpass.domain.VaultItem
 import com.liliumapps.tesselpass.security.PasswordStrength
 import com.liliumapps.tesselpass.security.Totp
@@ -123,6 +126,7 @@ fun ItemDetailScreen(
     onBack: () -> Unit,
     onEdit: () -> Unit,
     onOpenAttachment: (String) -> Unit,
+    onOpenItem: (String) -> Unit = {},
     viewModel: ItemDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -134,6 +138,7 @@ fun ItemDetailScreen(
     var confirmTrash by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf<String?>(null) }
     var saving by rememberSaveable { mutableStateOf<String?>(null) }
+    var qrSheet by remember { mutableStateOf<QrSheetData?>(null) }
 
     LaunchedEffect(itemId) { viewModel.load(itemId) }
     LaunchedEffect(state.deleted) { if (state.deleted) onBack() }
@@ -404,22 +409,74 @@ fun ItemDetailScreen(
                 !item.fields["email"].isNullOrBlank() ||
                 !item.primarySecret.isNullOrBlank() ||
                 item.hasTotp
-            if (canQuickCopy) {
+            val wifiSsid = if (item.type == ItemType.WIFI) {
+                item.fields["ssid"]?.takeIf { it.isNotBlank() }?.let { viewModel.resolveValue(item, it, now) }
+            } else {
+                null
+            }
+            val totpUri = remember(item) { QrPayloads.otpUri(item) }
+            if (canQuickCopy || wifiSsid != null || totpUri != null || !readOnly) {
                 Spacer(Modifier.height(16.dp))
                 QpGroup {
-                    item {
-                        QpRow(
-                            title = stringResource(R.string.quick_copy_action_row),
-                            subtitle = stringResource(R.string.quick_copy_action_subtitle),
-                            leading = { LeadingIcon(Icons.Filled.Notifications, tint = MaterialTheme.colorScheme.primary, background = MaterialTheme.ext.accentSoft) },
-                            onClick = {
-                                if (viewModel.hasNotificationPermission()) {
-                                    viewModel.pinQuickCopyNotification()
-                                } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                                    requestNotifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-                                }
-                            },
-                        )
+                    if (canQuickCopy) {
+                        item {
+                            QpRow(
+                                title = stringResource(R.string.quick_copy_action_row),
+                                subtitle = stringResource(R.string.quick_copy_action_subtitle),
+                                leading = { LeadingIcon(Icons.Filled.Notifications, tint = MaterialTheme.colorScheme.primary, background = MaterialTheme.ext.accentSoft) },
+                                onClick = {
+                                    if (viewModel.hasNotificationPermission()) {
+                                        viewModel.pinQuickCopyNotification()
+                                    } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                        requestNotifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                    }
+                                },
+                            )
+                        }
+                    }
+                    if (wifiSsid != null) {
+                        item {
+                            QpRow(
+                                title = stringResource(R.string.item_detail_show_wifi_qr),
+                                subtitle = stringResource(R.string.item_detail_show_wifi_qr_subtitle),
+                                leading = { LeadingIcon(Icons.Filled.QrCode2, tint = MaterialTheme.colorScheme.primary, background = MaterialTheme.ext.accentSoft) },
+                                onClick = {
+                                    val wifiPass = item.fields["password"]?.let { viewModel.resolveValue(item, it, now) }
+                                    val wifiSec = item.fields["security"]?.let { viewModel.resolveValue(item, it, now) }
+                                    qrSheet = QrSheetData(
+                                        title = context.getString(R.string.qr_sheet_wifi_title),
+                                        payload = QrPayloads.wifi(wifiSsid, wifiPass, wifiSec),
+                                        hint = context.getString(R.string.qr_sheet_wifi_hint, wifiSsid),
+                                    )
+                                },
+                            )
+                        }
+                    }
+                    if (totpUri != null) {
+                        item {
+                            QpRow(
+                                title = stringResource(R.string.item_detail_show_totp_qr),
+                                subtitle = stringResource(R.string.item_detail_show_totp_qr_subtitle),
+                                leading = { LeadingIcon(Icons.Filled.QrCode2, tint = MaterialTheme.colorScheme.primary, background = MaterialTheme.ext.accentSoft) },
+                                onClick = {
+                                    qrSheet = QrSheetData(
+                                        title = context.getString(R.string.qr_sheet_totp_title),
+                                        payload = totpUri,
+                                        warning = context.getString(R.string.qr_sheet_totp_warning),
+                                    )
+                                },
+                            )
+                        }
+                    }
+                    if (!readOnly) {
+                        item {
+                            QpRow(
+                                title = stringResource(R.string.item_detail_clone),
+                                subtitle = stringResource(R.string.item_detail_clone_subtitle),
+                                leading = { LeadingIcon(Icons.Filled.ContentCopy) },
+                                onClick = { viewModel.duplicateItem(onOpenItem) },
+                            )
+                        }
                     }
                 }
             }
@@ -462,6 +519,15 @@ fun ItemDetailScreen(
             dismissButton = { TextButton(onClick = { confirmTrash = false }) { Text(stringResource(R.string.action_cancel)) } },
         )
     }
+    qrSheet?.let { qr ->
+        com.liliumapps.tesselpass.ui.design.QrCodeSheet(
+            title = qr.title,
+            payload = qr.payload,
+            hint = qr.hint,
+            warning = qr.warning,
+            onDismiss = { qrSheet = null },
+        )
+    }
     state.limitReached?.let { LimitReachedDialog(it, onDismiss = viewModel::dismissLimit) }
     removing?.let { name ->
         AlertDialog(
@@ -475,6 +541,13 @@ fun ItemDetailScreen(
         )
     }
 }
+
+private data class QrSheetData(
+    val title: String,
+    val payload: String,
+    val hint: String? = null,
+    val warning: String? = null,
+)
 
 @Composable
 private fun FieldRow(

@@ -1669,4 +1669,17 @@ Da un browser: Gestore delle password › Impostazioni › Esporta password (.cs
     <string name="generator_pattern_help">d = cifra · l = minusc. · u = maiusc. · a = alfanum. · s = simbolo · \ = letterale</string>
     <string name="generator_history_title">Recenti (questa sessione)</string>
     <string name="generator_history_clear">Cancella</string>
+
+    <string name="item_detail_clone">Duplica elemento</string>
+    <string name="item_detail_clone_subtitle">Crea una copia di questa voce</string>
+    <string name="item_detail_cloned">Elemento duplicato</string>
+    <string name="item_detail_clone_suffix">%1$s (Copia)</string>
+    <string name="item_detail_show_wifi_qr">Mostra codice QR Wi-Fi</string>
+    <string name="item_detail_show_wifi_qr_subtitle">Scansiona da un altro dispositivo per connetterti a questa rete</string>
+    <string name="item_detail_show_totp_qr">Mostra codice QR 2FA</string>
+    <string name="item_detail_show_totp_qr_subtitle">Scansiona con un\'altra app di autenticazione</string>
+    <string name="qr_sheet_wifi_title">Codice QR Wi-Fi</string>
+    <string name="qr_sheet_totp_title">Codice QR configurazione 2FA</string>
+    <string name="qr_sheet_totp_warning">Chiunque scansioni questo codice può generare i tuoi codici 2FA.</string>
+    <string name="qr_sheet_wifi_hint">Scansiona con la fotocamera per connetterti a %1$s.</string>
 </resources>

@@ -1552,4 +1552,17 @@ Từ trình duyệt: Trình quản lý mật khẩu › Cài đặt › Xuất m
     <string name="generator_pattern_help">d = số · l = chữ thường · u = chữ hoa · a = chữ/số · s = ký hiệu · \ = ký tự gốc</string>
     <string name="generator_history_title">Gần đây (phiên này)</string>
     <string name="generator_history_clear">Xóa</string>
+
+    <string name="item_detail_clone">Nhân bản mục</string>
+    <string name="item_detail_clone_subtitle">Tạo bản sao của mục này</string>
+    <string name="item_detail_cloned">Đã nhân bản mục</string>
+    <string name="item_detail_clone_suffix">%1$s (Bản sao)</string>
+    <string name="item_detail_show_wifi_qr">Hiện mã QR Wi-Fi</string>
+    <string name="item_detail_show_wifi_qr_subtitle">Quét bằng thiết bị khác để kết nối mạng này</string>
+    <string name="item_detail_show_totp_qr">Hiện mã QR 2FA</string>
+    <string name="item_detail_show_totp_qr_subtitle">Quét bằng ứng dụng xác thực khác</string>
+    <string name="qr_sheet_wifi_title">Mã QR Wi-Fi</string>
+    <string name="qr_sheet_totp_title">Mã QR thiết lập 2FA</string>
+    <string name="qr_sheet_totp_warning">Bất kỳ ai quét mã này đều có thể tạo mã 2FA của bạn.</string>
+    <string name="qr_sheet_wifi_hint">Quét bằng máy ảnh điện thoại để kết nối với %1$s.</string>
 </resources>

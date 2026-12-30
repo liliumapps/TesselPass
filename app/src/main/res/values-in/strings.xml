@@ -1552,4 +1552,17 @@ Dari peramban: buka Pengelola Kata Sandi › Setelan › Ekspor kata sandi (.csv
     <string name="generator_pattern_help">d = angka · l = huruf kecil · u = huruf besar · a = alfanumerik · s = simbol · \ = literal</string>
     <string name="generator_history_title">Terbaru (sesi ini)</string>
     <string name="generator_history_clear">Hapus</string>
+
+    <string name="item_detail_clone">Duplikat item</string>
+    <string name="item_detail_clone_subtitle">Buat salinan dari entri ini</string>
+    <string name="item_detail_cloned">Item diduplikasi</string>
+    <string name="item_detail_clone_suffix">%1$s (Salinan)</string>
+    <string name="item_detail_show_wifi_qr">Tampilkan kode QR Wi-Fi</string>
+    <string name="item_detail_show_wifi_qr_subtitle">Pindai dengan perangkat lain untuk bergabung ke jaringan ini</string>
+    <string name="item_detail_show_totp_qr">Tampilkan kode QR 2FA</string>
+    <string name="item_detail_show_totp_qr_subtitle">Pindai dengan aplikasi autentikator lain</string>
+    <string name="qr_sheet_wifi_title">Kode QR Wi-Fi</string>
+    <string name="qr_sheet_totp_title">Kode QR pengaturan 2FA</string>
+    <string name="qr_sheet_totp_warning">Siapa pun yang memindai kode ini dapat membuat kode 2FA Anda.</string>
+    <string name="qr_sheet_wifi_hint">Pindai dengan kamera ponsel untuk terhubung ke %1$s.</string>
 </resources>

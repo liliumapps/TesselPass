@@ -1613,4 +1613,17 @@ Per Browser-Export: Passwortmanager › Einstellungen › Passwörter exportiere
     <string name="generator_pattern_help">d = Ziffer · l = klein · u = groß · a = Buchst./Ziffer · s = Symbol · \ = Zeichen</string>
     <string name="generator_history_title">Zuletzt erstellt (diese Sitzung)</string>
     <string name="generator_history_clear">Leeren</string>
+
+    <string name="item_detail_clone">Eintrag duplizieren</string>
+    <string name="item_detail_clone_subtitle">Eine Kopie dieses Eintrags erstellen</string>
+    <string name="item_detail_cloned">Eintrag dupliziert</string>
+    <string name="item_detail_clone_suffix">%1$s (Kopie)</string>
+    <string name="item_detail_show_wifi_qr">WLAN-QR-Code anzeigen</string>
+    <string name="item_detail_show_wifi_qr_subtitle">Mit einem anderen Gerät scannen, um dem Netzwerk beizutreten</string>
+    <string name="item_detail_show_totp_qr">2FA-QR-Code anzeigen</string>
+    <string name="item_detail_show_totp_qr_subtitle">Mit einer anderen Authenticator-App scannen</string>
+    <string name="qr_sheet_wifi_title">WLAN-QR-Code</string>
+    <string name="qr_sheet_totp_title">2FA-Einrichtungs-QR-Code</string>
+    <string name="qr_sheet_totp_warning">Jeder, der diesen Code scannt, kann deine 2FA-Codes erzeugen.</string>
+    <string name="qr_sheet_wifi_hint">Mit der Handykamera scannen, um mit %1$s zu verbinden.</string>
 </resources>

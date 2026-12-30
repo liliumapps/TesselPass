@@ -1735,4 +1735,17 @@
     <string name="generator_pattern_help">d = цифра · l = мала · u = велика · a = літера/цифра · s = символ · \ = буквально</string>
     <string name="generator_history_title">Недавні (ця сесія)</string>
     <string name="generator_history_clear">Очистити</string>
+
+    <string name="item_detail_clone">Дублювати запис</string>
+    <string name="item_detail_clone_subtitle">Створити копію цього запису</string>
+    <string name="item_detail_cloned">Запис продубльовано</string>
+    <string name="item_detail_clone_suffix">%1$s (Копія)</string>
+    <string name="item_detail_show_wifi_qr">Показати QR-код Wi-Fi</string>
+    <string name="item_detail_show_wifi_qr_subtitle">Відскануйте іншим пристроєм, щоб підключитися до мережі</string>
+    <string name="item_detail_show_totp_qr">Показати QR-код 2FA</string>
+    <string name="item_detail_show_totp_qr_subtitle">Відскануйте іншим додатком-автентифікатором</string>
+    <string name="qr_sheet_wifi_title">QR-код Wi-Fi</string>
+    <string name="qr_sheet_totp_title">QR-код налаштування 2FA</string>
+    <string name="qr_sheet_totp_warning">Кожен, хто відсканує цей код, зможе генерувати ваші коди 2FA.</string>
+    <string name="qr_sheet_wifi_hint">Відскануйте камерою телефона, щоб підключитися до %1$s.</string>
 </resources>

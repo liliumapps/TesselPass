@@ -1,12 +1,15 @@
 package com.liliumapps.tesselpass.ui.design
 
 import android.graphics.BitmapFactory
+import android.util.LruCache
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.graphics.drawable.toBitmap
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Help
 import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
@@ -199,13 +202,16 @@ fun symbolVector(key: String): ImageVector? = symbols[key]?.first
 @StringRes
 fun symbolLabel(key: String): Int? = symbols[key]?.second
 
-/** An item's tile: its chosen [VaultItem.icon] when it has one, otherwise its [Monogram]. */
+/**
+ * An item's tile: its chosen [VaultItem.icon] when it has one, otherwise the installed Android
+ * app's launcher icon (offline via PackageManager) when linked to an app, otherwise its [Monogram].
+ */
 @Composable
-fun ItemMark(item: VaultItem, size: Dp = 40.dp) = ItemMark(item.title, item.type, item.icon, size)
+fun ItemMark(item: VaultItem, size: Dp = 40.dp) = ItemMark(item.title, item.type, item.icon, size, item.androidAppId)
 
-/** [Monogram] for [title] and [type], or the chosen [icon] on the same tile. */
+/** [Monogram] for [title] and [type], or the chosen [icon] (or linked app icon) on the same tile. */
 @Composable
-fun ItemMark(title: String, type: ItemType, icon: ItemIcon?, size: Dp = 40.dp) {
+fun ItemMark(title: String, type: ItemType, icon: ItemIcon?, size: Dp = 40.dp, androidAppId: String? = null) {
     val shape = RoundedCornerShape(size * 0.3f)
     when (icon) {
         is ItemIcon.Symbol -> {
@@ -222,7 +228,35 @@ fun ItemMark(title: String, type: ItemType, icon: ItemIcon?, size: Dp = 40.dp) {
                 Image(bitmap, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.size(size * 0.66f))
             }
         }
-        null -> Monogram(title, type, size)
+        null -> {
+            val appIcon = if (!androidAppId.isNullOrBlank()) rememberInstalledAppIcon(androidAppId) else null
+            if (appIcon != null) {
+                Box(Modifier.size(size).clip(shape).background(MaterialTheme.colorScheme.surfaceContainer), contentAlignment = Alignment.Center) {
+                    Image(appIcon, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(size))
+                }
+            } else {
+                Monogram(title, type, size)
+            }
+        }
+    }
+}
+
+private class CachedAppIcon(val bitmap: ImageBitmap?)
+
+private val installedAppIconCache = LruCache<String, CachedAppIcon>(96)
+
+/** Offline lookup of an installed Android app's launcher icon; cached in memory (including misses). */
+@Composable
+private fun rememberInstalledAppIcon(packageName: String): ImageBitmap? {
+    val context = LocalContext.current
+    return remember(packageName) {
+        val cached = installedAppIconCache.get(packageName)
+        if (cached != null) return@remember cached.bitmap
+        val resolved = runCatching {
+            context.packageManager.getApplicationIcon(packageName).toBitmap(width = 96, height = 96).asImageBitmap()
+        }.getOrNull()
+        installedAppIconCache.put(packageName, CachedAppIcon(resolved))
+        resolved
     }
 }
 

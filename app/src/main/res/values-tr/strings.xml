@@ -1613,4 +1613,17 @@ Tarayıcıdan: Parola Yöneticisi › Ayarlar › Parolaları dışa aktar (.csv
     <string name="generator_pattern_help">d = rakam · l = küçük · u = büyük · a = alfanümerik · s = sembol · \ = düz karakter</string>
     <string name="generator_history_title">Son üretilenler (bu oturum)</string>
     <string name="generator_history_clear">Temizle</string>
+
+    <string name="item_detail_clone">Öğeyi çoğalt</string>
+    <string name="item_detail_clone_subtitle">Bu kaydın bir kopyasını oluştur</string>
+    <string name="item_detail_cloned">Öğe çoğaltıldı</string>
+    <string name="item_detail_clone_suffix">%1$s (Kopya)</string>
+    <string name="item_detail_show_wifi_qr">Wi-Fi QR kodunu göster</string>
+    <string name="item_detail_show_wifi_qr_subtitle">Bu ağa katılmak için başka bir cihazla tarayın</string>
+    <string name="item_detail_show_totp_qr">2FA QR kodunu göster</string>
+    <string name="item_detail_show_totp_qr_subtitle">Başka bir doğrulayıcı uygulamasıyla tarayın</string>
+    <string name="qr_sheet_wifi_title">Wi-Fi QR kodu</string>
+    <string name="qr_sheet_totp_title">2FA kurulum QR kodu</string>
+    <string name="qr_sheet_totp_warning">Bu kodu tarayan herkes 2FA kodlarınızı üretebilir.</string>
+    <string name="qr_sheet_wifi_hint">%1$s ağına bağlanmak için telefon kamerasıyla tarayın.</string>
 </resources>

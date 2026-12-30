@@ -2046,4 +2046,17 @@ From a browser export: open Password Manager › Settings › Export passwords (
     <string name="generator_pattern_help">d = digit · l = lower · u = upper · a = letter/digit · s = symbol · \ = literal</string>
     <string name="generator_history_title">Recent (this session)</string>
     <string name="generator_history_clear">Clear</string>
+
+    <string name="item_detail_clone">Duplicate item</string>
+    <string name="item_detail_clone_subtitle">Create a copy of this entry</string>
+    <string name="item_detail_cloned">Item duplicated</string>
+    <string name="item_detail_clone_suffix">%1$s (Copy)</string>
+    <string name="item_detail_show_wifi_qr">Show Wi-Fi QR code</string>
+    <string name="item_detail_show_wifi_qr_subtitle">Let another device scan to join this network</string>
+    <string name="item_detail_show_totp_qr">Show 2FA QR code</string>
+    <string name="item_detail_show_totp_qr_subtitle">Scan with another authenticator app</string>
+    <string name="qr_sheet_wifi_title">Wi-Fi QR code</string>
+    <string name="qr_sheet_totp_title">2FA setup QR code</string>
+    <string name="qr_sheet_totp_warning">Anyone who scans this code can generate your 2FA codes.</string>
+    <string name="qr_sheet_wifi_hint">Scan with a phone camera to connect to %1$s.</string>
 </resources>

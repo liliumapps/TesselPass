@@ -1735,4 +1735,17 @@ Z przeglądarki: Menedżer haseł › Ustawienia › Eksportuj hasła (.csv), sk
     <string name="generator_pattern_help">d = cyfra · l = mała · u = wielka · a = alfanum. · s = symbol · \ = dosłownie</string>
     <string name="generator_history_title">Ostatnie (ta sesja)</string>
     <string name="generator_history_clear">Wyczyść</string>
+
+    <string name="item_detail_clone">Duplikuj wpis</string>
+    <string name="item_detail_clone_subtitle">Utwórz kopię tego wpisu</string>
+    <string name="item_detail_cloned">Wpis zduplikowany</string>
+    <string name="item_detail_clone_suffix">%1$s (Kopia)</string>
+    <string name="item_detail_show_wifi_qr">Pokaż kod QR Wi-Fi</string>
+    <string name="item_detail_show_wifi_qr_subtitle">Zeskanuj innym urządzeniem, aby połączyć się z tą siecią</string>
+    <string name="item_detail_show_totp_qr">Pokaż kod QR 2FA</string>
+    <string name="item_detail_show_totp_qr_subtitle">Zeskanuj inną aplikacją uwierzytelniającą</string>
+    <string name="qr_sheet_wifi_title">Kod QR Wi-Fi</string>
+    <string name="qr_sheet_totp_title">Kod QR konfiguracji 2FA</string>
+    <string name="qr_sheet_totp_warning">Każdy, kto zeskanuje ten kod, będzie mógł generować Twoje kody 2FA.</string>
+    <string name="qr_sheet_wifi_hint">Zeskanuj aparatem telefonu, aby połączyć się z %1$s.</string>
 </resources>

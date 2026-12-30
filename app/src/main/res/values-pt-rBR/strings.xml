@@ -1705,4 +1705,17 @@ De um navegador: Gerenciador de senhas › Configurações › Exportar senhas (
     <string name="generator_pattern_help">d = dígito · l = minúsc. · u = maiúsc. · a = alfanum. · s = símbolo · \ = literal</string>
     <string name="generator_history_title">Recentes (esta sessão)</string>
     <string name="generator_history_clear">Limpar</string>
+
+    <string name="item_detail_clone">Duplicar item</string>
+    <string name="item_detail_clone_subtitle">Crie uma cópia desta entrada</string>
+    <string name="item_detail_cloned">Item duplicado</string>
+    <string name="item_detail_clone_suffix">%1$s (Cópia)</string>
+    <string name="item_detail_show_wifi_qr">Mostrar código QR do Wi-Fi</string>
+    <string name="item_detail_show_wifi_qr_subtitle">Escaneie com outro dispositivo para entrar nesta rede</string>
+    <string name="item_detail_show_totp_qr">Mostrar código QR 2FA</string>
+    <string name="item_detail_show_totp_qr_subtitle">Escaneie com outro app autenticador</string>
+    <string name="qr_sheet_wifi_title">Código QR do Wi-Fi</string>
+    <string name="qr_sheet_totp_title">Código QR de configuração 2FA</string>
+    <string name="qr_sheet_totp_warning">Qualquer pessoa que escanear este código poderá gerar seus códigos 2FA.</string>
+    <string name="qr_sheet_wifi_hint">Escaneie com a câmera do celular para conectar a %1$s.</string>
 </resources>

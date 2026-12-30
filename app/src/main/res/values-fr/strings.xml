@@ -1669,4 +1669,17 @@ Depuis un navigateur : Gestionnaire de mots de passe › Paramètres › Exporte
     <string name="generator_pattern_help">d = chiffre · l = minusc. · u = majusc. · a = alphanum. · s = symbole · \ = littéral</string>
     <string name="generator_history_title">Récents (cette session)</string>
     <string name="generator_history_clear">Effacer</string>
+
+    <string name="item_detail_clone">Dupliquer l\'élément</string>
+    <string name="item_detail_clone_subtitle">Créer une copie de cette entrée</string>
+    <string name="item_detail_cloned">Élément dupliqué</string>
+    <string name="item_detail_clone_suffix">%1$s (Copie)</string>
+    <string name="item_detail_show_wifi_qr">Afficher le QR code Wi-Fi</string>
+    <string name="item_detail_show_wifi_qr_subtitle">Scannez avec un autre appareil pour rejoindre ce réseau</string>
+    <string name="item_detail_show_totp_qr">Afficher le QR code 2FA</string>
+    <string name="item_detail_show_totp_qr_subtitle">Scanner avec une autre application d\'authentification</string>
+    <string name="qr_sheet_wifi_title">QR code Wi-Fi</string>
+    <string name="qr_sheet_totp_title">QR code de configuration 2FA</string>
+    <string name="qr_sheet_totp_warning">Quiconque scanne ce code peut générer vos codes 2FA.</string>
+    <string name="qr_sheet_wifi_hint">Scannez avec l\'appareil photo pour vous connecter à %1$s.</string>
 </resources>

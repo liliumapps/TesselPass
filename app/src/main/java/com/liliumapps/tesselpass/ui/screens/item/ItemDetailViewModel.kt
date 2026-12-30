@@ -151,6 +151,28 @@ class ItemDetailViewModel @Inject constructor(
         viewModelScope.launch { repository.advanceHotp(id, now) }
     }
 
+    /** Create a duplicate of the current item (including attachments, excluding passkey credential IDs). */
+    fun duplicateItem(onCreated: (String) -> Unit) {
+        val source = _state.value.item ?: return
+        viewModelScope.launch {
+            val now = System.currentTimeMillis()
+            val baseTitle = source.title.ifBlank { context.getString(R.string.item_untitled) }
+            val copyTitle = context.getString(R.string.item_detail_clone_suffix, baseTitle)
+            val cloned = com.liliumapps.tesselpass.domain.QrPayloads.cloneItem(source, copyTitle, now)
+            try {
+                repository.upsert(cloned)
+                for (att in source.attachments) {
+                    val bytes = repository.attachmentContent(source.id, att.name) ?: continue
+                    repository.addAttachment(cloned.id, att.name, bytes)
+                }
+                _state.value = _state.value.copy(message = uiText(R.string.item_detail_cloned))
+                onCreated(cloned.id)
+            } catch (e: OverLimitException) {
+                _state.value = _state.value.copy(limitReached = e.text)
+            }
+        }
+    }
+
     fun folderName(id: String?): String? = id?.let { folderId -> repository.folders.value.firstOrNull { it.id == folderId }?.path }
 
     /** The name of the template the item was made from, while the template exists. */

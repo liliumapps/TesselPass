@@ -64,6 +64,7 @@ fun TesselPassNavHost(
                 onBack = back,
                 onEdit = { nav.navigate(Routes.editItem(id)) },
                 onOpenAttachment = { name -> nav.navigate(Routes.attachment(id, name)) },
+                onOpenItem = { newId -> nav.navigate(Routes.itemDetail(newId)) },
             )
         }
         composable(
