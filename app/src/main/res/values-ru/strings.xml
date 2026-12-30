@@ -1635,4 +1635,6 @@
     <string name="guide_sync_cloud_steps">Сохраните файл .kdbx в Nextcloud, Drive или папке FolderSync / Round Sync и подключите его через Открыть файл KeePass › Оставить на месте (или Настройки › Файл хранилища › Привязать файл).</string>
     <string name="guide_sync_desktop">На компьютере (KeePassXC)</string>
     <string name="guide_sync_desktop_steps">Tessel Pass использует стандартный формат KeePass KDBX 4.1 — с поддержкой YubiKey, TOTP, вложений и ключей доступа — поэтому один и тот же файл открывается в KeePassXC на Linux, macOS и Windows.</string>
+
+    <string name="item_detail_linked_ref">Связано</string>
 </resources>

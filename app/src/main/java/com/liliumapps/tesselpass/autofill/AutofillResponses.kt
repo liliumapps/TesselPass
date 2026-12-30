@@ -103,13 +103,22 @@ class AutofillResponses(private val context: Context) {
      * filled through [copyOtp]'s screen instead, which also copies the code for the next screen.
      * Its values then stay out of this response until the user picks it.
      */
-    fun dataset(item: VaultItem, form: ParsedForm, inline: Inline, fillOtp: Boolean, now: Long, copyOtp: ((VaultItem) -> PendingIntent)? = null): Dataset? {
-        val values = valuesFor(item, form, fillOtp, now)
+    fun dataset(
+        item: VaultItem,
+        form: ParsedForm,
+        inline: Inline,
+        fillOtp: Boolean,
+        now: Long,
+        copyOtp: ((VaultItem) -> PendingIntent)? = null,
+        allItems: List<VaultItem> = emptyList(),
+    ): Dataset? {
+        val values = valuesFor(item, form, fillOtp, now, allItems)
         if (values.isEmpty()) return null
         val viaCopy = copyOtp != null && item.type != ItemType.CARD && item.hasTotp && form.first(FieldKind.OTP) == null
+        val resolvedUser = item.fields["username"]?.let { com.liliumapps.tesselpass.domain.FieldReferences.resolve(it, item, allItems, now) }
         val subtitle = when (item.type) {
             ItemType.CARD -> item.fields["number"]?.filter(Char::isDigit)?.takeLast(4)?.let { context.getString(R.string.autofill_card_ending, it) } ?: context.getString(R.string.type_card)
-            else -> item.fields["username"]?.takeIf { it.isNotBlank() } ?: item.subtitle.ifBlank { context.getString(R.string.type_login) }
+            else -> resolvedUser?.takeIf { it.isNotBlank() } ?: item.subtitle.ifBlank { context.getString(R.string.type_login) }
         }
         val title = item.title.ifBlank { context.getString(R.string.autofill_untitled) }
         val presentation = presentation(title, subtitle, R.drawable.ic_autofill_key)
@@ -170,23 +179,30 @@ class AutofillResponses(private val context: Context) {
 
     // ---- Values ----------------------------------------------------------------------
 
-    private fun valuesFor(item: VaultItem, form: ParsedForm, fillOtp: Boolean, now: Long): List<Pair<AutofillId, String>> = buildList {
+    private fun valuesFor(
+        item: VaultItem,
+        form: ParsedForm,
+        fillOtp: Boolean,
+        now: Long,
+        allItems: List<VaultItem> = emptyList(),
+    ): List<Pair<AutofillId, String>> = buildList {
+        fun resolve(raw: String?): String? = raw?.let { com.liliumapps.tesselpass.domain.FieldReferences.resolve(it, item, allItems, now) }
         val activeDomain = form.webDomain
         val activeScheme = form.webScheme
         form.fields.forEach { field ->
             // Defense-in-depth: never fill a field belonging to a different origin than the active form.
             if (field.webDomain != activeDomain || (activeDomain != null && field.webScheme != activeScheme)) return@forEach
             val value = when (field.kind) {
-                FieldKind.USERNAME -> item.fields["username"]
-                FieldKind.PASSWORD -> item.fields["password"]
+                FieldKind.USERNAME -> resolve(item.fields["username"])
+                FieldKind.PASSWORD -> resolve(item.fields["password"])
                 FieldKind.NEW_PASSWORD -> null
                 FieldKind.OTP -> if (fillOtp && item.hasTotp) runCatching { Totp.generate(totpConfig(item), now) }.getOrNull() else null
-                FieldKind.CARD_NUMBER -> item.fields["number"]?.filter(Char::isDigit)
-                FieldKind.CARD_HOLDER -> item.fields["cardholder"]
-                FieldKind.CARD_CVC -> item.fields["cvv"]
-                FieldKind.CARD_EXPIRY -> item.fields["expiry"]
-                FieldKind.CARD_EXPIRY_MONTH -> item.fields["expiry"]?.substringBefore('/')?.trim()
-                FieldKind.CARD_EXPIRY_YEAR -> item.fields["expiry"]?.substringAfter('/', "")?.trim()?.let { if (it.length == 2) "20$it" else it }
+                FieldKind.CARD_NUMBER -> resolve(item.fields["number"])?.filter(Char::isDigit)
+                FieldKind.CARD_HOLDER -> resolve(item.fields["cardholder"])
+                FieldKind.CARD_CVC -> resolve(item.fields["cvv"])
+                FieldKind.CARD_EXPIRY -> resolve(item.fields["expiry"])
+                FieldKind.CARD_EXPIRY_MONTH -> resolve(item.fields["expiry"])?.substringBefore('/')?.trim()
+                FieldKind.CARD_EXPIRY_YEAR -> resolve(item.fields["expiry"])?.substringAfter('/', "")?.trim()?.let { if (it.length == 2) "20$it" else it }
             }
             val fits = if (item.type == ItemType.CARD) field.kind.isCard else field.kind.isLogin
             if (fits && !value.isNullOrEmpty()) add(field.id to value)

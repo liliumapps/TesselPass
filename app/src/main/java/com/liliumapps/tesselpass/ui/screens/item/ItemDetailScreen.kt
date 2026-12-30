@@ -231,8 +231,10 @@ fun ItemDetailScreen(
             // Fields + code
             if (schemaFields.isNotEmpty() || item.hasTotp) {
                 QpGroup(Modifier.padding(top = 12.dp)) {
-                    schemaFields.forEach { (spec, value) ->
+                    schemaFields.forEach { (spec, rawValue) ->
                         val key = "schema:${spec.key}"
+                        val value = viewModel.resolveValue(item, rawValue, now)
+                        val isLinked = value != rawValue
                         item {
                             FieldRow(
                                 revealed = key in revealedKeys,
@@ -243,6 +245,7 @@ fun ItemDetailScreen(
                                 mono = spec.monospace || spec.isSecret,
                                 strength = spec.key == "password",
                                 isUrl = spec.key == "url" || spec.key == "endpoint",
+                                linked = isLinked,
                                 onCopy = { copy(context.getString(item.type.fieldLabelRes(spec)), value, spec.isSecret) },
                                 onOpen = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, normalizedUrl(value).toUri())) } },
                             )
@@ -276,20 +279,23 @@ fun ItemDetailScreen(
                         val key = "custom:$index:${field.label}"
                         // A template's own kind wins for its fields; a hidden field stays hidden.
                         val kind = if (field.secret) FieldKind.SECRET else templateKinds[field.label]?.takeIf { it != FieldKind.SECRET } ?: field.kind
+                        val resolved = viewModel.resolveValue(item, field.value, now)
+                        val isLinked = resolved != field.value
                         item {
                             FieldRow(
                                 revealed = key in revealedKeys,
                                 onToggleReveal = { toggleSecretKey(key) },
                                 label = field.label,
-                                value = if (kind == FieldKind.DATE) shownDate(field.value) else field.value,
+                                value = if (kind == FieldKind.DATE) shownDate(resolved) else resolved,
                                 secret = field.secret,
                                 mono = field.secret || kind == FieldKind.NUMBER,
-                                onCopy = { copy(field.label, field.value, field.secret) },
+                                linked = isLinked,
+                                onCopy = { copy(field.label, resolved, field.secret) },
                                 isUrl = kind == FieldKind.URL,
                                 onOpen = when (kind) {
-                                    FieldKind.URL -> ({ runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, normalizedUrl(field.value).toUri())) } })
-                                    FieldKind.EMAIL -> ({ runCatching { context.startActivity(Intent(Intent.ACTION_SENDTO, "mailto:${field.value.trim()}".toUri())) } })
-                                    FieldKind.PHONE -> ({ runCatching { context.startActivity(Intent(Intent.ACTION_DIAL, "tel:${field.value.filter { it.isDigit() || it == '+' }}".toUri())) } })
+                                    FieldKind.URL -> ({ runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, normalizedUrl(resolved).toUri())) } })
+                                    FieldKind.EMAIL -> ({ runCatching { context.startActivity(Intent(Intent.ACTION_SENDTO, "mailto:${resolved.trim()}".toUri())) } })
+                                    FieldKind.PHONE -> ({ runCatching { context.startActivity(Intent(Intent.ACTION_DIAL, "tel:${resolved.filter { it.isDigit() || it == '+' }}".toUri())) } })
                                     else -> ({})
                                 },
                                 openIcon = when (kind) {
@@ -333,9 +339,10 @@ fun ItemDetailScreen(
 
             // Notes
             if (item.notes.isNotBlank()) {
+                val resolvedNotes = viewModel.resolveValue(item, item.notes, now)
                 SectionHeader(stringResource(R.string.item_notes))
                 Text(
-                    item.notes,
+                    resolvedNotes,
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.ext.textHigh,
                     modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).background(MaterialTheme.ext.card).padding(16.dp).sensitiveData(),
@@ -420,6 +427,7 @@ private fun FieldRow(
     onCopy: () -> Unit,
     strength: Boolean = false,
     isUrl: Boolean = false,
+    linked: Boolean = false,
     onOpen: () -> Unit = {},
     /** An action for the value other than a link's "open": email it or call it. */
     openIcon: ImageVector? = null,
@@ -432,7 +440,10 @@ private fun FieldRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.ext.textLow)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.ext.textLow)
+                if (linked) QpBadge(stringResource(R.string.item_detail_linked_ref), BadgeTone.Accent)
+            }
             if (secret) {
                 SecretValue(value, revealed)
             } else {

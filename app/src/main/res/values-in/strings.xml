@@ -1458,4 +1458,6 @@ Dari peramban: buka Pengelola Kata Sandi › Setelan › Ekspor kata sandi (.csv
     <string name="guide_sync_cloud_steps">Simpan file .kdbx di Nextcloud, Drive, atau folder yang disinkronkan FolderSync / Round Sync, lalu tautkan melalui Buka file KeePass › Biarkan di tempatnya (atau Setelan › File brankas › Tautkan file).</string>
     <string name="guide_sync_desktop">Pendamping desktop (KeePassXC)</string>
     <string name="guide_sync_desktop_steps">Tessel Pass menulis basis data KeePass KDBX 4.1 standar — termasuk YubiKey, kode TOTP, lampiran, dan kunci sandi — sehingga file yang sama bisa dibuka di KeePassXC di Linux, macOS, atau Windows.</string>
+
+    <string name="item_detail_linked_ref">Tertaut</string>
 </resources>

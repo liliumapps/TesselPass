@@ -218,6 +218,16 @@ class VaultViewModel @Inject constructor(
         clipboard.copy(text, sensitive = sensitive, clearAfterSeconds = if (sensitive) clipboardClearSeconds else 0)
     }
 
+    fun copyForItem(item: VaultItem, text: String, sensitive: Boolean = true) {
+        val resolved = com.liliumapps.tesselpass.domain.FieldReferences.resolve(
+            text,
+            item,
+            repository.items.value,
+            System.currentTimeMillis(),
+        )
+        copy(resolved, sensitive)
+    }
+
     fun toggleFavorite(id: String, now: Long) {
         viewModelScope.launch { repository.toggleFavorite(id, now) }
     }

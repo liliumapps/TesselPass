@@ -1609,4 +1609,6 @@ De um navegador: Gerenciador de senhas › Configurações › Exportar senhas (
     <string name="guide_sync_cloud_steps">Salve o arquivo .kdbx no Nextcloud, Drive ou pasta sincronizada pelo FolderSync / Round Sync e vincule via Abrir arquivo KeePass › Manter onde está (ou Configurações › Arquivo do cofre › Vincular arquivo).</string>
     <string name="guide_sync_desktop">No computador (KeePassXC)</string>
     <string name="guide_sync_desktop_steps">O Tessel Pass grava bancos KeePass KDBX 4.1 padrão — com YubiKey, códigos TOTP, anexos e chaves de acesso — para abrir o mesmo arquivo no KeePassXC no Linux, macOS ou Windows.</string>
+
+    <string name="item_detail_linked_ref">Vinculado</string>
 </resources>

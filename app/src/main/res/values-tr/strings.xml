@@ -1517,4 +1517,6 @@ Tarayıcıdan: Parola Yöneticisi › Ayarlar › Parolaları dışa aktar (.csv
     <string name="guide_sync_cloud_steps">.kdbx dosyanızı Nextcloud, Drive veya FolderSync / Round Sync ile eşitlenen bir klasörde saklayın ve Mevcut KeePass dosyasını aç › Yerinde bırak (veya Ayarlar › Kasa dosyası › Dosya bağla) ile bağlayın.</string>
     <string name="guide_sync_desktop">Masaüstü eşlikçisi (KeePassXC)</string>
     <string name="guide_sync_desktop_steps">Tessel Pass standart KeePass KDBX 4.1 veritabanları yazar — YubiKey, TOTP kodları, ekler ve geçiş anahtarları dahil — böylece aynı dosyayı Linux, macOS veya Windows\'ta KeePassXC ile açabilirsiniz.</string>
+
+    <string name="item_detail_linked_ref">Bağlı</string>
 </resources>

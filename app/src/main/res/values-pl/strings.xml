@@ -1635,4 +1635,6 @@ Z przeglądarki: Menedżer haseł › Ustawienia › Eksportuj hasła (.csv), sk
     <string name="guide_sync_cloud_steps">Zapisz plik .kdbx w Nextcloud, Drive lub folderze synchronizowanym przez FolderSync / Round Sync, a następnie połącz go przez Otwórz plik KeePass › Pozostaw na miejscu (lub Ustawienia › Plik sejfu › Połącz plik).</string>
     <string name="guide_sync_desktop">Na komputerze (KeePassXC)</string>
     <string name="guide_sync_desktop_steps">Tessel Pass zapisuje standardowe bazy KeePass KDBX 4.1 — z YubiKey, kodami TOTP, załącznikami i kluczami dostępu — więc otworzysz ten sam plik w KeePassXC na Linuxie, macOS lub Windowsie.</string>
+
+    <string name="item_detail_linked_ref">Powiązane</string>
 </resources>

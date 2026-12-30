@@ -101,6 +101,10 @@ class ItemDetailViewModel @Inject constructor(
         clipboard.copy(text, sensitive = sensitive, clearAfterSeconds = if (sensitive) clipboardClearSeconds else 0)
     }
 
+    /** Resolve KeePass `{REF:...}` and entry placeholders for display/copy without altering stored values. */
+    fun resolveValue(item: VaultItem, raw: String, nowMillis: Long? = null): String =
+        com.liliumapps.tesselpass.domain.FieldReferences.resolve(raw, item, repository.items.value, nowMillis)
+
     fun toggleFavorite(now: Long) {
         val id = itemId ?: return
         viewModelScope.launch { repository.toggleFavorite(id, now) }

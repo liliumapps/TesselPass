@@ -1573,4 +1573,6 @@ Depuis un navigateur : Gestionnaire de mots de passe › Paramètres › Exporte
     <string name="guide_sync_cloud_steps">Stockez votre fichier .kdbx dans Nextcloud, Drive ou un dossier synchronisé par FolderSync / Round Sync, puis liez-le via Ouvrir un fichier KeePass › Laisser sur place (ou Paramètres › Fichier du coffre › Lier un fichier).</string>
     <string name="guide_sync_desktop">Sur ordinateur (KeePassXC)</string>
     <string name="guide_sync_desktop_steps">Tessel Pass utilise le format standard KeePass KDBX 4.1 — avec YubiKey, codes TOTP, pièces jointes et clés d\'accès — pour ouvrir le même fichier dans KeePassXC sur Linux, macOS ou Windows.</string>
+
+    <string name="item_detail_linked_ref">Lié</string>
 </resources>

@@ -176,12 +176,13 @@ class TesselPassCredentialService : CredentialProviderService() {
             val entries = mutableListOf<CredentialEntry>()
             request.beginGetCredentialOptions.filterIsInstance<BeginGetPasswordOption>().forEach { option ->
                 logins
-                    .filter { option.allowedUserIds.isEmpty() || it.fields["username"].orEmpty() in option.allowedUserIds }
+                    .map { item -> item to com.liliumapps.tesselpass.domain.FieldReferences.resolve(item.fields["username"].orEmpty(), item, items) }
+                    .filter { (_, resolvedUser) -> option.allowedUserIds.isEmpty() || resolvedUser in option.allowedUserIds }
                     .take(MAX_ENTRIES)
-                    .forEach { item ->
+                    .forEach { (item, resolvedUser) ->
                         entries += PasswordCredentialEntry.Builder(
                             context,
-                            item.fields["username"].orEmpty().ifEmpty { item.title.ifBlank { context.getString(R.string.type_login) } },
+                            resolvedUser.ifEmpty { item.title.ifBlank { context.getString(R.string.type_login) } },
                             CredentialActivity.getIntent(context, item.id),
                             option,
                         )

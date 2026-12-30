@@ -97,7 +97,7 @@ class TesselPassAutofillService : AutofillService() {
         val copyOtp = if (settings.autofillCopyOtp) { picked: VaultItem -> AutofillActivity.pendingIntent(this, AutofillActivity.Mode.FILL_ITEM, inlineRequest, itemId = picked.id) } else null
         responses.candidates(repository.items.value, target, settings.autofillCards) { AppLinks.signatureOf(this, form.packageName) }.take(MAX_MATCHES).forEach { item ->
             if (cancellationSignal.isCanceled) return
-            responses.dataset(item, form, inline, settings.autofillOtp, System.currentTimeMillis(), copyOtp)?.let { builder.addDataset(it); count++ }
+            responses.dataset(item, form, inline, settings.autofillOtp, System.currentTimeMillis(), copyOtp, allItems = repository.items.value)?.let { builder.addDataset(it); count++ }
         }
         if (form.first(FieldKind.NEW_PASSWORD) != null) {
             responses.generatedPasswordDataset(form, PasswordGenerator.generate(PasswordGenerator.Options(length = 20)), inline)?.let { builder.addDataset(it); count++ }

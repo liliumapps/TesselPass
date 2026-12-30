@@ -1458,4 +1458,6 @@ Từ trình duyệt: Trình quản lý mật khẩu › Cài đặt › Xuất m
     <string name="guide_sync_cloud_steps">Lưu tệp .kdbx trên Nextcloud, Drive hoặc thư mục đồng bộ bằng FolderSync / Round Sync, rồi liên kết qua Mở tệp KeePass hiện có › Giữ tại chỗ (hoặc Cài đặt › Tệp kho › Liên kết tệp).</string>
     <string name="guide_sync_desktop">Trên máy tính (KeePassXC)</string>
     <string name="guide_sync_desktop_steps">Tessel Pass ghi cơ sở dữ liệu KeePass KDBX 4.1 chuẩn — gồm YubiKey, mã TOTP, tệp đính kèm và khóa truy cập — nên bạn có thể mở cùng tệp trong KeePassXC trên Linux, macOS hoặc Windows.</string>
+
+    <string name="item_detail_linked_ref">Đã liên kết</string>
 </resources>

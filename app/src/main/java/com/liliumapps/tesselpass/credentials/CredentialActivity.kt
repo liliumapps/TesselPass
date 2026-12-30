@@ -501,7 +501,10 @@ class CredentialActivity : FragmentActivity() {
         val item = CallerOrigin.logins(viewModel.items.value, who)
             .firstOrNull { it.id == intent.getStringExtra(EXTRA_ITEM_ID) }
             ?: return cancel(Mode.GET)
-        val username = item.fields["username"].orEmpty()
+        val allItems = viewModel.items.value
+        val now = System.currentTimeMillis()
+        val username = com.liliumapps.tesselpass.domain.FieldReferences.resolve(item.fields["username"].orEmpty(), item, allItems, now)
+        val password = com.liliumapps.tesselpass.domain.FieldReferences.resolve(item.fields["password"].orEmpty(), item, allItems, now)
         when (who) {
             is Caller.Website -> recentSignIns.recordWeb(who.host, username)
             is Caller.App -> recentSignIns.recordApp(who.packageName, who.signature, username)
@@ -509,7 +512,7 @@ class CredentialActivity : FragmentActivity() {
         val result = Intent()
         PendingIntentHandler.setGetCredentialResponse(
             result,
-            GetCredentialResponse(PasswordCredential(item.fields["username"].orEmpty(), item.fields["password"].orEmpty())),
+            GetCredentialResponse(PasswordCredential(username, password)),
         )
         setResult(Activity.RESULT_OK, result)
         finish()

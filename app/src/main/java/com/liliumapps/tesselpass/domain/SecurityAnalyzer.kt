@@ -131,8 +131,10 @@ object SecurityAnalyzer {
 
     fun analyze(items: List<VaultItem>, now: Long): SecurityReport {
         val active = items.filter { !it.deleted && !it.excludeFromReports }
-        // Only real passwords and keys: a card's CVV or a PIN is short by design.
-        fun secretOf(item: VaultItem) = item.fields["password"] ?: item.fields["key"]
+        // Only real passwords and keys: a card's CVV or a PIN is short by design, and pure
+        // KeePass {REF:...} references point to another entry's password rather than reusing a copy.
+        fun secretOf(item: VaultItem) = (item.fields["password"] ?: item.fields["key"])
+            ?.takeUnless(FieldReferences::isPureReference)
         val withSecret = active.filter { !secretOf(it).isNullOrEmpty() }
 
         val weak = mutableListOf<SecurityIssue>()

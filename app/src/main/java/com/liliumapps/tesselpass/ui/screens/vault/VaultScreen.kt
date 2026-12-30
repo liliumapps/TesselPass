@@ -347,7 +347,7 @@ fun VaultScreen(
                     onItem = { id -> if (selecting) toggle(id) else onItem(id) },
                     selected = selected,
                     onSelect = toggle,
-                    onCopy = { copied, value, sensitive -> viewModel.copy(value, sensitive); if (!systemConfirmsCopy) toast(uiText(copied)) },
+                    onCopy = { item, copied, value, sensitive -> viewModel.copyForItem(item, value, sensitive); if (!systemConfirmsCopy) toast(uiText(copied)) },
                     onFavorite = { viewModel.toggleFavorite(it, System.currentTimeMillis()) },
                     onImportExport = onImportExport,
                     trashLabel = if (hasTrash) R.string.vault_move_to_trash else R.string.action_delete,
@@ -507,7 +507,7 @@ private fun PageList(
     onItem: (String) -> Unit,
     selected: Set<String>,
     onSelect: (String) -> Unit,
-    onCopy: (copiedRes: Int, value: String, sensitive: Boolean) -> Unit,
+    onCopy: (item: VaultItem, copiedRes: Int, value: String, sensitive: Boolean) -> Unit,
     onFavorite: (String) -> Unit,
     onImportExport: () -> Unit = {},
     trashLabel: Int,
@@ -976,7 +976,7 @@ private fun VaultRow(
     selecting: Boolean,
     isSelected: Boolean,
     onSelect: () -> Unit,
-    onCopy: (copiedRes: Int, value: String, sensitive: Boolean) -> Unit,
+    onCopy: (item: VaultItem, copiedRes: Int, value: String, sensitive: Boolean) -> Unit,
     onFavorite: () -> Unit,
     /** "Move to trash", or "Delete" in a vault without one. */
     trashLabel: Int,
@@ -1054,10 +1054,10 @@ private fun VaultRow(
                 onClick = { menu = false; onSelect() },
             )
             item.fields["username"]?.takeIf { it.isNotBlank() }?.let { username ->
-                DropdownMenuItem(text = { Text(stringResource(R.string.vault_copy_username)) }, onClick = { menu = false; onCopy(R.string.vault_username_copied, username, false) })
+                DropdownMenuItem(text = { Text(stringResource(R.string.vault_copy_username)) }, onClick = { menu = false; onCopy(item, R.string.vault_username_copied, username, false) })
             }
             item.primarySecret?.takeIf { it.isNotBlank() }?.let { secret ->
-                DropdownMenuItem(text = { Text(stringResource(R.string.vault_copy_password)) }, onClick = { menu = false; onCopy(R.string.vault_password_copied, secret, true) })
+                DropdownMenuItem(text = { Text(stringResource(R.string.vault_copy_password)) }, onClick = { menu = false; onCopy(item, R.string.vault_password_copied, secret, true) })
             }
             DropdownMenuItem(text = { Text(if (item.favorite) stringResource(R.string.vault_remove_favourite) else stringResource(R.string.vault_add_favourite)) }, onClick = { menu = false; onFavorite() })
             DropdownMenuItem(text = { Text(stringResource(trashLabel), color = MaterialTheme.ext.danger) }, onClick = { menu = false; onTrash() })
