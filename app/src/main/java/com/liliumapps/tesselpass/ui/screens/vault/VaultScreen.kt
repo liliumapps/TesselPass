@@ -316,11 +316,28 @@ fun VaultScreen(
             if (state.folders.isNotEmpty() && !sideFolderRail) {
                 FolderTabs(state, selected = pager.currentPage, onTab = viewModel::setTab, onNewFolder = { newFolder = true })
             }
-            AnimatedVisibility(visible = searching && state.tags.isNotEmpty()) {
+            AnimatedVisibility(visible = searching) {
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
+                    items(com.liliumapps.tesselpass.domain.VaultSearch.QUICK_OPERATORS, key = { "op:$it" }) { op ->
+                        val active = !op.endsWith(":") && state.query.lowercase().split(Regex("\\s+")).contains(op)
+                        FilterChip(
+                            selected = active,
+                            onClick = {
+                                val next = if (active) {
+                                    state.query.split(Regex("\\s+")).filterNot { it.equals(op, ignoreCase = true) }.joinToString(" ")
+                                } else {
+                                    val prefix = state.query.trimEnd()
+                                    if (prefix.isEmpty()) op else "$prefix $op"
+                                }
+                                viewModel.setQuery(next)
+                            },
+                            label = { Text(op) },
+                            shape = CircleShape,
+                        )
+                    }
                     items(state.tags, key = { it }) { tag ->
                         val on = state.filter == VaultFilter.Tag(tag)
                         FilterChip(

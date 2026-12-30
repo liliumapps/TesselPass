@@ -19,6 +19,7 @@ import com.liliumapps.tesselpass.domain.ItemType
 import com.liliumapps.tesselpass.domain.SecurityAnalyzer
 import com.liliumapps.tesselpass.domain.SortOrder
 import com.liliumapps.tesselpass.domain.VaultItem
+import com.liliumapps.tesselpass.domain.VaultSearch
 import com.liliumapps.tesselpass.domain.VaultView
 import com.liliumapps.tesselpass.security.VaultCrypto
 import com.liliumapps.tesselpass.util.SecureClipboard
@@ -123,10 +124,12 @@ class VaultViewModel @Inject constructor(
             val now = System.currentTimeMillis()
             // A tab whose folder was deleted falls back to All.
             val currentTab = if (tab is FolderTab.In && folders.none { it.id == tab.folderId }) FolderTab.All else tab
+            val foldersById = folders.associateBy { it.id }
             val unsearchableFolderIds = folders.filter { !it.searchable }.mapTo(mutableSetOf()) { it.id }
+            val parsedQuery = VaultSearch.parse(query)
             val narrowed = active.filter { item ->
-                if (query.isNotBlank() && item.folderId in unsearchableFolderIds) return@filter false
-                matchesFilter(item, filter, now) && matchesQuery(item, query)
+                if (!parsedQuery.isBlank && !parsedQuery.targetsFolder && item.folderId in unsearchableFolderIds) return@filter false
+                matchesFilter(item, filter, now) && VaultSearch.matches(item, parsedQuery, foldersById, now)
             }.sortedWith(sortComparator(settings.sortOrder))
             val folderIds = folders.map { it.id }.toSet()
             val counts = buildMap {
@@ -168,16 +171,6 @@ class VaultViewModel @Inject constructor(
         is VaultFilter.Type -> item.type == filter.type
         is VaultFilter.Tag -> filter.tag in item.tags
         VaultFilter.Expiring -> isExpiring(item, now)
-    }
-
-    private fun matchesQuery(item: VaultItem, query: String): Boolean {
-        if (query.isBlank()) return true
-        val q = query.trim().lowercase()
-        return item.title.lowercase().contains(q) ||
-            item.subtitle.lowercase().contains(q) ||
-            item.url?.lowercase()?.contains(q) == true ||
-            item.tags.any { it.lowercase().contains(q) } ||
-            item.notes.lowercase().contains(q)
     }
 
     private fun sortComparator(order: SortOrder): Comparator<VaultItem> = when (order) {
