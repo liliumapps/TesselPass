@@ -300,10 +300,30 @@ class VaultRepository @Inject constructor(
     // ---- Folder mutations -----------------------------------------------------------
 
     /** Add many items (and their folders) in one write, as from another password manager. */
-    suspend fun addAll(items: List<VaultItem>, folders: List<Folder>) = mutate { db ->
+    suspend fun addAll(
+        items: List<VaultItem>,
+        folders: List<Folder>,
+        updatedItems: List<VaultItem> = emptyList(),
+        attachments: List<com.liliumapps.tesselpass.transfer.importers.ImportedAttachment> = emptyList(),
+    ) = mutate { db ->
         val now = Instant.now()
         val withFolders = folders.fold(db) { acc, folder -> VaultDocument.upsertFolder(acc, folder, now) }
-        items.fold(withFolders) { acc, item -> VaultDocument.upsertItem(acc, item, Instant.ofEpochMilli(item.updatedAt.takeIf { it > 0 } ?: now.toEpochMilli())) }
+        val withUpdates = updatedItems.fold(withFolders) { acc, item ->
+            VaultDocument.upsertItem(acc, item, Instant.ofEpochMilli(item.updatedAt.takeIf { it > 0 } ?: now.toEpochMilli()))
+        }
+        val withItems = items.fold(withUpdates) { acc, item ->
+            VaultDocument.upsertItem(acc, item, Instant.ofEpochMilli(item.updatedAt.takeIf { it > 0 } ?: now.toEpochMilli()))
+        }
+        if (attachments.isEmpty()) return@mutate withItems
+        var current = withItems
+        var totalBytes = VaultDocument.attachmentBytes(current)
+        for (att in attachments) {
+            if (att.content.isEmpty() || att.content.size > Limits.Pro.attachmentBytes) continue
+            if (totalBytes + att.content.size > MAX_VAULT_ATTACHMENT_BYTES) break
+            current = VaultDocument.addAttachment(current, att.itemId, att.name, att.content, now).first
+            totalBytes += att.content.size
+        }
+        current
     }
 
     /**

@@ -1503,8 +1503,28 @@
     <string name="backup_export_cxf_warning_title">Esportare file non crittografato?</string>
     <string name="backup_export_cxf_warning_text">I file CXF non sono crittografati. Chiunque abbia questo file può leggere password, codici e passkey. Eliminalo appena finisci il trasferimento.</string>
     <string name="backup_export_cxf_continue">Scegli dove salvare</string>
-    <string name="backup_import_cxf">Da un file CXF (.json)</string>
-    <string name="backup_import_cxf_subtitle">File FIDO Credential Exchange esportato da un altro dispositivo o gestore</string>
-    <string name="backup_cxf_invalid">Questo file non è un\'esportazione CXF valida.</string>
-    <string name="backup_cxf_too_large">Questo file CXF è troppo grande per essere importato.</string>
+
+    <string name="backup_import_file">Da un file esportato</string>
+    <string name="backup_import_file_subtitle">CSV (Chrome, Firefox, Apple, LastPass), Bitwarden JSON, 1Password (.1pux), Proton Pass, KeePass XML o CXF</string>
+    <string name="backup_file_unsupported">Questo file non è un\'esportazione di password supportata.</string>
+    <string name="backup_file_too_large">Questo file di esportazione è troppo grande per essere importato.</string>
+    <string name="backup_import_dedup_title">Per le voci corrispondenti già presenti in questo archivio:</string>
+    <string name="backup_import_dedup_skip">Salta i duplicati</string>
+    <string name="backup_import_dedup_merge">Unisci i dettagli mancanti alle voci esistenti</string>
+    <string name="backup_import_dedup_keep_both">Importa tutto come nuove voci</string>
+    <string name="backup_cleanup_title">Elimina il file esportato non crittografato</string>
+    <string name="backup_cleanup_text">Le tue password sono ora crittografate al sicuro in Tessel Pass. Ricorda di eliminare %1$s (e svuotare il cestino) per non lasciare dati in chiaro sul telefono.</string>
+    <string name="backup_csv_map_title">Abbina colonne CSV</string>
+    <string name="backup_csv_map_text">Scegli quale colonna di questo CSV contiene ciascun campo. Le colonne non mappate vengono salvate come campi extra.</string>
+    <string name="backup_csv_column_none">Nessuna</string>
+    <string name="backup_csv_field_title">Titolo</string>
+    <string name="backup_csv_map_continue">Anteprima importazione</string>
+    <plurals name="backup_import_will_merge">
+        <item quantity="one">%1$d voce esistente verrà aggiornata.</item>
+        <item quantity="other">%1$d voci esistenti verranno aggiornate.</item>
+    </plurals>
+    <plurals name="backup_import_attachments_count">
+        <item quantity="one">Include %1$d allegato.</item>
+        <item quantity="other">Include %1$d allegati.</item>
+    </plurals>
 </resources>

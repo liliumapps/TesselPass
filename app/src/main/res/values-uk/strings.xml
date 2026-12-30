@@ -1559,8 +1559,32 @@
     <string name="backup_export_cxf_warning_title">Експортувати незашифрований файл?</string>
     <string name="backup_export_cxf_warning_text">Файли CXF не зашифровані. Будь-хто з цим файлом зможе прочитати ваші паролі, коди та ключі доступу. Видаліть його одразу після перенесення.</string>
     <string name="backup_export_cxf_continue">Вибрати місце збереження</string>
-    <string name="backup_import_cxf">З файлу CXF (.json)</string>
-    <string name="backup_import_cxf_subtitle">Файл FIDO Credential Exchange, експортований з іншого пристрою чи менеджера</string>
-    <string name="backup_cxf_invalid">Цей файл не є коректним експортом CXF.</string>
-    <string name="backup_cxf_too_large">Цей файл CXF завеликий для імпорту.</string>
+
+    <string name="backup_import_file">З файлу експорту</string>
+    <string name="backup_import_file_subtitle">CSV (Chrome, Firefox, Apple, LastPass), Bitwarden JSON, 1Password (.1pux), Proton Pass, KeePass XML або CXF</string>
+    <string name="backup_file_unsupported">Цей файл не є підтримуваним експортом паролів.</string>
+    <string name="backup_file_too_large">Цей файл експорту завеликий для імпорту.</string>
+    <string name="backup_import_dedup_title">Для схожих записів, які вже є у цьому сховищі:</string>
+    <string name="backup_import_dedup_skip">Пропустити дублікати</string>
+    <string name="backup_import_dedup_merge">Доповнити наявні записи відсутніми даними</string>
+    <string name="backup_import_dedup_keep_both">Імпортувати все як нові записи</string>
+    <string name="backup_cleanup_title">Видаліть незашифрований файл експорту</string>
+    <string name="backup_cleanup_text">Ваші паролі тепер надійно зашифровані в Tessel Pass. Не забудьте видалити %1$s (і очистити кошик), щоб секрети не залишалися відкритими на телефоні.</string>
+    <string name="backup_csv_map_title">Зіставити стовпці CSV</string>
+    <string name="backup_csv_map_text">Виберіть, який стовпець CSV відповідає кожному полю. Непризначені стовпці збережуться як додаткові поля.</string>
+    <string name="backup_csv_column_none">Немає</string>
+    <string name="backup_csv_field_title">Назва</string>
+    <string name="backup_csv_map_continue">Попередній перегляд імпорту</string>
+    <plurals name="backup_import_will_merge">
+        <item quantity="one">Буде оновлено %1$d наявний запис.</item>
+        <item quantity="few">Буде оновлено %1$d наявні записи.</item>
+        <item quantity="many">Буде оновлено %1$d наявних записів.</item>
+        <item quantity="other">Буде оновлено %1$d наявних записів.</item>
+    </plurals>
+    <plurals name="backup_import_attachments_count">
+        <item quantity="one">Містить %1$d вкладення.</item>
+        <item quantity="few">Містить %1$d вкладення.</item>
+        <item quantity="many">Містить %1$d вкладень.</item>
+        <item quantity="other">Містить %1$d вкладень.</item>
+    </plurals>
 </resources>

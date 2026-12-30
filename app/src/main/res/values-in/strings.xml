@@ -1391,8 +1391,26 @@
     <string name="backup_export_cxf_warning_title">Ekspor file tidak terenkripsi?</string>
     <string name="backup_export_cxf_warning_text">File CXF tidak terenkripsi. Siapa pun yang memiliki file ini dapat membaca kata sandi, kode, dan kunci sandi Anda. Hapus segera setelah selesai pindah.</string>
     <string name="backup_export_cxf_continue">Pilih tempat menyimpan</string>
-    <string name="backup_import_cxf">Dari file CXF (.json)</string>
-    <string name="backup_import_cxf_subtitle">File FIDO Credential Exchange yang diekspor dari perangkat atau pengelola lain</string>
-    <string name="backup_cxf_invalid">File tersebut bukan ekspor CXF yang valid.</string>
-    <string name="backup_cxf_too_large">File CXF tersebut terlalu besar untuk diimpor.</string>
+
+    <string name="backup_import_file">Dari file ekspor</string>
+    <string name="backup_import_file_subtitle">CSV (Chrome, Firefox, Apple, LastPass), Bitwarden JSON, 1Password (.1pux), Proton Pass, KeePass XML atau CXF</string>
+    <string name="backup_file_unsupported">File tersebut bukan ekspor kata sandi yang didukung.</string>
+    <string name="backup_file_too_large">File ekspor tersebut terlalu besar untuk diimpor.</string>
+    <string name="backup_import_dedup_title">Untuk entri yang cocok yang sudah ada di brankas ini:</string>
+    <string name="backup_import_dedup_skip">Lewati duplikat</string>
+    <string name="backup_import_dedup_merge">Gabungkan detail yang kurang ke entri yang ada</string>
+    <string name="backup_import_dedup_keep_both">Impor semua sebagai entri baru</string>
+    <string name="backup_cleanup_title">Hapus file ekspor tidak terenkripsi Anda</string>
+    <string name="backup_cleanup_text">Kata sandi Anda kini terenkripsi dengan aman di Tessel Pass. Ingat untuk menghapus %1$s (dan mengosongkan sampah) agar rahasia Anda tidak tertinggal tanpa enkripsi di ponsel.</string>
+    <string name="backup_csv_map_title">Cocokkan kolom CSV</string>
+    <string name="backup_csv_map_text">Pilih kolom di CSV ini yang berisi tiap bidang. Kolom yang tidak dipetakan disimpan sebagai bidang tambahan.</string>
+    <string name="backup_csv_column_none">Tidak ada</string>
+    <string name="backup_csv_field_title">Judul</string>
+    <string name="backup_csv_map_continue">Pratinjau impor</string>
+    <plurals name="backup_import_will_merge">
+        <item quantity="other">%1$d entri yang ada akan diperbarui.</item>
+    </plurals>
+    <plurals name="backup_import_attachments_count">
+        <item quantity="other">Termasuk %1$d lampiran.</item>
+    </plurals>
 </resources>

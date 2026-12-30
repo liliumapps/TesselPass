@@ -1559,8 +1559,32 @@
     <string name="backup_export_cxf_warning_title">Wyeksportować nieszyfrowany plik?</string>
     <string name="backup_export_cxf_warning_text">Pliki CXF nie są szyfrowane. Każdy z tym plikiem może odczytać Twoje hasła, kody i klucze dostępu. Usuń go od razu po zakończeniu przenoszenia.</string>
     <string name="backup_export_cxf_continue">Wybierz miejsce zapisu</string>
-    <string name="backup_import_cxf">Z pliku CXF (.json)</string>
-    <string name="backup_import_cxf_subtitle">Plik FIDO Credential Exchange wyeksportowany z innego urządzenia lub menedżera</string>
-    <string name="backup_cxf_invalid">Ten plik nie jest prawidłowym eksportem CXF.</string>
-    <string name="backup_cxf_too_large">Ten plik CXF jest zbyt duży do zaimportowania.</string>
+
+    <string name="backup_import_file">Z pliku eksportu</string>
+    <string name="backup_import_file_subtitle">CSV (Chrome, Firefox, Apple, LastPass), Bitwarden JSON, 1Password (.1pux), Proton Pass, KeePass XML lub CXF</string>
+    <string name="backup_file_unsupported">Ten plik nie jest obsługiwanym eksportem haseł.</string>
+    <string name="backup_file_too_large">Ten plik eksportu jest zbyt duży do zaimportowania.</string>
+    <string name="backup_import_dedup_title">Dla pasujących wpisów już obecnych w tym sejfie:</string>
+    <string name="backup_import_dedup_skip">Pomiń duplikaty</string>
+    <string name="backup_import_dedup_merge">Scal brakujące dane z istniejącymi wpisami</string>
+    <string name="backup_import_dedup_keep_both">Importuj wszystko jako nowe wpisy</string>
+    <string name="backup_cleanup_title">Usuń nieszyfrowany plik eksportu</string>
+    <string name="backup_cleanup_text">Twoje hasła są już bezpiecznie zaszyfrowane w Tessel Pass. Pamiętaj, aby usunąć %1$s (i opróżnić kosz), aby sekrety nie zostały bez szyfrowania na telefonie.</string>
+    <string name="backup_csv_map_title">Dopasuj kolumny CSV</string>
+    <string name="backup_csv_map_text">Wybierz, która kolumna w tym pliku CSV odpowiada każdemu polu. Nieprzypisane kolumny zostaną zachowane jako dodatkowe pola.</string>
+    <string name="backup_csv_column_none">Brak</string>
+    <string name="backup_csv_field_title">Tytuł</string>
+    <string name="backup_csv_map_continue">Podgląd importu</string>
+    <plurals name="backup_import_will_merge">
+        <item quantity="one">%1$d istniejący wpis zostanie zaktualizowany.</item>
+        <item quantity="few">%1$d istniejące wpisy zostaną zaktualizowane.</item>
+        <item quantity="many">%1$d istniejących wpisów zostanie zaktualizowanych.</item>
+        <item quantity="other">%1$d istniejących wpisów zostanie zaktualizowanych.</item>
+    </plurals>
+    <plurals name="backup_import_attachments_count">
+        <item quantity="one">Zawiera %1$d załącznik.</item>
+        <item quantity="few">Zawiera %1$d załączniki.</item>
+        <item quantity="many">Zawiera %1$d załączników.</item>
+        <item quantity="other">Zawiera %1$d załączników.</item>
+    </plurals>
 </resources>

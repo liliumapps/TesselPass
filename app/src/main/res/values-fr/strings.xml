@@ -1503,8 +1503,28 @@
     <string name="backup_export_cxf_warning_title">Exporter un fichier non chiffré ?</string>
     <string name="backup_export_cxf_warning_text">Les fichiers CXF ne sont pas chiffrés. Toute personne disposant de ce fichier peut lire vos mots de passe, codes et clés d\'accès. Supprimez-le dès la migration terminée.</string>
     <string name="backup_export_cxf_continue">Choisir l\'emplacement</string>
-    <string name="backup_import_cxf">Depuis un fichier CXF (.json)</string>
-    <string name="backup_import_cxf_subtitle">Fichier FIDO Credential Exchange exporté depuis un autre appareil ou gestionnaire</string>
-    <string name="backup_cxf_invalid">Ce fichier n\'est pas un export CXF valide.</string>
-    <string name="backup_cxf_too_large">Ce fichier CXF est trop volumineux pour être importé.</string>
+
+    <string name="backup_import_file">Depuis un fichier d\'export</string>
+    <string name="backup_import_file_subtitle">CSV (Chrome, Firefox, Apple, LastPass), Bitwarden JSON, 1Password (.1pux), Proton Pass, KeePass XML ou CXF</string>
+    <string name="backup_file_unsupported">Ce fichier n\'est pas un export de mots de passe pris en charge.</string>
+    <string name="backup_file_too_large">Ce fichier d\'export est trop volumineux pour être importé.</string>
+    <string name="backup_import_dedup_title">Pour les entrées déjà présentes dans ce coffre :</string>
+    <string name="backup_import_dedup_skip">Ignorer les doublons</string>
+    <string name="backup_import_dedup_merge">Fusionner les détails manquants dans les entrées existantes</string>
+    <string name="backup_import_dedup_keep_both">Tout importer comme nouvelles entrées</string>
+    <string name="backup_cleanup_title">Supprimez votre fichier d\'export non chiffré</string>
+    <string name="backup_cleanup_text">Vos mots de passe sont maintenant chiffrés dans Tessel Pass. Pensez à supprimer %1$s (et à vider la corbeille) afin de ne rien laisser en clair sur votre téléphone.</string>
+    <string name="backup_csv_map_title">Associer les colonnes CSV</string>
+    <string name="backup_csv_map_text">Choisissez quelle colonne de ce CSV correspond à chaque champ. Les colonnes non associées sont conservées comme champs supplémentaires.</string>
+    <string name="backup_csv_column_none">Aucune</string>
+    <string name="backup_csv_field_title">Titre</string>
+    <string name="backup_csv_map_continue">Aperçu de l\'import</string>
+    <plurals name="backup_import_will_merge">
+        <item quantity="one">%1$d entrée existante sera mise à jour.</item>
+        <item quantity="other">%1$d entrées existantes seront mises à jour.</item>
+    </plurals>
+    <plurals name="backup_import_attachments_count">
+        <item quantity="one">Inclut %1$d pièce jointe.</item>
+        <item quantity="other">Inclut %1$d pièces jointes.</item>
+    </plurals>
 </resources>

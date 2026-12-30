@@ -1447,8 +1447,28 @@
     <string name="backup_export_cxf_warning_title">Unverschlüsselte Datei exportieren?</string>
     <string name="backup_export_cxf_warning_text">CXF-Dateien sind nicht verschlüsselt. Jeder mit dieser Datei kann deine Passwörter, Codes und Passkeys lesen. Lösche sie direkt nach dem Wechsel.</string>
     <string name="backup_export_cxf_continue">Speicherort wählen</string>
-    <string name="backup_import_cxf">Aus einer CXF-Datei (.json)</string>
-    <string name="backup_import_cxf_subtitle">FIDO-Credential-Exchange-Datei von einem anderen Gerät oder Manager</string>
-    <string name="backup_cxf_invalid">Diese Datei ist kein gültiger CXF-Export.</string>
-    <string name="backup_cxf_too_large">Diese CXF-Datei ist zu groß zum Importieren.</string>
+
+    <string name="backup_import_file">Aus einer Exportdatei</string>
+    <string name="backup_import_file_subtitle">CSV (Chrome, Firefox, Apple, LastPass), Bitwarden JSON, 1Password (.1pux), Proton Pass, KeePass XML oder CXF</string>
+    <string name="backup_file_unsupported">Diese Datei ist kein unterstützter Passwort-Export.</string>
+    <string name="backup_file_too_large">Diese Exportdatei ist zu groß zum Importieren.</string>
+    <string name="backup_import_dedup_title">Für übereinstimmende Einträge, die bereits im Tresor sind:</string>
+    <string name="backup_import_dedup_skip">Duplikate überspringen</string>
+    <string name="backup_import_dedup_merge">Fehlende Details in vorhandene Einträge übernehmen</string>
+    <string name="backup_import_dedup_keep_both">Alles als neue Einträge importieren</string>
+    <string name="backup_cleanup_title">Unverschlüsselte Exportdatei löschen</string>
+    <string name="backup_cleanup_text">Deine Passwörter sind jetzt sicher in Tessel Pass verschlüsselt. Denke daran, %1$s zu löschen (und den Papierkorb zu leeren), damit nichts unverschlüsselt auf dem Gerät bleibt.</string>
+    <string name="backup_csv_map_title">CSV-Spalten zuordnen</string>
+    <string name="backup_csv_map_text">Wähle aus, welche Spalte dieser CSV welches Feld enthält. Nicht zugeordnete Spalten bleiben als zusätzliche Felder erhalten.</string>
+    <string name="backup_csv_column_none">Keine</string>
+    <string name="backup_csv_field_title">Titel</string>
+    <string name="backup_csv_map_continue">Importvorschau</string>
+    <plurals name="backup_import_will_merge">
+        <item quantity="one">%1$d vorhandener Eintrag wird aktualisiert.</item>
+        <item quantity="other">%1$d vorhandene Einträge werden aktualisiert.</item>
+    </plurals>
+    <plurals name="backup_import_attachments_count">
+        <item quantity="one">Enthält %1$d Anhang.</item>
+        <item quantity="other">Enthält %1$d Anhänge.</item>
+    </plurals>
 </resources>

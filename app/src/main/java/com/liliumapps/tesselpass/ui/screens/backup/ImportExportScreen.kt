@@ -79,8 +79,8 @@ fun ImportExportScreen(onBack: () -> Unit, viewModel: ImportExportViewModel = hi
         (state.message ?: state.error)?.let { toast(it); viewModel.clearMessage() }
     }
     val pickImport = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { if (it != null) importing = it }
-    val pickCxfImport = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) viewModel.importCxfFile(uri, fileLabel(context, uri))
+    val pickFileImport = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) viewModel.importFile(uri, fileLabel(context, uri))
     }
     val createExport = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
         exporting = false
@@ -143,12 +143,12 @@ fun ImportExportScreen(onBack: () -> Unit, viewModel: ImportExportViewModel = hi
                 }
                 item {
                     QpRow(
-                        title = stringResource(R.string.backup_import_cxf),
-                        subtitle = stringResource(R.string.backup_import_cxf_subtitle),
-                        leading = { LeadingIcon(Icons.Filled.FileUpload) },
+                        title = stringResource(R.string.backup_import_file),
+                        subtitle = stringResource(R.string.backup_import_file_subtitle),
+                        leading = { LeadingIcon(Icons.Filled.FileUpload, tint = MaterialTheme.colorScheme.primary, background = MaterialTheme.ext.accentSoft) },
                         enabled = !state.busy,
                         showChevron = true,
-                        onClick = { pickCxfImport.launch(arrayOf("application/json", "text/plain", "*/*")) },
+                        onClick = { pickFileImport.launch(arrayOf("*/*")) },
                     )
                 }
                 item {
@@ -200,6 +200,7 @@ fun ImportExportScreen(onBack: () -> Unit, viewModel: ImportExportViewModel = hi
         )
     }
     importing?.let { uri -> ImportSheet(uri, viewModel, onDone = { importing = null }) }
+    FileImportDialogs(state, viewModel)
     AuthenticatorImport(otpImport)
     state.transfer?.let { preview ->
         AlertDialog(

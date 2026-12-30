@@ -1391,8 +1391,26 @@
     <string name="backup_export_cxf_warning_title">Xuất tệp không mã hóa?</string>
     <string name="backup_export_cxf_warning_text">Tệp CXF không được mã hóa. Bất kỳ ai có tệp này đều có thể đọc mật khẩu, mã xác thực và khóa truy cập của bạn. Hãy xóa ngay sau khi chuyển xong.</string>
     <string name="backup_export_cxf_continue">Chọn nơi lưu</string>
-    <string name="backup_import_cxf">Từ tệp CXF (.json)</string>
-    <string name="backup_import_cxf_subtitle">Tệp FIDO Credential Exchange xuất từ thiết bị hoặc trình quản lý khác</string>
-    <string name="backup_cxf_invalid">Tệp này không phải là bản xuất CXF hợp lệ.</string>
-    <string name="backup_cxf_too_large">Tệp CXF này quá lớn để nhập.</string>
+
+    <string name="backup_import_file">Từ tệp đã xuất</string>
+    <string name="backup_import_file_subtitle">CSV (Chrome, Firefox, Apple, LastPass), Bitwarden JSON, 1Password (.1pux), Proton Pass, KeePass XML hoặc CXF</string>
+    <string name="backup_file_unsupported">Tệp này không phải là bản xuất mật khẩu được hỗ trợ.</string>
+    <string name="backup_file_too_large">Tệp xuất này quá lớn để nhập.</string>
+    <string name="backup_import_dedup_title">Với các mục trùng khớp đã có trong kho này:</string>
+    <string name="backup_import_dedup_skip">Bỏ qua mục trùng lặp</string>
+    <string name="backup_import_dedup_merge">Gộp thông tin còn thiếu vào mục hiện có</string>
+    <string name="backup_import_dedup_keep_both">Nhập tất cả thành mục mới</string>
+    <string name="backup_cleanup_title">Xóa tệp xuất không mã hóa</string>
+    <string name="backup_cleanup_text">Mật khẩu của bạn hiện đã được mã hóa an toàn trong Tessel Pass. Hãy nhớ xóa %1$s (và dọn thùng rác) để bí mật không còn ở dạng không mã hóa trên điện thoại.</string>
+    <string name="backup_csv_map_title">Ghép cột CSV</string>
+    <string name="backup_csv_map_text">Chọn cột trong tệp CSV này tương ứng với từng trường. Các cột chưa ghép sẽ được giữ làm trường bổ sung.</string>
+    <string name="backup_csv_column_none">Không có</string>
+    <string name="backup_csv_field_title">Tiêu đề</string>
+    <string name="backup_csv_map_continue">Xem trước khi nhập</string>
+    <plurals name="backup_import_will_merge">
+        <item quantity="other">%1$d mục hiện có sẽ được cập nhật.</item>
+    </plurals>
+    <plurals name="backup_import_attachments_count">
+        <item quantity="other">Bao gồm %1$d tệp đính kèm.</item>
+    </plurals>
 </resources>

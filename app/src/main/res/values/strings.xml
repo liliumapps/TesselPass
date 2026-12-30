@@ -1880,8 +1880,28 @@
     <string name="backup_export_cxf_warning_title">Export unencrypted file?</string>
     <string name="backup_export_cxf_warning_text">CXF files aren\'t encrypted. Anyone with this file can read your passwords, codes and passkeys. Delete it as soon as you finish moving.</string>
     <string name="backup_export_cxf_continue">Choose where to save</string>
-    <string name="backup_import_cxf">From a CXF file (.json)</string>
-    <string name="backup_import_cxf_subtitle">FIDO Credential Exchange file exported from another device or manager</string>
-    <string name="backup_cxf_invalid">That file isn\'t a valid CXF export.</string>
-    <string name="backup_cxf_too_large">That CXF file is too large to import.</string>
+
+    <string name="backup_import_file">From an export file</string>
+    <string name="backup_import_file_subtitle">CSV (Chrome, Firefox, Apple, LastPass), Bitwarden JSON, 1Password (.1pux), Proton Pass, KeePass XML or CXF</string>
+    <string name="backup_file_unsupported">That file isn\'t a supported password export.</string>
+    <string name="backup_file_too_large">That export file is too large to import.</string>
+    <string name="backup_import_dedup_title">For matching entries already in this vault:</string>
+    <string name="backup_import_dedup_skip">Skip duplicates</string>
+    <string name="backup_import_dedup_merge">Merge missing details into existing entries</string>
+    <string name="backup_import_dedup_keep_both">Import everything as new entries</string>
+    <string name="backup_cleanup_title">Delete your unencrypted export file</string>
+    <string name="backup_cleanup_text">Your passwords are now safely encrypted in Tessel Pass. Remember to delete %1$s (and empty your file manager\'s trash) so your secrets aren\'t left unencrypted on your phone.</string>
+    <string name="backup_csv_map_title">Match CSV columns</string>
+    <string name="backup_csv_map_text">Pick which column in this CSV holds each field. Unmapped columns are kept as extra fields.</string>
+    <string name="backup_csv_column_none">None</string>
+    <string name="backup_csv_field_title">Title</string>
+    <string name="backup_csv_map_continue">Preview import</string>
+    <plurals name="backup_import_will_merge">
+        <item quantity="one">%1$d existing item will be updated.</item>
+        <item quantity="other">%1$d existing items will be updated.</item>
+    </plurals>
+    <plurals name="backup_import_attachments_count">
+        <item quantity="one">Includes %1$d attachment.</item>
+        <item quantity="other">Includes %1$d attachments.</item>
+    </plurals>
 </resources>

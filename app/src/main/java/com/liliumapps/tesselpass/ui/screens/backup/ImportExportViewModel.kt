@@ -21,6 +21,16 @@ import com.liliumapps.tesselpass.security.VaultCrypto
 import com.liliumapps.tesselpass.security.yubikey.YubiKeySession
 import com.liliumapps.tesselpass.transfer.CredentialTransfer
 import com.liliumapps.tesselpass.transfer.CxfCodec
+import com.liliumapps.tesselpass.transfer.importers.CsvColumnMap
+import com.liliumapps.tesselpass.transfer.importers.CsvImport
+import com.liliumapps.tesselpass.transfer.importers.DedupMode
+import com.liliumapps.tesselpass.transfer.importers.DedupPlan
+import com.liliumapps.tesselpass.transfer.importers.FileImportState
+import com.liliumapps.tesselpass.transfer.importers.ImportDedup
+import com.liliumapps.tesselpass.transfer.importers.ImportFormatException
+import com.liliumapps.tesselpass.transfer.importers.ImportWrongPasswordException
+import com.liliumapps.tesselpass.transfer.importers.ParsedVaultImport
+import com.liliumapps.tesselpass.transfer.importers.PasswordFileImport
 import androidx.credentials.providerevents.exception.ImportCredentialsCancellationException
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.map
@@ -39,9 +49,27 @@ data class ImportExportUiState(
     val error: UiText? = null,
     /** Items another password manager sent, waiting for the user to confirm the import. */
     val transfer: TransferPreview? = null,
+    /** Encrypted password-manager export file waiting for its password. */
+    val filePassword: FilePasswordPrompt? = null,
+    /** Unknown CSV file waiting for column mapping. */
+    val csvMapping: FileImportState.NeedsCsvMapping? = null,
+    /** Parsed file import ready to preview with deduplication options. */
+    val filePreview: FileImportPreview? = null,
+    /** Shown after importing an unencrypted export file, reminding the user to delete it. */
+    val plaintextCleanupReminder: String? = null,
 )
 
 data class TransferPreview(val source: String, val items: List<VaultItem>, val folders: List<Folder>, val alreadyHere: Int, val skipped: Int)
+
+data class FilePasswordPrompt(val sourceLabel: String, val error: UiText? = null)
+
+data class FileImportPreview(
+    val sourceLabel: String,
+    val fileName: String,
+    val wasEncrypted: Boolean,
+    val mode: DedupMode,
+    val plan: DedupPlan,
+)
 
 @HiltViewModel
 class ImportExportViewModel @Inject constructor(
@@ -81,29 +109,145 @@ class ImportExportViewModel @Inject constructor(
         }
     }
 
-    /** Read an offline FIDO CXF 1.0 JSON file and preview items before adding them. */
-    fun importCxfFile(uri: Uri, fallbackName: String) {
+    private var pendingEncryptedFile: FileImportState.NeedsPassword? = null
+    private var pendingParsedImport: ParsedVaultImport? = null
+    private var pendingImportFileName: String = ""
+    private var pendingImportWasEncrypted: Boolean = false
+
+    /** Read any supported offline password manager export file (CSV, Bitwarden JSON, 1Password .1pux, Proton Pass, KeePass XML, CXF). */
+    fun importFile(uri: Uri, fileName: String) {
         viewModelScope.launch {
+            clearPendingFileImport()
             _state.value = ImportExportUiState(busy = true)
             try {
                 val bytes = withContext(Dispatchers.IO) {
                     context.contentResolver.openInputStream(uri)?.use { stream ->
-                        readLimited(stream, CxfCodec.MAX_IMPORT_BYTES)
+                        readLimited(stream, PasswordFileImport.MAX_FILE_BYTES)
                     } ?: throw LocalizedException(uiText(R.string.backup_could_not_read_file), "Could not read file")
                 }
-                val json = bytes.toString(Charsets.UTF_8)
-                if (!CxfCodec.isCxfDocument(json)) {
-                    _state.value = ImportExportUiState(error = uiText(R.string.backup_cxf_invalid))
-                    return@launch
+                pendingImportFileName = fileName
+                val readState = withContext(Dispatchers.Default) {
+                    PasswordFileImport.read(bytes, fileName, System.currentTimeMillis())
                 }
-                val source = CxfCodec.exporterDisplayName(json) ?: fallbackName
-                previewCxfJson(json, source)
+                when (readState) {
+                    is FileImportState.Ready -> showFilePreview(readState.parsed, wasEncrypted = false)
+                    is FileImportState.NeedsPassword -> {
+                        pendingEncryptedFile = readState
+                        _state.value = ImportExportUiState(filePassword = FilePasswordPrompt(readState.sourceLabel))
+                    }
+                    is FileImportState.NeedsCsvMapping -> {
+                        _state.value = ImportExportUiState(csvMapping = readState)
+                    }
+                }
+            } catch (_: ImportFormatException) {
+                _state.value = ImportExportUiState(error = uiText(R.string.backup_file_unsupported))
             } catch (_: VirtualMachineError) {
                 _state.value = ImportExportUiState(error = uiText(R.string.backup_import_failed))
             } catch (e: Exception) {
                 _state.value = ImportExportUiState(error = e.userMessage(uiText(R.string.backup_import_failed)))
             }
         }
+    }
+
+    fun submitFilePassword(password: CharArray) {
+        val pending = pendingEncryptedFile ?: run { password.fill('\u0000'); return }
+        viewModelScope.launch {
+            _state.value = _state.value.copy(busy = true, filePassword = FilePasswordPrompt(pending.sourceLabel))
+            try {
+                val parsed = withContext(Dispatchers.Default) { pending.decrypt(password) }
+                pendingEncryptedFile = null
+                showFilePreview(parsed, wasEncrypted = true)
+            } catch (_: ImportWrongPasswordException) {
+                _state.value = ImportExportUiState(
+                    filePassword = FilePasswordPrompt(pending.sourceLabel, error = uiText(R.string.otp_import_wrong_password)),
+                )
+            } catch (_: ImportFormatException) {
+                pendingEncryptedFile = null
+                _state.value = ImportExportUiState(error = uiText(R.string.backup_file_unsupported))
+            } catch (e: Exception) {
+                pendingEncryptedFile = null
+                _state.value = ImportExportUiState(error = e.userMessage(uiText(R.string.backup_import_failed)))
+            } finally {
+                password.fill('\u0000')
+            }
+        }
+    }
+
+    fun applyCsvMapping(mapping: CsvColumnMap) {
+        val csv = _state.value.csvMapping ?: return
+        viewModelScope.launch {
+            _state.value = ImportExportUiState(busy = true)
+            try {
+                val parsed = withContext(Dispatchers.Default) {
+                    CsvImport.parseWithMapping(csv.rawCsv, mapping, csv.sourceLabel, System.currentTimeMillis())
+                }
+                showFilePreview(parsed, wasEncrypted = false)
+            } catch (e: Exception) {
+                _state.value = ImportExportUiState(error = e.userMessage(uiText(R.string.backup_import_failed)))
+            }
+        }
+    }
+
+    private suspend fun showFilePreview(parsed: ParsedVaultImport, wasEncrypted: Boolean, mode: DedupMode = DedupMode.SKIP) {
+        pendingParsedImport = parsed
+        pendingImportWasEncrypted = wasEncrypted
+        val plan = withContext(Dispatchers.Default) {
+            ImportDedup.plan(parsed, repository.items.value, repository.folders.value, mode, System.currentTimeMillis())
+        }
+        _state.value = ImportExportUiState(
+            filePreview = FileImportPreview(
+                sourceLabel = parsed.sourceLabel,
+                fileName = pendingImportFileName,
+                wasEncrypted = wasEncrypted,
+                mode = mode,
+                plan = plan,
+            ),
+        )
+    }
+
+    fun setFileImportDedupMode(mode: DedupMode) {
+        val parsed = pendingParsedImport ?: return
+        viewModelScope.launch { showFilePreview(parsed, pendingImportWasEncrypted, mode) }
+    }
+
+    fun confirmFileImport() {
+        val preview = _state.value.filePreview ?: return
+        val plan = preview.plan
+        viewModelScope.launch {
+            _state.value = ImportExportUiState(busy = true)
+            try {
+                repository.addAll(
+                    items = plan.toAdd,
+                    folders = plan.foldersToAdd,
+                    updatedItems = plan.toUpdate,
+                    attachments = plan.attachments,
+                )
+                val total = plan.toAdd.size + plan.toUpdate.size
+                clearPendingFileImport()
+                _state.value = ImportExportUiState(
+                    message = uiPlural(R.plurals.backup_imported_from, total, total, preview.sourceLabel),
+                    plaintextCleanupReminder = if (!preview.wasEncrypted && preview.fileName.isNotBlank()) preview.fileName else null,
+                )
+            } catch (e: Exception) {
+                _state.value = ImportExportUiState(error = e.userMessage(uiText(R.string.backup_import_failed)))
+            }
+        }
+    }
+
+    fun cancelFileImport() {
+        clearPendingFileImport()
+        _state.value = ImportExportUiState()
+    }
+
+    fun dismissCleanupReminder() {
+        _state.value = _state.value.copy(plaintextCleanupReminder = null)
+    }
+
+    private fun clearPendingFileImport() {
+        pendingEncryptedFile = null
+        pendingParsedImport = null
+        pendingImportFileName = ""
+        pendingImportWasEncrypted = false
     }
 
     private suspend fun previewCxfJson(json: String, source: String) {
@@ -148,7 +292,7 @@ class ImportExportViewModel @Inject constructor(
             val n = input.read(buf)
             if (n < 0) break
             total += n
-            if (total > maxBytes) throw LocalizedException(uiText(R.string.backup_cxf_too_large), "File too large")
+            if (total > maxBytes) throw LocalizedException(uiText(R.string.backup_file_too_large), "File too large")
             out.write(buf, 0, n)
         }
         return out.toByteArray()

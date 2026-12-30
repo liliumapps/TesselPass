@@ -1559,8 +1559,32 @@
     <string name="backup_export_cxf_warning_title">Экспортировать незашифрованный файл?</string>
     <string name="backup_export_cxf_warning_text">Файлы CXF не зашифрованы. Любой, у кого есть этот файл, сможет прочитать ваши пароли, коды и ключи доступа. Удалите его сразу после переноса.</string>
     <string name="backup_export_cxf_continue">Выбрать место сохранения</string>
-    <string name="backup_import_cxf">Из файла CXF (.json)</string>
-    <string name="backup_import_cxf_subtitle">Файл FIDO Credential Exchange, экспортированный с другого устройства или менеджера</string>
-    <string name="backup_cxf_invalid">Этот файл не является корректным экспортом CXF.</string>
-    <string name="backup_cxf_too_large">Этот файл CXF слишком велик для импорта.</string>
+
+    <string name="backup_import_file">Из файла экспорта</string>
+    <string name="backup_import_file_subtitle">CSV (Chrome, Firefox, Apple, LastPass), Bitwarden JSON, 1Password (.1pux), Proton Pass, KeePass XML или CXF</string>
+    <string name="backup_file_unsupported">Этот файл не является поддерживаемым экспортом паролей.</string>
+    <string name="backup_file_too_large">Этот файл экспорта слишком велик для импорта.</string>
+    <string name="backup_import_dedup_title">Для совпадающих записей, уже имеющихся в хранилище:</string>
+    <string name="backup_import_dedup_skip">Пропустить дубликаты</string>
+    <string name="backup_import_dedup_merge">Дополнить существующие записи недостающими данными</string>
+    <string name="backup_import_dedup_keep_both">Импортировать всё как новые записи</string>
+    <string name="backup_cleanup_title">Удалите незашифрованный файл экспорта</string>
+    <string name="backup_cleanup_text">Ваши пароли теперь надёжно зашифрованы в Tessel Pass. Не забудьте удалить %1$s (и очистить корзину), чтобы секреты не оставались в открытом виде на телефоне.</string>
+    <string name="backup_csv_map_title">Сопоставить столбцы CSV</string>
+    <string name="backup_csv_map_text">Выберите, какой столбец CSV соответствует каждому полю. Неназначенные столбцы сохранятся как дополнительные поля.</string>
+    <string name="backup_csv_column_none">Нет</string>
+    <string name="backup_csv_field_title">Название</string>
+    <string name="backup_csv_map_continue">Предпросмотр импорта</string>
+    <plurals name="backup_import_will_merge">
+        <item quantity="one">Будет обновлена %1$d существующая запись.</item>
+        <item quantity="few">Будут обновлены %1$d существующие записи.</item>
+        <item quantity="many">Будет обновлено %1$d существующих записей.</item>
+        <item quantity="other">Будет обновлено %1$d существующих записей.</item>
+    </plurals>
+    <plurals name="backup_import_attachments_count">
+        <item quantity="one">Включает %1$d вложение.</item>
+        <item quantity="few">Включает %1$d вложения.</item>
+        <item quantity="many">Включает %1$d вложений.</item>
+        <item quantity="other">Включает %1$d вложений.</item>
+    </plurals>
 </resources>

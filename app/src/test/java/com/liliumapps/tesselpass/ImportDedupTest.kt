@@ -1,0 +1,92 @@
+package com.liliumapps.tesselpass
+
+import com.liliumapps.tesselpass.domain.Folder
+import com.liliumapps.tesselpass.domain.ItemType
+import com.liliumapps.tesselpass.domain.VaultItem
+import com.liliumapps.tesselpass.transfer.importers.DedupMode
+import com.liliumapps.tesselpass.transfer.importers.ImportDedup
+import com.liliumapps.tesselpass.transfer.importers.ImportFormat
+import com.liliumapps.tesselpass.transfer.importers.ImportedAttachment
+import com.liliumapps.tesselpass.transfer.importers.ParsedVaultImport
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Test
+
+class ImportDedupTest {
+
+    private val workFolder = Folder(id = "existing-work", name = "Work")
+    private val existingGithub = VaultItem(
+        id = "existing-gh",
+        type = ItemType.LOGIN,
+        title = "GitHub",
+        folderId = workFolder.id,
+        fields = mapOf("username" to "alice", "password" to "current-pw", "url" to "https://github.com"),
+        createdAt = 100,
+        updatedAt = 200,
+    )
+
+    private fun parsed(items: List<VaultItem>, folders: List<Folder> = emptyList(), attachments: List<ImportedAttachment> = emptyList()) =
+        ParsedVaultImport("Bitwarden", ImportFormat.BITWARDEN_JSON, items, folders, attachments)
+
+    @Test
+    fun skipModeSkipsContentDuplicatesAndReusesExistingFolderByName() {
+        val impWork = Folder(id = "imp-work", name = "work")
+        val impDup = VaultItem(
+            id = "new-uuid-1",
+            type = ItemType.LOGIN,
+            title = "GitHub",
+            folderId = impWork.id,
+            fields = mapOf("username" to "alice", "password" to "old-pw", "url" to "https://www.github.com/login"),
+            totpSecret = "JBSWY3DPEHPK3PXP",
+        )
+        val impFresh = VaultItem(
+            id = "new-uuid-2",
+            type = ItemType.LOGIN,
+            title = "GitLab",
+            folderId = impWork.id,
+            fields = mapOf("username" to "alice", "password" to "pw2", "url" to "https://gitlab.com"),
+        )
+        val plan = ImportDedup.plan(parsed(listOf(impDup, impFresh), listOf(impWork)), listOf(existingGithub), listOf(workFolder), DedupMode.SKIP, 500L)
+        assertEquals(1, plan.duplicateCount)
+        assertEquals(1, plan.skippedDuplicates)
+        assertEquals(0, plan.mergedCount)
+        assertEquals(1, plan.toAdd.size)
+        assertEquals("GitLab", plan.toAdd.single().title)
+        assertEquals(workFolder.id, plan.toAdd.single().folderId)
+        assertEquals(0, plan.foldersToAdd.size)
+    }
+
+    @Test
+    fun mergeModePreservesExistingPasswordAddsTotpAndRemapsAttachments() {
+        val impDup = VaultItem(
+            id = "imp-gh",
+            type = ItemType.LOGIN,
+            title = "GitHub",
+            fields = mapOf("username" to "alice", "password" to "other-pw", "url" to "https://github.com"),
+            totpSecret = "JBSWY3DPEHPK3PXP",
+            tags = listOf("dev"),
+            notes = "Imported note",
+        )
+        val att = ImportedAttachment("imp-gh", "recovery.txt", "1234".toByteArray())
+        val plan = ImportDedup.plan(parsed(listOf(impDup), attachments = listOf(att)), listOf(existingGithub), listOf(workFolder), DedupMode.MERGE, 500L)
+        assertEquals(0, plan.toAdd.size)
+        assertEquals(1, plan.toUpdate.size)
+        assertEquals(1, plan.mergedCount)
+        val merged = plan.toUpdate.single()
+        assertEquals(existingGithub.id, merged.id)
+        assertEquals("current-pw", merged.fields["password"])
+        assertEquals("JBSWY3DPEHPK3PXP", merged.totpSecret)
+        assertEquals(listOf("dev"), merged.tags)
+        assertEquals("Imported note", merged.notes)
+        assertEquals(existingGithub.id, plan.attachments.single().itemId)
+    }
+
+    @Test
+    fun keepBothModeGeneratesFreshUuidOnIdCollision() {
+        val sameId = existingGithub.copy(title = "GitHub Copy")
+        val plan = ImportDedup.plan(parsed(listOf(sameId)), listOf(existingGithub), listOf(workFolder), DedupMode.KEEP_BOTH, 500L)
+        assertEquals(1, plan.duplicateCount)
+        assertEquals(1, plan.toAdd.size)
+        assertNotEquals(existingGithub.id, plan.toAdd.single().id)
+    }
+}
