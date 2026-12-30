@@ -119,7 +119,7 @@ fun CodesScreen(
                         .background(MaterialTheme.ext.card)
                         .combinedClickable(
                             onClick = {
-                                viewModel.copy(code)
+                                viewModel.copyCode(item, code)
                                 if (!systemConfirmsCopy) toast(codeCopied)
                             },
                             onLongClick = { onItem(item.id) },

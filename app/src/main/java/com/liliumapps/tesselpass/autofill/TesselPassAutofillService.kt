@@ -94,10 +94,10 @@ class TesselPassAutofillService : AutofillService() {
         builder.setHeader(header)
         var count = 0
         // Logins with a one-time code fill through a quick screen that also copies the code.
-        val copyOtp = if (settings.autofillCopyOtp) { picked: VaultItem -> AutofillActivity.pendingIntent(this, AutofillActivity.Mode.FILL_ITEM, inlineRequest, itemId = picked.id) } else null
+        val viaScreen = { picked: VaultItem -> AutofillActivity.pendingIntent(this, AutofillActivity.Mode.FILL_ITEM, inlineRequest, itemId = picked.id) }
         responses.candidates(repository.items.value, target, settings.autofillCards) { AppLinks.signatureOf(this, form.packageName) }.take(MAX_MATCHES).forEach { item ->
             if (cancellationSignal.isCanceled) return
-            responses.dataset(item, form, inline, settings.autofillOtp, System.currentTimeMillis(), copyOtp, allItems = repository.items.value)?.let { builder.addDataset(it); count++ }
+            responses.dataset(item, form, inline, settings.autofillOtp, System.currentTimeMillis(), settings.autofillCopyOtp, viaScreen, allItems = repository.items.value)?.let { builder.addDataset(it); count++ }
         }
         if (form.first(FieldKind.NEW_PASSWORD) != null) {
             responses.generatedPasswordDataset(form, PasswordGenerator.generate(PasswordGenerator.Options(length = 20)), inline)?.let { builder.addDataset(it); count++ }

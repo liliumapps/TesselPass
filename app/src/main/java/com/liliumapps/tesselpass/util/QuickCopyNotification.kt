@@ -13,7 +13,9 @@ import android.widget.Toast
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.liliumapps.tesselpass.R
+import com.liliumapps.tesselpass.data.repository.VaultRepository
 import com.liliumapps.tesselpass.security.Totp
+import dagger.Lazy
 import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
@@ -34,6 +36,7 @@ class QuickCopyState(
 
     data class Payload(
         val token: String,
+        val itemId: String,
         val title: String,
         val username: String?,
         val password: String?,
@@ -56,6 +59,7 @@ class QuickCopyState(
     private var active: Payload? = null
 
     fun set(
+        itemId: String,
         title: String,
         username: String?,
         password: String?,
@@ -69,6 +73,7 @@ class QuickCopyState(
         val token = tokenBytes.joinToString("") { "%02x".format(it) }
         val payload = Payload(
             token = token,
+            itemId = itemId,
             title = title,
             username = cleanUser,
             password = cleanPass,
@@ -93,6 +98,18 @@ class QuickCopyState(
                 CopyResult(Totp.generate(cfg, nowMillis), sensitive = true, clearAfterSeconds = current.clipboardClearSeconds)
             }
         }
+    }
+
+    /**
+     * The code for [token] was copied. A counter-based one works once: the next copy gives the
+     * next code. Returns the item whose stored counter has to follow, or null when none does.
+     */
+    fun codeUsed(token: String?): String? = synchronized(lock) {
+        val current = active?.takeIf { it.token == token } ?: return null
+        val config = current.totpConfig ?: return null
+        val counter = config.counter ?: return null
+        active = current.copy(totpConfig = config.copy(counter = counter + 1L))
+        current.itemId
     }
 
     fun clearIfMatches(token: String?): Boolean {
@@ -125,6 +142,8 @@ class QuickCopyState(
 class QuickCopyNotification @Inject constructor(
     @ApplicationContext private val context: Context,
     private val clipboard: SecureClipboard,
+    // Lazy: the vault's lock also clears this notification.
+    private val repository: Lazy<VaultRepository>,
 ) {
     private val state = QuickCopyState()
     private val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -137,6 +156,7 @@ class QuickCopyNotification @Inject constructor(
 
     /** Post or update the temporary copy notification. Returns true if posted. */
     fun show(
+        itemId: String,
         title: String,
         username: String?,
         password: String?,
@@ -144,7 +164,7 @@ class QuickCopyNotification @Inject constructor(
         clipboardClearSeconds: Int,
     ): Boolean {
         if (!hasPermission()) return false
-        val payload = state.set(title, username, password, totpConfig, clipboardClearSeconds) ?: return false
+        val payload = state.set(itemId, title, username, password, totpConfig, clipboardClearSeconds) ?: return false
         ensureChannel()
 
         val displayTitle = title.ifBlank { context.getString(R.string.item_untitled) }
@@ -224,6 +244,11 @@ class QuickCopyNotification @Inject constructor(
             sensitive = result.sensitive,
             clearAfterSeconds = result.clearAfterSeconds,
         )
+        if (target == QuickCopyState.CopyTarget.CODE && !repository.get().isReadOnly) {
+            state.codeUsed(token)?.let { itemId ->
+                scope.launch { runCatching { repository.get().codeUsed(itemId, System.currentTimeMillis()) } }
+            }
+        }
         if (!systemConfirmsCopy) {
             val label = context.getString(labelRes)
             Toast.makeText(context, context.getString(R.string.item_detail_copied, label), Toast.LENGTH_SHORT).show()

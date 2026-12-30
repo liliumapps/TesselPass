@@ -16,6 +16,7 @@ class QuickCopyNotificationTest {
         val state = QuickCopyState()
         val cfg = Totp.Config(secretBase32 = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ")
         val payload = state.set(
+            itemId = "id-1",
             title = "Example",
             username = "alice@example.com",
             password = "s3cret-value",
@@ -51,9 +52,9 @@ class QuickCopyNotificationTest {
     @Test
     fun `clear wipes active state and ignores empty entries`() {
         val state = QuickCopyState()
-        assertNull(state.set("Empty Note", username = "", password = "   ", totpConfig = null, clipboardClearSeconds = 30))
+        assertNull(state.set("id-1", "Empty Note", username = "", password = "   ", totpConfig = null, clipboardClearSeconds = 30))
 
-        val payload = state.set("Bank", username = "bob", password = null, totpConfig = null, clipboardClearSeconds = 30)!!
+        val payload = state.set("id-1", "Bank", username = "bob", password = null, totpConfig = null, clipboardClearSeconds = 30)!!
         assertFalse(payload.hasPassword)
         assertNull(state.resolveCopy(payload.token, QuickCopyState.CopyTarget.PASSWORD))
 
@@ -63,5 +64,16 @@ class QuickCopyNotificationTest {
         assertTrue(state.clearIfMatches(payload.token))
         assertNull(state.current())
         assertNull(state.resolveCopy(payload.token, QuickCopyState.CopyTarget.USERNAME))
+    }
+
+    @Test
+    fun `a counter based code moves on after each copy`() {
+        val state = QuickCopyState()
+        val cfg = Totp.Config(secretBase32 = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ", counter = 0)
+        val token = state.set("id-1", "VPN", username = null, password = null, totpConfig = cfg, clipboardClearSeconds = 30)!!.token
+        assertEquals("755224", state.resolveCopy(token, QuickCopyState.CopyTarget.CODE)!!.value)
+        assertNull(state.codeUsed("other"))
+        assertEquals("id-1", state.codeUsed(token))
+        assertEquals("287082", state.resolveCopy(token, QuickCopyState.CopyTarget.CODE)!!.value)
     }
 }

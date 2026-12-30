@@ -54,6 +54,17 @@ class AutofillViewModel @Inject constructor(
         }
     }
 
+    /** A counter-based code of item [id] was handed out: move on to the next one, then [done]. */
+    fun codeUsed(id: String, done: () -> Unit) {
+        viewModelScope.launch {
+            runCatching {
+                repository.codeUsed(id, System.currentTimeMillis())
+                crypto.flush()
+            }
+            done()
+        }
+    }
+
     /** Save a login from the save prompt: a new item, or a new password for [existing]. */
     fun save(
         pending: AutofillHandoff.PendingSave,

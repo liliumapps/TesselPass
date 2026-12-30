@@ -26,6 +26,7 @@ import androidx.compose.runtime.remember
 import dagger.hilt.android.AndroidEntryPoint
 import com.liliumapps.tesselpass.BuildConfig
 import com.liliumapps.tesselpass.R
+import com.liliumapps.tesselpass.domain.ItemType
 import com.liliumapps.tesselpass.domain.ThemeMode
 import com.liliumapps.tesselpass.security.LockManager
 import com.liliumapps.tesselpass.security.PasswordGenerator
@@ -105,7 +106,7 @@ class AutofillActivity : FragmentActivity() {
                     // Only an item that still fits this app or site (it was offered for it).
                     val item = matches.firstOrNull { it.id == intent.getStringExtra(EXTRA_ITEM_ID) }
                     LaunchedEffect(item?.id) {
-                        if (item == null) cancel(saveToken) else finishWithItem(mode, item, form, realSettings.autofillOtp, copyCodeAfterSeconds = realSettings.clipboardClearSeconds)
+                        if (item == null) cancel(saveToken) else finishWithItem(mode, item, form, realSettings.autofillOtp, copyCodeAfterSeconds = realSettings.clipboardClearSeconds.takeIf { form.first(FieldKind.OTP) == null })
                     }
                     return@TesselPassTheme
                 }
@@ -178,6 +179,7 @@ class AutofillActivity : FragmentActivity() {
                 recentSignIns.recordApp(form.packageName, AppLinks.signatureOf(this, form.packageName), username)
             }
         }
+        val codeFilled = fillOtp && item.hasTotp && item.type != ItemType.CARD && form.first(FieldKind.OTP) != null
         if (copyCodeAfterSeconds != null && item.hasTotp) {
             runCatching { Totp.generate(responses.totpConfig(item), now) }
                 .getOrNull()
@@ -186,10 +188,16 @@ class AutofillActivity : FragmentActivity() {
                     Toast.makeText(this, getString(R.string.autofill_otp_copied), Toast.LENGTH_SHORT).show()
                 }
         }
-        if (mode == Mode.PICK || mode == Mode.FILL_ITEM) {
-            finishWith(dataset)
+        val result: android.os.Parcelable = if (mode == Mode.PICK || mode == Mode.FILL_ITEM) {
+            dataset
         } else {
-            finishWith(FillResponse.Builder().addDataset(dataset).apply { responses.saveInfo(form)?.let(::setSaveInfo) }.build())
+            FillResponse.Builder().addDataset(dataset).apply { responses.saveInfo(form)?.let(::setSaveInfo) }.build()
+        }
+        // A counter-based code works once: save the next counter before handing this one over.
+        if (item.isHotp && (codeFilled || copyCodeAfterSeconds != null)) {
+            viewModel.codeUsed(item.id) { finishWith(result) }
+        } else {
+            finishWith(result)
         }
     }
 

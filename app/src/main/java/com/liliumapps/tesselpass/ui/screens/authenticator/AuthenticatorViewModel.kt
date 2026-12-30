@@ -35,8 +35,10 @@ class AuthenticatorViewModel @Inject constructor(
     val readOnly: StateFlow<Boolean> = repository.readOnly
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), repository.isReadOnly)
 
-    fun copy(text: String) {
-        clipboard.copy(text, sensitive = true, clearAfterSeconds = clipboardSeconds.value)
+    /** Copy [item]'s code; a counter-based one works once, so the item moves on to the next. */
+    fun copyCode(item: VaultItem, code: String) {
+        clipboard.copy(code, sensitive = true, clearAfterSeconds = clipboardSeconds.value)
+        if (item.isHotp) advanceHotp(item.id)
     }
 
     fun advanceHotp(itemId: String) {

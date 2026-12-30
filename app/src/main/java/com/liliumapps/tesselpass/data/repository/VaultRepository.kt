@@ -210,6 +210,14 @@ class VaultRepository @Inject constructor(
         next
     }
 
+    /**
+     * The current one-time code of item [id] was copied or filled. A counter-based one works
+     * once, so the item moves on to the next; a read-only vault can't, and stays as it is.
+     */
+    suspend fun codeUsed(id: String, now: Long) {
+        if (!isReadOnly && getById(id)?.isHotp == true) advanceHotp(id, now)
+    }
+
     // ---- Many items at once ---------------------------------------------------------
     // One write each, so a selection of fifty items is saved (and re-encrypted) once.
 

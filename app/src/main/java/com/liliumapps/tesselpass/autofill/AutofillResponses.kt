@@ -99,9 +99,10 @@ class AutofillResponses(private val context: Context) {
     /**
      * A dataset that fills [item] into the form; null when nothing on the form fits it.
      *
-     * With [copyOtp], a login that has a one-time code but no code field on this screen is
-     * filled through [copyOtp]'s screen instead, which also copies the code for the next screen.
-     * Its values then stay out of this response until the user picks it.
+     * With [viaScreen], a login that has a one-time code but no code field on this screen is
+     * filled through that screen instead if [copyOtp], which also copies the code for the next
+     * screen. So is a counter-based code: each one works once, so the counter has to move on
+     * when it's really picked. The values then stay out of this response until that pick.
      */
     fun dataset(
         item: VaultItem,
@@ -109,12 +110,15 @@ class AutofillResponses(private val context: Context) {
         inline: Inline,
         fillOtp: Boolean,
         now: Long,
-        copyOtp: ((VaultItem) -> PendingIntent)? = null,
+        copyOtp: Boolean = false,
+        viaScreen: ((VaultItem) -> PendingIntent)? = null,
         allItems: List<VaultItem> = emptyList(),
     ): Dataset? {
         val values = valuesFor(item, form, fillOtp, now, allItems)
         if (values.isEmpty()) return null
-        val viaCopy = copyOtp != null && item.type != ItemType.CARD && item.hasTotp && form.first(FieldKind.OTP) == null
+        val fillsCode = form.first(FieldKind.OTP) != null
+        val needsScreen = viaScreen != null && item.type != ItemType.CARD && item.hasTotp &&
+            if (fillsCode) fillOtp && item.isHotp else copyOtp
         val resolvedUser = item.fields["username"]?.let { com.liliumapps.tesselpass.domain.FieldReferences.resolvePlain(it, item, allItems, now) }
         val subtitle = when (item.type) {
             ItemType.CARD -> item.fields["number"]?.filter(Char::isDigit)?.takeLast(4)?.let { context.getString(R.string.autofill_card_ending, it) } ?: context.getString(R.string.type_card)
@@ -124,9 +128,9 @@ class AutofillResponses(private val context: Context) {
         val presentation = presentation(title, subtitle, R.drawable.ic_autofill_key)
         val inlinePresentation = inline.next { spec -> inlinePresentation(spec, title, subtitle, R.drawable.ic_autofill_key) }
         val builder = newDataset(presentation, inlinePresentation)
-        if (viaCopy) {
+        if (needsScreen) {
             values.forEach { (id, _) -> setValue(builder, id, null) }
-            builder.setAuthentication(copyOtp!!(item).intentSender)
+            builder.setAuthentication(viaScreen!!(item).intentSender)
         } else {
             values.forEach { (id, value) -> setValue(builder, id, value) }
         }

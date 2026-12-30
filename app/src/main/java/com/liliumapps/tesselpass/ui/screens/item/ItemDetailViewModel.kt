@@ -125,6 +125,7 @@ class ItemDetailViewModel @Inject constructor(
         }
         val totp = if (item.hasTotp) item.totpConfig() else null
         val posted = quickCopy.show(
+            itemId = item.id,
             title = item.title,
             username = username,
             password = password,
@@ -153,8 +154,17 @@ class ItemDetailViewModel @Inject constructor(
         }
     }
 
+    /** The code was copied: a counter-based one moves on to the next. */
+    fun codeUsed() {
+        val item = _state.value.item?.takeIf { it.isHotp } ?: return
+        if (!repository.isReadOnly) advanceHotp(System.currentTimeMillis(), item.id)
+    }
+
     fun advanceHotp(now: Long) {
-        val id = itemId ?: return
+        itemId?.let { advanceHotp(now, it) }
+    }
+
+    private fun advanceHotp(now: Long, id: String) {
         viewModelScope.launch {
             runCatching { repository.advanceHotp(id, now) }
                 .onFailure { e -> _state.value = _state.value.copy(message = e.userMessage(uiText(R.string.vault_error_save_failed))) }

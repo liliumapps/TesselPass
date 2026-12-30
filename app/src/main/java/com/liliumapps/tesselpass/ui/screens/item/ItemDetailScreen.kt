@@ -278,7 +278,7 @@ fun ItemDetailScreen(
                             val config = item.totpConfig()
                             val code = Totp.generate(config, now)
                             Row(
-                                Modifier.fillMaxWidth().clickable { copy(context.getString(R.string.item_detail_code), code, true) }.padding(horizontal = 16.dp, vertical = 12.dp),
+                                Modifier.fillMaxWidth().clickable { copy(context.getString(R.string.item_detail_code), code, true); viewModel.codeUsed() }.padding(horizontal = 16.dp, vertical = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Column(Modifier.weight(1f)) {
