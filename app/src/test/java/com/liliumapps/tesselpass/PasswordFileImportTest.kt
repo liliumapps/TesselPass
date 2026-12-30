@@ -608,6 +608,32 @@ class PasswordFileImportTest {
         assertEquals(setOf("Department", "Shipping"), item.customFields.filterNot { it.secret }.map { it.label }.toSet())
     }
 
+    @Test
+    fun nestedFoldersStayNested() {
+        val bitwarden = parse(
+            """{"encrypted": false, "folders": [{"id": "f", "name": "Work/Clients"}], "items": [{"type": 2, "name": "N", "folderId": "f", "notes": "x"}]}""",
+        )
+        val lastPass = parse("url,username,password,totp,extra,name,grouping,fav\nhttps://a.example,a,p,,,A,Work\\Clients,0\n", "x.csv")
+        val keepassXc = parse("Group,Title,Username,Password,URL,Notes\nRoot/Work/Clients,A,a,p,,\nRoot,B,b,p,,\n", "x.csv")
+        val xml = parse(
+            "<KeePassFile><Root><Group><Name>DB</Name><Group><Name>Work</Name><Group><Name>Clients</Name>" +
+                "<Entry><String><Key>Title</Key><Value>A</Value></String></Entry></Group></Group></Group></Root></KeePassFile>",
+            "x.xml",
+        )
+        val proton = parse(
+            protonLogin(""""urls": []""", vault = """"folders": [{"folderId": "c", "parentFolderId": "w", "name": "Clients"}, {"folderId": "w", "parentFolderId": null, "name": "Work"}],""")
+                .replace(""""itemId": "i1",""", """"itemId": "i1", "folderId": "c","""),
+        )
+        for (parsed in listOf(bitwarden, lastPass, keepassXc, xml, proton)) {
+            val (work, clients) = parsed.folders
+            assertEquals(parsed.sourceLabel, listOf("Work", "Clients"), parsed.folders.map { it.name })
+            assertEquals(work.id, clients.parentId)
+            assertEquals("Work / Clients", clients.path)
+            assertEquals(clients.id, parsed.items.first().folderId)
+        }
+        assertEquals(null, keepassXc.items[1].folderId)
+    }
+
     private fun buildZip(vararg entries: Pair<String, ByteArray>): ByteArray {
         val out = ByteArrayOutputStream()
         ZipOutputStream(out).use { zos ->

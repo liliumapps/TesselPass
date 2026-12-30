@@ -31,7 +31,7 @@ data class DedupPlan(
 
 /**
  * Matches imported items against existing vault items by UUID or content (registrable site/title +
- * username, or type + title for notes/Wi-Fi/cards) and reuses existing folders by name.
+ * username, or type + title for notes/Wi-Fi/cards) and reuses existing folders by path.
  */
 object ImportDedup {
 
@@ -49,21 +49,18 @@ object ImportDedup {
             matchKey(item)?.let { key -> existingByKey.putIfAbsent(key, item) }
         }
 
-        // Reuse existing folders by case-insensitive path first, then unique leaf name so imports don't duplicate "Work", etc.
+        // Reuse existing folders by case-insensitive path so imports don't duplicate "Work", etc.
         val existingFolderByPath = existingFolders.associateBy { it.path.trim().lowercase() }
-        val existingFolderByName = existingFolders
-            .groupBy { it.name.trim().lowercase() }
-            .mapValues { (_, matches) -> matches.firstOrNull { !it.isNested } ?: matches.first() }
         val folderIdRemap = mutableMapOf<String, String>()
         val newFolders = mutableListOf<Folder>()
         for (folder in parsed.folders) {
             val match = existingFolderByPath[folder.path.trim().lowercase()]
-                ?: existingFolderByName[folder.name.trim().lowercase()]
             if (match != null) {
                 folderIdRemap[folder.id] = match.id
             } else {
                 folderIdRemap[folder.id] = folder.id
-                newFolders += folder
+                // Parents come first in the import, so theirs is already mapped.
+                newFolders += folder.copy(parentId = folder.parentId?.let { folderIdRemap[it] ?: it })
             }
         }
 
@@ -115,7 +112,13 @@ object ImportDedup {
             val targetId = attachmentIdRemap[att.itemId] ?: return@mapNotNull null
             att.copy(itemId = targetId)
         }
-        val usedNewFolderIds = (toAdd + toUpdateById.values).mapNotNullTo(mutableSetOf()) { it.folderId }
+        val newFoldersById = newFolders.associateBy { it.id }
+        val usedNewFolderIds = mutableSetOf<String>()
+        for (item in toAdd + toUpdateById.values) {
+            // With every new folder above it.
+            var folder = newFoldersById[item.folderId]
+            while (folder != null && usedNewFolderIds.add(folder.id)) folder = newFoldersById[folder.parentId]
+        }
         val foldersToAdd = newFolders.filter { it.id in usedNewFolderIds }
 
         return DedupPlan(

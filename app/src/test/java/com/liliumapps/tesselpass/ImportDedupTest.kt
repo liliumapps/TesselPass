@@ -89,4 +89,19 @@ class ImportDedupTest {
         assertEquals(1, plan.toAdd.size)
         assertNotEquals(existingGithub.id, plan.toAdd.single().id)
     }
+
+    @Test
+    fun foldersMatchByPathAndNewOnesComeWithTheirParents() {
+        val nestedWork = Folder(id = "home-work", name = "Work", parentId = "home", path = "Home / Work", depth = 1)
+        val impWork = Folder(id = "imp-work", name = "Work")
+        val impClients = Folder(id = "imp-clients", name = "Clients", parentId = impWork.id, path = "Work / Clients", depth = 1)
+        val note = VaultItem(id = "n", type = ItemType.NOTE, title = "N", folderId = impClients.id, notes = "x")
+        val import = parsed(listOf(note), listOf(impWork, impClients))
+
+        val fresh = ImportDedup.plan(import, emptyList(), listOf(nestedWork), DedupMode.SKIP, 500L)
+        assertEquals(listOf("imp-work", "imp-clients"), fresh.foldersToAdd.map { it.id })
+
+        val reused = ImportDedup.plan(import, emptyList(), listOf(workFolder, nestedWork), DedupMode.SKIP, 500L)
+        assertEquals(listOf("imp-clients" to workFolder.id), reused.foldersToAdd.map { it.id to it.parentId })
+    }
 }

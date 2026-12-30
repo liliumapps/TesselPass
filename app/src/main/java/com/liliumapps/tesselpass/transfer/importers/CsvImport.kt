@@ -24,6 +24,11 @@ object CsvImport {
     private val tagsAliases = setOf("tags", "tag", "labels")
     private val favoriteAliases = setOf("fav", "favorite", "favourite", "starred")
 
+    private const val KEEPASS = "KeePass"
+
+    /** "Work/Clients" (most apps) or "Work\\Clients" (LastPass) as its folders. */
+    private fun folderPath(raw: String): List<String> = raw.split('/', '\\').map { it.trim() }.filter { it.isNotEmpty() }
+
     /** What LastPass writes as the address of a secure note. */
     private const val LASTPASS_NOTE_URL = "http://sn"
 
@@ -93,6 +98,10 @@ object CsvImport {
         ).filter { it >= 0 }.toSet()
 
         val folders = folderCache()
+        // KeePassXC starts every group with the database's root group.
+        val hasRootGroup = sourceLabel == KEEPASS && rows.drop(1).filterNot { row -> row.all { it.isBlank() } }
+            .map { folderPath(it.getOrNull(map.folder).orEmpty()).firstOrNull() }
+            .distinct().let { it.size == 1 && it.single() != null }
         val items = mutableListOf<VaultItem>()
         var skipped = 0
 
@@ -123,7 +132,7 @@ object CsvImport {
                 continue
             }
 
-            val folderId = folders.folderFor(folderName.substringAfterLast('/'))
+            val folderId = folders.folderFor(folderPath(folderName).drop(if (hasRootGroup) 1 else 0))
             val totp = parseTotp(totpRaw)
             val tags = tagsRaw.split(',', ';').map { it.trim() }.filter { it.isNotEmpty() }.distinct()
             val favorite = favRaw == "1" || favRaw.equals("true", ignoreCase = true) || favRaw.equals("yes", ignoreCase = true)
@@ -243,7 +252,7 @@ object CsvImport {
             "otpauth" in set && "title" in set && "url" in set && "tags" !in set -> "Apple Passwords"
             "otpauth" in set && "archived" in set -> "1Password"
             "cardholdername" in set && "cardnumber" in set && "zipcode" in set -> "NordPass"
-            "group" in set && "title" in set && "username" in set && "password" in set -> "KeePass"
+            "group" in set && "title" in set && "username" in set && "password" in set -> KEEPASS
             setOf("name", "url", "username", "password").all { it in set } -> "Browser CSV"
             else -> null
         }

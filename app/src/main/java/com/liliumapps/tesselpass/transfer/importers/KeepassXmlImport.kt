@@ -52,17 +52,12 @@ object KeepassXmlImport {
         val folders = folderCache()
         val items = mutableListOf<VaultItem>()
 
-        fun walkGroup(group: Element, isRoot: Boolean, parentPath: String) {
+        fun walkGroup(group: Element, isRoot: Boolean, parentPath: List<String>) {
             val uuid = childText(group, "UUID")
             if (uuid.isNotEmpty() && (uuid == recycleBinUuid || uuid == templatesUuid)) return
             val groupName = childText(group, "Name").trim()
-            val path = when {
-                isRoot -> ""
-                parentPath.isEmpty() -> groupName
-                groupName.isEmpty() -> parentPath
-                else -> "$parentPath / $groupName"
-            }
-            val folderId = if (isRoot) null else folders.folderFor(path)
+            val path = if (isRoot) emptyList() else parentPath + groupName
+            val folderId = folders.folderFor(path)
 
             for (entry in childElements(group, "Entry")) {
                 if (items.size >= PasswordFileImport.MAX_ITEMS) return
@@ -72,7 +67,7 @@ object KeepassXmlImport {
                 walkGroup(sub, isRoot = false, parentPath = path)
             }
         }
-        walkGroup(rootGroup, isRoot = true, parentPath = "")
+        walkGroup(rootGroup, isRoot = true, parentPath = emptyList())
 
         return ParsedVaultImport(
             sourceLabel = SOURCE,

@@ -243,10 +243,26 @@ object PasswordFileImport {
 
     internal fun folderCache(): MutableMap<String, Folder> = linkedMapOf()
 
-    internal fun MutableMap<String, Folder>.folderFor(rawName: String?): String? {
-        val name = rawName?.trim()?.trim('/')?.takeIf { it.isNotEmpty() } ?: return null
-        val key = name.lowercase()
-        val folder = getOrPut(key) { Folder(name = name, sortOrder = size) }
-        return folder.id
+    /** The top-level folder named [rawName], made on first use; null for a blank name. */
+    internal fun MutableMap<String, Folder>.folderFor(rawName: String?): String? = folderFor(listOfNotNull(rawName))
+
+    /** The folder at the end of [path], with every folder above it, made on first use. */
+    internal fun MutableMap<String, Folder>.folderFor(path: List<String>): String? {
+        var parent: Folder? = null
+        var key = ""
+        for (name in path.map { it.trim() }.filter { it.isNotEmpty() }) {
+            key += "\u0000" + name.lowercase()
+            val above = parent
+            parent = getOrPut(key) {
+                Folder(
+                    name = name,
+                    sortOrder = size,
+                    parentId = above?.id,
+                    path = if (above == null) name else "${above.path} / $name",
+                    depth = if (above == null) 0 else above.depth + 1,
+                )
+            }
+        }
+        return parent?.id
     }
 }

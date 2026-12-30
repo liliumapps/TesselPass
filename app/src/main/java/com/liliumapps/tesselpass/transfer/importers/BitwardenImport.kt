@@ -4,10 +4,11 @@ import app.keemobile.kotpass.database.header.KdfParameters
 import com.liliumapps.tesselpass.credentials.Passkey
 import com.liliumapps.tesselpass.data.kdbx.KdbxKdf
 import com.liliumapps.tesselpass.domain.CustomField
-import com.liliumapps.tesselpass.domain.Folder
 import com.liliumapps.tesselpass.domain.ItemType
 import com.liliumapps.tesselpass.domain.VaultItem
 import com.liliumapps.tesselpass.security.Pbkdf2
+import com.liliumapps.tesselpass.transfer.importers.PasswordFileImport.folderCache
+import com.liliumapps.tesselpass.transfer.importers.PasswordFileImport.folderFor
 import com.liliumapps.tesselpass.transfer.importers.PasswordFileImport.objects
 import com.liliumapps.tesselpass.transfer.importers.PasswordFileImport.optText
 import com.liliumapps.tesselpass.transfer.importers.PasswordFileImport.parseTotp
@@ -164,14 +165,16 @@ object BitwardenImport {
         }
 
     fun parsePlain(root: JSONObject, nowMillis: Long): ParsedVaultImport {
-        val folderIdMap = linkedMapOf<String, Folder>()
+        val folders = folderCache()
+        val folderIdMap = mutableMapOf<String, String>()
         val rawFolders = root.optJSONArray("folders") ?: JSONArray()
         for (i in 0 until rawFolders.length()) {
             val f = rawFolders.optJSONObject(i) ?: continue
             val rawId = f.optText("id")
             val name = f.optText("name").trim()
             if (rawId.isNotEmpty() && name.isNotEmpty()) {
-                folderIdMap[rawId] = Folder(name = name, sortOrder = folderIdMap.size)
+                // Bitwarden nests folders by name: "Work/Clients".
+                folders.folderFor(name.split('/'))?.let { folderIdMap[rawId] = it }
             }
         }
 
@@ -184,22 +187,21 @@ object BitwardenImport {
             if (obj == null) { skipped++; continue }
             items += parseItem(obj, folderIdMap, nowMillis)
         }
-        val usedFolderIds = items.mapNotNullTo(mutableSetOf()) { it.folderId }
         return ParsedVaultImport(
             sourceLabel = SOURCE,
             format = ImportFormat.BITWARDEN_JSON,
             items = items,
-            folders = folderIdMap.values.filter { it.id in usedFolderIds },
+            folders = folders.values.toList(),
             skipped = skipped,
         )
     }
 
-    private fun parseItem(obj: JSONObject, folders: Map<String, Folder>, nowMillis: Long): List<VaultItem> {
+    private fun parseItem(obj: JSONObject, folderIds: Map<String, String>, nowMillis: Long): List<VaultItem> {
         val bwType = obj.optInt("type", 1)
         val title = obj.optText("name").trim()
         val notes = obj.optText("notes")
         val favorite = obj.optBoolean("favorite", false)
-        val folderId = obj.optText("folderId").takeIf { it.isNotEmpty() }?.let { folders[it]?.id }
+        val folderId = obj.optText("folderId").takeIf { it.isNotEmpty() }?.let(folderIds::get)
 
         val customFields = mutableListOf<CustomField>()
         obj.optJSONArray("fields")?.let { arr ->

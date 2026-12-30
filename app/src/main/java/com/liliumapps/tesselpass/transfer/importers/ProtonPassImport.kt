@@ -17,6 +17,7 @@ import org.json.JSONObject
 object ProtonPassImport {
 
     private const val SOURCE = "Proton Pass"
+    private const val MAX_FOLDER_DEPTH = 32
     private val WIFI_SECURITY = mapOf(1 to "WPA", 2 to "WPA2", 3 to "WPA3", 4 to "WEP")
     private val ISO_DAY = Regex("""^\d{4}-\d{2}-\d{2}""")
 
@@ -48,13 +49,16 @@ object ProtonPassImport {
         while (vaultKeys.hasNext()) {
             val vault = vaultsObj.optJSONObject(vaultKeys.next()) ?: continue
             val vaultName = vault.optText("name").trim()
-            val folderId = folders.folderFor(vaultName.takeIf { it.isNotEmpty() && !it.equals("Personal", ignoreCase = true) })
+            val vaultPath = listOfNotNull(vaultName.takeIf { it.isNotEmpty() && !it.equals("Personal", ignoreCase = true) })
+            val subfolders = vault.optJSONArray("folders").objects().associateBy { it.optText("folderId") }
+            fun pathOf(id: String): List<String> = generateSequence(subfolders[id]) { subfolders[it.optText("parentFolderId")] }
+                .take(MAX_FOLDER_DEPTH).map { it.optText("name") }.toList().asReversed()
             val vaultItems = vault.optJSONArray("items") ?: continue
             for (i in 0 until vaultItems.length()) {
                 if (items.size >= PasswordFileImport.MAX_ITEMS) break
                 val raw = vaultItems.optJSONObject(i)
                 if (raw == null || raw.optInt("state", 1) == 2) { skipped++; continue } // state 2 = trashed
-                val parsed = parseItem(raw, folderId, nowMillis)
+                val parsed = parseItem(raw, folders.folderFor(vaultPath + pathOf(raw.optText("folderId"))), nowMillis)
                 if (parsed == null) {
                     skipped++
                 } else {
