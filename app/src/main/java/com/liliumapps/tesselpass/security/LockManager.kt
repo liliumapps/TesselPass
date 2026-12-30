@@ -168,5 +168,6 @@ class LockManager @Inject constructor(
         singleTap.clear()
         autofillHandoff.clear()
         recentSignIns.clear()
+        com.liliumapps.tesselpass.util.VaultTileService.requestRefresh(context)
     }
 }

@@ -34,6 +34,8 @@ import com.liliumapps.tesselpass.ui.screens.trash.TrashScreen
 fun TesselPassNavHost(
     viewModelStoreOwner: ViewModelStoreOwner,
     onLockNow: () -> Unit,
+    shortcutAction: kotlinx.coroutines.flow.StateFlow<com.liliumapps.tesselpass.util.ShortcutAction?> = kotlinx.coroutines.flow.MutableStateFlow(null),
+    onShortcutConsumed: () -> Unit = {},
 ) {
     CompositionLocalProvider(LocalViewModelStoreOwner provides viewModelStoreOwner) {
         val nav = rememberNavController()
@@ -55,6 +57,8 @@ fun TesselPassNavHost(
                 onAddFromTemplate = { template, folder -> nav.navigate(Routes.addFromTemplate(template, folder)) },
                 onManageTemplates = { nav.navigate(Routes.TEMPLATES) },
                 onImportExport = { nav.navigate(Routes.IMPORT_EXPORT) },
+                shortcutAction = shortcutAction,
+                onShortcutConsumed = onShortcutConsumed,
             )
         }
         composable(Routes.ITEM_DETAIL, arguments = listOf(navArgument("id") { type = NavType.StringType })) { entry ->

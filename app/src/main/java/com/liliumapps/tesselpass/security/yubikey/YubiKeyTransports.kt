@@ -12,6 +12,19 @@ import java.io.IOException
 /** Yubico's USB vendor id (res/xml/yubikey_device_filter.xml). */
 const val YUBICO_VENDOR_ID = 0x1050
 
+/** Nitrokey's USB vendor id (Clay Logic / Nitrokey, Yubico-compatible HMAC-SHA1 challenge-response). */
+const val NITROKEY_VENDOR_ID = 0x20A0
+
+/** OnlyKey's USB vendor id (OpenMoko / CryptoTrust, Yubico-compatible HMAC-SHA1 challenge-response). */
+const val ONLYKEY_VENDOR_ID = 0x1D50
+
+/** All USB vendor ids accepted for Yubico-compatible OTP HID challenge-response. */
+val SUPPORTED_CHALLENGE_RESPONSE_VENDOR_IDS: Set<Int> = setOf(
+    YUBICO_VENDOR_ID,
+    NITROKEY_VENDOR_ID,
+    ONLYKEY_VENDOR_ID,
+)
+
 /**
  * A YubiKey plugged in over USB (USB-C, or USB-A through an OTG adapter), spoken to through its
  * OTP HID interface (the keyboard one: class HID, boot subclass, keyboard protocol) with feature
@@ -108,7 +121,9 @@ class UsbYubiKey private constructor(
         private const val SUBCLASS_BOOT = 1
         private const val PROTOCOL_KEYBOARD = 1
 
-        fun isYubiKey(device: UsbDevice): Boolean = device.vendorId == YUBICO_VENDOR_ID && otpInterface(device) != null
+        fun isSupportedVendorId(vendorId: Int): Boolean = vendorId in SUPPORTED_CHALLENGE_RESPONSE_VENDOR_IDS
+
+        fun isYubiKey(device: UsbDevice): Boolean = isSupportedVendorId(device.vendorId) && otpInterface(device) != null
 
         /**
          * A Yubico device without the OTP keyboard interface: a YubiKey whose OTP application is

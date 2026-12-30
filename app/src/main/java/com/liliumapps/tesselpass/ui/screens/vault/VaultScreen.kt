@@ -167,6 +167,8 @@ fun VaultScreen(
     onSelectingChange: (Boolean) -> Unit = {},
     /** Pro: show the full-height left-side notebook folder rail instead of top horizontal tabs. */
     sideFolderRail: Boolean = false,
+    /** Incremented by the Search launcher shortcut to focus the vault search box. */
+    focusSearchTrigger: Int = 0,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val vaultName by viewModel.vaultName.collectAsStateWithLifecycle()
@@ -183,6 +185,12 @@ fun VaultScreen(
     // Without a trash, deleting from the list is for good, so it's confirmed first.
     var deletingForGood by remember { mutableStateOf<String?>(null) }
     var searching by remember { mutableStateOf(false) }
+    val searchFocusRequester = remember { androidx.compose.ui.focus.FocusRequester() }
+    LaunchedEffect(focusSearchTrigger) {
+        if (focusSearchTrigger > 0) {
+            runCatching { searchFocusRequester.requestFocus() }
+        }
+    }
     // Selection mode: the ids picked for a bulk action. Empty means not selecting.
     var picked by rememberSaveable { mutableStateOf(setOf<String>()) }
     // Items that went to the trash or vanished in a merge drop out of the selection.
@@ -311,6 +319,7 @@ fun VaultScreen(
                 filterActive = state.filter != VaultFilter.All,
                 onFilter = { filterSheet = true },
                 onFocus = { searching = it },
+                focusRequester = searchFocusRequester,
                 modifier = Modifier.padding(horizontal = 16.dp),
             )
             if (state.folders.isNotEmpty() && !sideFolderRail) {
@@ -974,12 +983,14 @@ private fun SearchField(
     onFilter: () -> Unit,
     onFocus: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    focusRequester: androidx.compose.ui.focus.FocusRequester? = null,
 ) {
     SearchBox(
         query = query,
         onQuery = onQuery,
         placeholder = placeholder,
         onFocus = onFocus,
+        focusRequester = focusRequester,
         modifier = modifier.padding(top = 4.dp, bottom = 6.dp),
     ) {
         Box {

@@ -77,6 +77,8 @@ fun TesselPassApp(
     onSystemBarAppearanceChange: (Boolean) -> Unit,
     incomingFileUri: kotlinx.coroutines.flow.StateFlow<android.net.Uri?> = kotlinx.coroutines.flow.MutableStateFlow(null),
     onIncomingFileConsumed: () -> Unit = {},
+    shortcutAction: kotlinx.coroutines.flow.StateFlow<com.liliumapps.tesselpass.util.ShortcutAction?> = kotlinx.coroutines.flow.MutableStateFlow(null),
+    onShortcutConsumed: () -> Unit = {},
     appViewModel: AppViewModel = hiltViewModel(),
 ) {
     val uiState by appViewModel.uiState.collectAsStateWithLifecycle()
@@ -150,6 +152,9 @@ fun TesselPassApp(
             if (uiState.phase != AppPhase.LOCKED && uiState.phase != AppPhase.SETUP) {
                 preUnlockPage = LockedPage.UNLOCK
             }
+            if (uiState.phase == AppPhase.UNLOCKED) {
+                com.liliumapps.tesselpass.util.VaultTileService.requestRefresh(context)
+            }
         }
         BackHandler(enabled = preUnlockPage != LockedPage.UNLOCK && (uiState.phase == AppPhase.LOCKED || uiState.phase == AppPhase.SETUP)) {
             preUnlockPage = when (preUnlockPage) {
@@ -178,6 +183,8 @@ fun TesselPassApp(
                                     (context as? Activity)?.finishAndRemoveTask()
                                 }
                             },
+                            shortcutAction = shortcutAction,
+                            onShortcutConsumed = onShortcutConsumed,
                         )
                     }
                 } else if (preUnlockPage != LockedPage.UNLOCK && (uiState.phase == AppPhase.LOCKED || uiState.phase == AppPhase.SETUP)) {

@@ -1755,4 +1755,17 @@ Z przeglądarki: Menedżer haseł › Ustawienia › Eksportuj hasła (.csv), sk
     <string name="emergency_sheet_failed">Nie udało się utworzyć karty awaryjnej</string>
     <string name="emergency_sheet_title">Karta awaryjnego odzyskiwania Tessel Pass</string>
     <string name="emergency_sheet_warning">Wydrukuj tę kartę, wpisz ręcznie hasło główne i przechowuj ją w bezpiecznym miejscu.</string>
+
+    <string name="shortcut_search_short">Szukaj</string>
+    <string name="shortcut_search_long">Przeszukaj sejf</string>
+    <string name="shortcut_codes_short">Kody</string>
+    <string name="shortcut_codes_long">Kody 2FA</string>
+    <string name="shortcut_generator_short">Generator</string>
+    <string name="shortcut_generator_long">Generator haseł</string>
+    <string name="shortcut_lock_short">Zablokuj</string>
+    <string name="shortcut_lock_long">Zablokuj sejf</string>
+    <string name="tile_vault_label">Tessel Pass</string>
+    <string name="tile_lock_vault">Zablokuj sejf</string>
+    <string name="tile_state_unlocked">Odblokowany</string>
+    <string name="tile_state_locked">Zablokowany</string>
 </resources>

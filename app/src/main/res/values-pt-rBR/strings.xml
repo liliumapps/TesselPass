@@ -1725,4 +1725,17 @@ De um navegador: Gerenciador de senhas › Configurações › Exportar senhas (
     <string name="emergency_sheet_failed">Não foi possível criar a folha de emergência</string>
     <string name="emergency_sheet_title">Folha de recuperação de emergência do Tessel Pass</string>
     <string name="emergency_sheet_warning">Imprima esta folha, escreva sua senha mestra à mão e guarde-a em um local seguro.</string>
+
+    <string name="shortcut_search_short">Buscar</string>
+    <string name="shortcut_search_long">Buscar no cofre</string>
+    <string name="shortcut_codes_short">Códigos</string>
+    <string name="shortcut_codes_long">Códigos 2FA</string>
+    <string name="shortcut_generator_short">Gerador</string>
+    <string name="shortcut_generator_long">Gerador de senhas</string>
+    <string name="shortcut_lock_short">Bloquear</string>
+    <string name="shortcut_lock_long">Bloquear cofre</string>
+    <string name="tile_vault_label">Tessel Pass</string>
+    <string name="tile_lock_vault">Bloquear cofre</string>
+    <string name="tile_state_unlocked">Desbloqueado</string>
+    <string name="tile_state_locked">Bloqueado</string>
 </resources>

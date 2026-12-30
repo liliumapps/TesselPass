@@ -1633,4 +1633,17 @@ Per Browser-Export: Passwortmanager › Einstellungen › Passwörter exportiere
     <string name="emergency_sheet_failed">Notfallblatt konnte nicht erstellt werden</string>
     <string name="emergency_sheet_title">Tessel Pass Notfall-Wiederherstellungsblatt</string>
     <string name="emergency_sheet_warning">Drucke dieses Blatt aus, schreibe dein Master-Passwort von Hand auf und bewahre es sicher auf.</string>
+
+    <string name="shortcut_search_short">Suchen</string>
+    <string name="shortcut_search_long">Tresor durchsuchen</string>
+    <string name="shortcut_codes_short">Codes</string>
+    <string name="shortcut_codes_long">2FA-Codes</string>
+    <string name="shortcut_generator_short">Generator</string>
+    <string name="shortcut_generator_long">Passwortgenerator</string>
+    <string name="shortcut_lock_short">Sperren</string>
+    <string name="shortcut_lock_long">Tresor sperren</string>
+    <string name="tile_vault_label">Tessel Pass</string>
+    <string name="tile_lock_vault">Tresor sperren</string>
+    <string name="tile_state_unlocked">Entsperrt</string>
+    <string name="tile_state_locked">Gesperrt</string>
 </resources>

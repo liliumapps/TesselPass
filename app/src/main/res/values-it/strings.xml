@@ -1689,4 +1689,17 @@ Da un browser: Gestore delle password › Impostazioni › Esporta password (.cs
     <string name="emergency_sheet_failed">Impossibile creare il foglio di emergenza</string>
     <string name="emergency_sheet_title">Foglio di recupero di emergenza Tessel Pass</string>
     <string name="emergency_sheet_warning">Stampa questo foglio, scrivi la tua password principale a mano e conservalo in un luogo sicuro.</string>
+
+    <string name="shortcut_search_short">Cerca</string>
+    <string name="shortcut_search_long">Cerca nella cassaforte</string>
+    <string name="shortcut_codes_short">Codici</string>
+    <string name="shortcut_codes_long">Codici 2FA</string>
+    <string name="shortcut_generator_short">Generatore</string>
+    <string name="shortcut_generator_long">Generatore di password</string>
+    <string name="shortcut_lock_short">Blocca</string>
+    <string name="shortcut_lock_long">Blocca cassaforte</string>
+    <string name="tile_vault_label">Tessel Pass</string>
+    <string name="tile_lock_vault">Blocca cassaforte</string>
+    <string name="tile_state_unlocked">Sbloccata</string>
+    <string name="tile_state_locked">Bloccata</string>
 </resources>

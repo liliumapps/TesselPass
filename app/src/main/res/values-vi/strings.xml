@@ -1572,4 +1572,17 @@ Từ trình duyệt: Trình quản lý mật khẩu › Cài đặt › Xuất m
     <string name="emergency_sheet_failed">Không thể tạo phiếu khôi phục khẩn cấp</string>
     <string name="emergency_sheet_title">Phiếu khôi phục khẩn cấp Tessel Pass</string>
     <string name="emergency_sheet_warning">In phiếu này ra, viết tay mật khẩu chính của bạn và cất giữ ở nơi an toàn.</string>
+
+    <string name="shortcut_search_short">Tìm kiếm</string>
+    <string name="shortcut_search_long">Tìm trong kho</string>
+    <string name="shortcut_codes_short">Mã</string>
+    <string name="shortcut_codes_long">Mã 2FA</string>
+    <string name="shortcut_generator_short">Tạo mật khẩu</string>
+    <string name="shortcut_generator_long">Trình tạo mật khẩu</string>
+    <string name="shortcut_lock_short">Khóa</string>
+    <string name="shortcut_lock_long">Khóa kho</string>
+    <string name="tile_vault_label">Tessel Pass</string>
+    <string name="tile_lock_vault">Khóa kho</string>
+    <string name="tile_state_unlocked">Đã mở khóa</string>
+    <string name="tile_state_locked">Đã khóa</string>
 </resources>

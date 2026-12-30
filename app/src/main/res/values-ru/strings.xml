@@ -1755,4 +1755,17 @@
     <string name="emergency_sheet_failed">Не удалось создать лист восстановления</string>
     <string name="emergency_sheet_title">Лист экстренного восстановления Tessel Pass</string>
     <string name="emergency_sheet_warning">Распечатайте этот лист, впишите мастер-пароль от руки и храните его в надёжном месте.</string>
+
+    <string name="shortcut_search_short">Поиск</string>
+    <string name="shortcut_search_long">Поиск по хранилищу</string>
+    <string name="shortcut_codes_short">Коды</string>
+    <string name="shortcut_codes_long">Коды 2FA</string>
+    <string name="shortcut_generator_short">Генератор</string>
+    <string name="shortcut_generator_long">Генератор паролей</string>
+    <string name="shortcut_lock_short">Заблокировать</string>
+    <string name="shortcut_lock_long">Заблокировать хранилище</string>
+    <string name="tile_vault_label">Tessel Pass</string>
+    <string name="tile_lock_vault">Заблокировать</string>
+    <string name="tile_state_unlocked">Разблокировано</string>
+    <string name="tile_state_locked">Заблокировано</string>
 </resources>

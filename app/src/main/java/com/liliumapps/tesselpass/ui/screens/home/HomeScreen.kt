@@ -28,7 +28,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -58,9 +60,11 @@ import com.liliumapps.tesselpass.ui.design.paperDotGrid
 import com.liliumapps.tesselpass.ui.navigation.HomeTab
 import com.liliumapps.tesselpass.ui.scan.QrScanDialog
 import com.liliumapps.tesselpass.ui.screens.codes.CodesScreen
+import com.liliumapps.tesselpass.ui.screens.generator.GeneratorSheet
 import com.liliumapps.tesselpass.ui.screens.vault.VaultScreen
 import com.liliumapps.tesselpass.ui.theme.ext
 import com.liliumapps.tesselpass.util.ScanHandoff
+import com.liliumapps.tesselpass.util.ShortcutAction
 import javax.inject.Inject
 
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -100,10 +104,37 @@ fun HomeScreen(
     onAddFromTemplate: (templateId: String, folder: String?) -> Unit = { _, _ -> },
     onManageTemplates: () -> Unit = {},
     onImportExport: () -> Unit = {},
+    shortcutAction: StateFlow<ShortcutAction?> = kotlinx.coroutines.flow.MutableStateFlow(null),
+    onShortcutConsumed: () -> Unit = {},
 ) {
     var tab by rememberSaveable { mutableStateOf(HomeTab.VAULT) }
     var newItem by rememberSaveable { mutableStateOf(false) }
     var scanningCode by rememberSaveable { mutableStateOf(false) }
+    var showGenerator by rememberSaveable { mutableStateOf(false) }
+    var focusSearchTrigger by remember { mutableIntStateOf(0) }
+    val pendingShortcut by shortcutAction.collectAsStateWithLifecycle()
+    LaunchedEffect(pendingShortcut) {
+        when (pendingShortcut) {
+            ShortcutAction.SEARCH -> {
+                tab = HomeTab.VAULT
+                focusSearchTrigger++
+                onShortcutConsumed()
+            }
+            ShortcutAction.CODES -> {
+                tab = HomeTab.CODES
+                onShortcutConsumed()
+            }
+            ShortcutAction.GENERATOR -> {
+                showGenerator = true
+                onShortcutConsumed()
+            }
+            ShortcutAction.LOCK -> {
+                onShortcutConsumed()
+                onLockNow()
+            }
+            null -> Unit
+        }
+    }
     // While items are selected in the vault, its own action bar replaces this one.
     var selecting by remember { mutableStateOf(false) }
     val sideFolderRail by viewModel.sideFolderRail.collectAsStateWithLifecycle()
@@ -124,6 +155,7 @@ fun HomeScreen(
                 onImportExport = onImportExport,
                 onSelectingChange = { selecting = it },
                 sideFolderRail = sideFolderRail,
+                focusSearchTrigger = focusSearchTrigger,
             )
             HomeTab.CODES -> CodesScreen(onItem = onItem, onSettings = onSettings, onAddCode = { scanningCode = true })
         }
@@ -182,6 +214,13 @@ fun HomeScreen(
                 )
             }
         }
+    }
+
+    if (showGenerator) {
+        GeneratorSheet(
+            onUse = null,
+            onDismiss = { showGenerator = false },
+        )
     }
 
     if (scanningCode) {

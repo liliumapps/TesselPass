@@ -1725,4 +1725,17 @@ Desde navegador: abre Gestor de contraseñas › Ajustes › Exportar contraseñ
     <string name="emergency_sheet_failed">No se pudo crear la hoja de emergencia</string>
     <string name="emergency_sheet_title">Hoja de recuperación de emergencia de Tessel Pass</string>
     <string name="emergency_sheet_warning">Imprime esta hoja, escribe tu contraseña maestra a mano y guárdala en un lugar seguro.</string>
+
+    <string name="shortcut_search_short">Buscar</string>
+    <string name="shortcut_search_long">Buscar en la bóveda</string>
+    <string name="shortcut_codes_short">Códigos</string>
+    <string name="shortcut_codes_long">Códigos 2FA</string>
+    <string name="shortcut_generator_short">Generador</string>
+    <string name="shortcut_generator_long">Generador de contraseñas</string>
+    <string name="shortcut_lock_short">Bloquear</string>
+    <string name="shortcut_lock_long">Bloquear bóveda</string>
+    <string name="tile_vault_label">Tessel Pass</string>
+    <string name="tile_lock_vault">Bloquear bóveda</string>
+    <string name="tile_state_unlocked">Desbloqueada</string>
+    <string name="tile_state_locked">Bloqueada</string>
 </resources>

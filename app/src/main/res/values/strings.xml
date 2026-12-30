@@ -2066,4 +2066,17 @@ From a browser export: open Password Manager › Settings › Export passwords (
     <string name="emergency_sheet_failed">Couldn\'t create emergency sheet</string>
     <string name="emergency_sheet_title">Tessel Pass Emergency Recovery Sheet</string>
     <string name="emergency_sheet_warning">Print this sheet, write your master password by hand, and store it in a safe place.</string>
+
+    <string name="shortcut_search_short">Search</string>
+    <string name="shortcut_search_long">Search vault</string>
+    <string name="shortcut_codes_short">Codes</string>
+    <string name="shortcut_codes_long">2FA codes</string>
+    <string name="shortcut_generator_short">Generator</string>
+    <string name="shortcut_generator_long">Password generator</string>
+    <string name="shortcut_lock_short">Lock</string>
+    <string name="shortcut_lock_long">Lock vault</string>
+    <string name="tile_vault_label">Tessel Pass</string>
+    <string name="tile_lock_vault">Lock vault</string>
+    <string name="tile_state_unlocked">Unlocked</string>
+    <string name="tile_state_locked">Locked</string>
 </resources>

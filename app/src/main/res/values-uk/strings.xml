@@ -1755,4 +1755,17 @@
     <string name="emergency_sheet_failed">Не вдалося створити аркуш відновлення</string>
     <string name="emergency_sheet_title">Аркуш екстреного відновлення Tessel Pass</string>
     <string name="emergency_sheet_warning">Роздрукуйте цей аркуш, впишіть головний пароль від руки та зберігайте його в надійному місці.</string>
+
+    <string name="shortcut_search_short">Пошук</string>
+    <string name="shortcut_search_long">Пошук у сховищі</string>
+    <string name="shortcut_codes_short">Коди</string>
+    <string name="shortcut_codes_long">Коди 2FA</string>
+    <string name="shortcut_generator_short">Генератор</string>
+    <string name="shortcut_generator_long">Генератор паролів</string>
+    <string name="shortcut_lock_short">Заблокувати</string>
+    <string name="shortcut_lock_long">Заблокувати сховище</string>
+    <string name="tile_vault_label">Tessel Pass</string>
+    <string name="tile_lock_vault">Заблокувати</string>
+    <string name="tile_state_unlocked">Розблоковано</string>
+    <string name="tile_state_locked">Заблоковано</string>
 </resources>

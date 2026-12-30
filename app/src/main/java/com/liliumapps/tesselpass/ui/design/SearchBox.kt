@@ -26,6 +26,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.ImeAction
@@ -44,6 +46,7 @@ fun SearchBox(
     modifier: Modifier = Modifier,
     onFocus: (Boolean) -> Unit = {},
     onSearch: (() -> Unit)? = null,
+    focusRequester: FocusRequester? = null,
     actions: (@Composable RowScope.() -> Unit)? = null,
 ) {
     Row(
@@ -69,7 +72,10 @@ fun SearchBox(
                 cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                 keyboardOptions = KeyboardOptions(imeAction = if (onSearch != null) ImeAction.Done else ImeAction.Search),
                 keyboardActions = KeyboardActions(onAny = { onSearch?.invoke() }),
-                modifier = Modifier.fillMaxWidth().onFocusChanged { onFocus(it.isFocused) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
+                    .onFocusChanged { onFocus(it.isFocused) },
             )
         }
         if (query.isNotEmpty()) {

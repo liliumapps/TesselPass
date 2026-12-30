@@ -1689,4 +1689,17 @@ Depuis un navigateur : Gestionnaire de mots de passe › Paramètres › Exporte
     <string name="emergency_sheet_failed">Impossible de créer la fiche d\'urgence</string>
     <string name="emergency_sheet_title">Fiche de récupération d\'urgence Tessel Pass</string>
     <string name="emergency_sheet_warning">Imprimez cette fiche, écrivez votre mot de passe principal à la main et rangez-la en lieu sûr.</string>
+
+    <string name="shortcut_search_short">Rechercher</string>
+    <string name="shortcut_search_long">Rechercher dans le coffre</string>
+    <string name="shortcut_codes_short">Codes</string>
+    <string name="shortcut_codes_long">Codes 2FA</string>
+    <string name="shortcut_generator_short">Générateur</string>
+    <string name="shortcut_generator_long">Générateur de mots de passe</string>
+    <string name="shortcut_lock_short">Verrouiller</string>
+    <string name="shortcut_lock_long">Verrouiller le coffre</string>
+    <string name="tile_vault_label">Tessel Pass</string>
+    <string name="tile_lock_vault">Verrouiller le coffre</string>
+    <string name="tile_state_unlocked">Déverrouillé</string>
+    <string name="tile_state_locked">Verrouillé</string>
 </resources>

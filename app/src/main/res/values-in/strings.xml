@@ -1572,4 +1572,17 @@ Dari peramban: buka Pengelola Kata Sandi › Setelan › Ekspor kata sandi (.csv
     <string name="emergency_sheet_failed">Tidak dapat membuat lembar darurat</string>
     <string name="emergency_sheet_title">Lembar Pemulihan Darurat Tessel Pass</string>
     <string name="emergency_sheet_warning">Cetak lembar ini, tulis sandi utama Anda dengan tangan, dan simpan di tempat aman.</string>
+
+    <string name="shortcut_search_short">Cari</string>
+    <string name="shortcut_search_long">Cari brankas</string>
+    <string name="shortcut_codes_short">Kode</string>
+    <string name="shortcut_codes_long">Kode 2FA</string>
+    <string name="shortcut_generator_short">Pembuat</string>
+    <string name="shortcut_generator_long">Pembuat sandi</string>
+    <string name="shortcut_lock_short">Kunci</string>
+    <string name="shortcut_lock_long">Kunci brankas</string>
+    <string name="tile_vault_label">Tessel Pass</string>
+    <string name="tile_lock_vault">Kunci brankas</string>
+    <string name="tile_state_unlocked">Terbuka</string>
+    <string name="tile_state_locked">Terkunci</string>
 </resources>

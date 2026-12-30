@@ -217,6 +217,18 @@
             android:windowSoftInputMode="adjustResize"
             tools:targetApi="34" />
 
+        <!-- Quick Settings tile: shows lock status and locks or opens the vault in one tap. -->
+        <service
+            android:name=".util.VaultTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_autofill_lock"
+            android:label="@string/tile_vault_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
         <!-- Temporary local copy-from-notification action receiver (never exported). -->
         <receiver
             android:name=".util.QuickCopyReceiver"
