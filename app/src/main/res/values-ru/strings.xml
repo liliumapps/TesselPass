@@ -264,32 +264,6 @@
     <string name="backup_merge_kdbx">Объединить с файлом .kdbx</string>
     <string name="backup_merge_kdbx_subtitle">Из KeePassXC или другого экспорта Tessel Pass</string>
     <string name="backup_transfer_title">Импортировать из %1$s?</string>
-    <string name="backup_transfer_nothing_new">Нечего добавить.</string>
-    <plurals name="backup_transfer_added">
-        <item quantity="one">Будет добавлена %d запись.</item>
-        <item quantity="few">Будут добавлены %d записи.</item>
-        <item quantity="many">Будет добавлено %d записей.</item>
-        <item quantity="other">Будет добавлено %d записи.</item>
-    </plurals>
-    <string name="backup_transfer_added_in_folders">Будет добавлено: %1$s (%2$s).</string>
-    <plurals name="backup_transfer_item_count">
-        <item quantity="one">%d запись</item>
-        <item quantity="few">%d записи</item>
-        <item quantity="many">%d записей</item>
-        <item quantity="other">%d записи</item>
-    </plurals>
-    <plurals name="backup_transfer_folder_count">
-        <item quantity="one">%d папка</item>
-        <item quantity="few">%d папки</item>
-        <item quantity="many">%d папок</item>
-        <item quantity="other">%d папки</item>
-    </plurals>
-    <plurals name="backup_transfer_already_here">
-        <item quantity="one">%d уже имеющаяся запись останется без изменений.</item>
-        <item quantity="few">%d уже имеющиеся записи останутся без изменений.</item>
-        <item quantity="many">%d уже имеющихся записей останутся без изменений.</item>
-        <item quantity="other">%d уже имеющейся записи останутся без изменений.</item>
-    </plurals>
     <plurals name="backup_transfer_skipped">
         <item quantity="one">%d запись не удалось прочитать, она будет пропущена.</item>
         <item quantity="few">%d записи не удалось прочитать, они будут пропущены.</item>
@@ -307,12 +281,6 @@
     <string name="backup_merge_button">Объединить с этим хранилищем</string>
     <string name="backup_import_failed_reason">Не удалось импортировать: %1$s</string>
     <string name="backup_other_app_no_answer">другое приложение не ответило</string>
-    <plurals name="backup_imported_from">
-        <item quantity="one">Импортирована %1$d запись из %2$s</item>
-        <item quantity="few">Импортированы %1$d записи из %2$s</item>
-        <item quantity="many">Импортировано %1$d записей из %2$s</item>
-        <item quantity="other">Импортировано %1$d записи из %2$s</item>
-    </plurals>
     <string name="backup_import_failed">Ошибка импорта</string>
     <string name="backup_export_failed">Ошибка экспорта</string>
     <string name="backup_could_not_open_file">Не удалось открыть файл</string>

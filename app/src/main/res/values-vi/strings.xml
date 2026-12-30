@@ -249,20 +249,6 @@
     <string name="backup_merge_kdbx">Hợp nhất tệp .kdbx</string>
     <string name="backup_merge_kdbx_subtitle">Từ KeePassXC hoặc một bản xuất Tessel Pass khác</string>
     <string name="backup_transfer_title">Nhập từ %1$s?</string>
-    <string name="backup_transfer_nothing_new">Không có gì mới để thêm.</string>
-    <plurals name="backup_transfer_added">
-        <item quantity="other">Sẽ thêm %d mục.</item>
-    </plurals>
-    <string name="backup_transfer_added_in_folders">Sẽ thêm %1$s, trong %2$s.</string>
-    <plurals name="backup_transfer_item_count">
-        <item quantity="other">%d mục</item>
-    </plurals>
-    <plurals name="backup_transfer_folder_count">
-        <item quantity="other">%d thư mục</item>
-    </plurals>
-    <plurals name="backup_transfer_already_here">
-        <item quantity="other">%d mục bạn đã có sẽ được giữ nguyên.</item>
-    </plurals>
     <plurals name="backup_transfer_skipped">
         <item quantity="other">%d mục không đọc được và sẽ bị bỏ qua.</item>
     </plurals>
@@ -277,9 +263,6 @@
     <string name="backup_merge_button">Hợp nhất vào kho này</string>
     <string name="backup_import_failed_reason">Không thể nhập: %1$s</string>
     <string name="backup_other_app_no_answer">ứng dụng kia không phản hồi</string>
-    <plurals name="backup_imported_from">
-        <item quantity="other">Đã nhập %1$d mục từ %2$s</item>
-    </plurals>
     <string name="backup_import_failed">Nhập không thành công</string>
     <string name="backup_export_failed">Xuất không thành công</string>
     <string name="backup_could_not_open_file">Không thể mở tệp</string>

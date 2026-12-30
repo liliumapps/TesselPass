@@ -254,24 +254,6 @@
     <string name="backup_merge_kdbx">.kdbx-Datei zusammenführen</string>
     <string name="backup_merge_kdbx_subtitle">Aus KeePassXC oder einem anderen Tessel Pass-Export</string>
     <string name="backup_transfer_title">Aus %1$s importieren?</string>
-    <string name="backup_transfer_nothing_new">Nichts Neues hinzuzufügen.</string>
-    <plurals name="backup_transfer_added">
-        <item quantity="one">%d Eintrag wird hinzugefügt.</item>
-        <item quantity="other">%d Einträge werden hinzugefügt.</item>
-    </plurals>
-    <string name="backup_transfer_added_in_folders">Hinzu kommen: %1$s in %2$s.</string>
-    <plurals name="backup_transfer_item_count">
-        <item quantity="one">%d Eintrag</item>
-        <item quantity="other">%d Einträge</item>
-    </plurals>
-    <plurals name="backup_transfer_folder_count">
-        <item quantity="one">%d Ordner</item>
-        <item quantity="other">%d Ordnern</item>
-    </plurals>
-    <plurals name="backup_transfer_already_here">
-        <item quantity="one">%d vorhandener Eintrag bleibt unverändert.</item>
-        <item quantity="other">%d vorhandene Einträge bleiben unverändert.</item>
-    </plurals>
     <plurals name="backup_transfer_skipped">
         <item quantity="one">%d konnte nicht gelesen werden und wird übersprungen.</item>
         <item quantity="other">%d konnten nicht gelesen werden und werden übersprungen.</item>
@@ -287,10 +269,6 @@
     <string name="backup_merge_button">In diesen Tresor zusammenführen</string>
     <string name="backup_import_failed_reason">Import fehlgeschlagen: %1$s</string>
     <string name="backup_other_app_no_answer">die andere App hat nicht geantwortet</string>
-    <plurals name="backup_imported_from">
-        <item quantity="one">%1$d Eintrag aus %2$s importiert</item>
-        <item quantity="other">%1$d Einträge aus %2$s importiert</item>
-    </plurals>
     <string name="backup_import_failed">Import fehlgeschlagen</string>
     <string name="backup_export_failed">Export fehlgeschlagen</string>
     <string name="backup_could_not_open_file">Datei konnte nicht geöffnet werden</string>

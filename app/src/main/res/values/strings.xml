@@ -291,26 +291,6 @@
     <string name="backup_merge_kdbx_subtitle">From KeePassXC or another Tessel Pass export</string>
     <!-- %1$s is the other password manager's name. -->
     <string name="backup_transfer_title">Import from %1$s?</string>
-    <string name="backup_transfer_nothing_new">Nothing new to add.</string>
-    <plurals name="backup_transfer_added">
-        <item quantity="one">%d item will be added.</item>
-        <item quantity="other">%d items will be added.</item>
-    </plurals>
-    <!-- %1$s is backup_transfer_item_count ("3 items"), %2$s is backup_transfer_folder_count ("2 folders"). -->
-    <string name="backup_transfer_added_in_folders">%1$s will be added, in %2$s.</string>
-    <plurals name="backup_transfer_item_count">
-        <item quantity="one">%d item</item>
-        <item quantity="other">%d items</item>
-    </plurals>
-    <plurals name="backup_transfer_folder_count">
-        <item quantity="one">%d folder</item>
-        <item quantity="other">%d folders</item>
-    </plurals>
-    <!-- %d items from the other app that are already in the vault. -->
-    <plurals name="backup_transfer_already_here">
-        <item quantity="one">%d you already have will be left as it is.</item>
-        <item quantity="other">%d you already have will be left as they are.</item>
-    </plurals>
     <plurals name="backup_transfer_skipped">
         <item quantity="one">%d couldn\'t be read and will be skipped.</item>
         <item quantity="other">%d couldn\'t be read and will be skipped.</item>
@@ -328,11 +308,6 @@
     <!-- %1$s is the reason, e.g. backup_other_app_no_answer. -->
     <string name="backup_import_failed_reason">Couldn\'t import: %1$s</string>
     <string name="backup_other_app_no_answer">the other app didn\'t answer</string>
-    <!-- %1$d is the number of items, %2$s the other password manager's name. -->
-    <plurals name="backup_imported_from">
-        <item quantity="one">Imported %1$d item from %2$s</item>
-        <item quantity="other">Imported %1$d items from %2$s</item>
-    </plurals>
     <string name="backup_import_failed">Import failed</string>
     <string name="backup_export_failed">Export failed</string>
     <string name="backup_could_not_open_file">Could not open file</string>

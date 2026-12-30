@@ -264,32 +264,6 @@
     <string name="backup_merge_kdbx">Об\'єднати з файлом .kdbx</string>
     <string name="backup_merge_kdbx_subtitle">З KeePassXC або іншого експорту Tessel Pass</string>
     <string name="backup_transfer_title">Імпортувати з %1$s?</string>
-    <string name="backup_transfer_nothing_new">Нічого нового додавати.</string>
-    <plurals name="backup_transfer_added">
-        <item quantity="one">Буде додано %d запис.</item>
-        <item quantity="few">Буде додано %d записи.</item>
-        <item quantity="many">Буде додано %d записів.</item>
-        <item quantity="other">Буде додано %d запису.</item>
-    </plurals>
-    <string name="backup_transfer_added_in_folders">Буде додано: %1$s (%2$s).</string>
-    <plurals name="backup_transfer_item_count">
-        <item quantity="one">%d запис</item>
-        <item quantity="few">%d записи</item>
-        <item quantity="many">%d записів</item>
-        <item quantity="other">%d запису</item>
-    </plurals>
-    <plurals name="backup_transfer_folder_count">
-        <item quantity="one">%d папка</item>
-        <item quantity="few">%d папки</item>
-        <item quantity="many">%d папок</item>
-        <item quantity="other">%d папки</item>
-    </plurals>
-    <plurals name="backup_transfer_already_here">
-        <item quantity="one">%d наявний запис залишиться без змін.</item>
-        <item quantity="few">%d наявні записи залишаться без змін.</item>
-        <item quantity="many">%d наявних записів залишаться без змін.</item>
-        <item quantity="other">%d наявного запису залишаться без змін.</item>
-    </plurals>
     <plurals name="backup_transfer_skipped">
         <item quantity="one">%d запис не вдалося прочитати, його буде пропущено.</item>
         <item quantity="few">%d записи не вдалося прочитати, їх буде пропущено.</item>
@@ -307,12 +281,6 @@
     <string name="backup_merge_button">Об\'єднати з цим сховищем</string>
     <string name="backup_import_failed_reason">Не вдалося імпортувати: %1$s</string>
     <string name="backup_other_app_no_answer">інший додаток не відповів</string>
-    <plurals name="backup_imported_from">
-        <item quantity="one">Імпортовано %1$d запис із %2$s</item>
-        <item quantity="few">Імпортовано %1$d записи з %2$s</item>
-        <item quantity="many">Імпортовано %1$d записів із %2$s</item>
-        <item quantity="other">Імпортовано %1$d запису з %2$s</item>
-    </plurals>
     <string name="backup_import_failed">Помилка імпорту</string>
     <string name="backup_export_failed">Помилка експорту</string>
     <string name="backup_could_not_open_file">Не вдалося відкрити файл</string>

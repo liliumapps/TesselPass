@@ -15,8 +15,6 @@ import kotlinx.coroutines.withContext
 import com.liliumapps.tesselpass.data.kdbx.Kdbx
 import com.liliumapps.tesselpass.data.repository.SettingsRepository
 import com.liliumapps.tesselpass.data.repository.VaultRepository
-import com.liliumapps.tesselpass.domain.Folder
-import com.liliumapps.tesselpass.domain.VaultItem
 import com.liliumapps.tesselpass.security.PersonCheck
 import com.liliumapps.tesselpass.security.VaultCrypto
 import com.liliumapps.tesselpass.security.yubikey.YubiKeySession
@@ -28,6 +26,7 @@ import com.liliumapps.tesselpass.transfer.importers.DedupMode
 import com.liliumapps.tesselpass.transfer.importers.DedupPlan
 import com.liliumapps.tesselpass.transfer.importers.FileImportState
 import com.liliumapps.tesselpass.transfer.importers.ImportDedup
+import com.liliumapps.tesselpass.transfer.importers.ImportFormat
 import com.liliumapps.tesselpass.transfer.importers.ImportFormatException
 import com.liliumapps.tesselpass.transfer.importers.ImportWrongPasswordException
 import com.liliumapps.tesselpass.transfer.importers.ParsedVaultImport
@@ -48,13 +47,11 @@ data class ImportExportUiState(
     val busy: Boolean = false,
     val message: UiText? = null,
     val error: UiText? = null,
-    /** Items another password manager sent, waiting for the user to confirm the import. */
-    val transfer: TransferPreview? = null,
     /** Encrypted password-manager export file waiting for its password. */
     val filePassword: FilePasswordPrompt? = null,
     /** Unknown CSV file waiting for column mapping. */
     val csvMapping: FileImportState.NeedsCsvMapping? = null,
-    /** Parsed file import ready to preview with deduplication options. */
+    /** What a file or another password manager holds, ready to preview with deduplication options. */
     val filePreview: FileImportPreview? = null,
     /** What the import just did, shown until dismissed. */
     val importResult: ImportResult? = null,
@@ -70,8 +67,6 @@ data class PlainExportCheck(
     val busy: Boolean = false,
     val passed: Boolean = false,
 )
-
-data class TransferPreview(val source: String, val items: List<VaultItem>, val folders: List<Folder>, val alreadyHere: Int, val skipped: Int)
 
 data class FilePasswordPrompt(val sourceLabel: String, val error: UiText? = null)
 
@@ -276,10 +271,9 @@ class ImportExportViewModel @Inject constructor(
 
     private suspend fun previewCxfJson(json: String, source: String) {
         val result = withContext(Dispatchers.Default) { CxfCodec.import(json, System.currentTimeMillis()) }
-        val have = repository.items.value.map { it.id }.toSet()
-        val fresh = result.items.filter { it.id !in have }
-        val usedFolders = result.folders.filter { f -> fresh.any { it.folderId == f.id } }
-        _state.value = ImportExportUiState(transfer = TransferPreview(source, fresh, usedFolders, result.items.size - fresh.size, result.skipped))
+        pendingImportFileName = ""
+        // Android passes the entries on encrypted: there's no file to delete afterwards.
+        showFilePreview(ParsedVaultImport(source, ImportFormat.CXF_JSON, result.items, result.folders, skipped = result.skipped), wasEncrypted = true)
     }
 
     private val _plainExport = MutableStateFlow<PlainExportCheck?>(null)
@@ -372,22 +366,6 @@ class ImportExportViewModel @Inject constructor(
         }
         return out.toByteArray()
     }
-
-    fun confirmTransfer() {
-        val preview = _state.value.transfer ?: return
-        viewModelScope.launch {
-            _state.value = ImportExportUiState(busy = true)
-            try {
-                repository.addAll(preview.items, preview.folders)
-                val n = preview.items.size
-                _state.value = ImportExportUiState(message = uiPlural(R.plurals.backup_imported_from, n, n, preview.source))
-            } catch (e: Exception) {
-                _state.value = ImportExportUiState(error = e.userMessage(uiText(R.string.backup_import_failed)))
-            }
-        }
-    }
-
-    fun cancelTransfer() { _state.value = ImportExportUiState() }
 
     private val _state = MutableStateFlow(ImportExportUiState())
     val state: StateFlow<ImportExportUiState> = _state.asStateFlow()

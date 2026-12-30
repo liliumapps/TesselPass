@@ -254,24 +254,6 @@
     <string name="backup_merge_kdbx">Bir .kdbx dosyasını birleştir</string>
     <string name="backup_merge_kdbx_subtitle">KeePassXC\'den veya başka bir Tessel Pass dışa aktarımından</string>
     <string name="backup_transfer_title">%1$s uygulamasından içe aktarılsın mı?</string>
-    <string name="backup_transfer_nothing_new">Eklenecek yeni bir şey yok.</string>
-    <plurals name="backup_transfer_added">
-        <item quantity="one">%d öğe eklenecek.</item>
-        <item quantity="other">%d öğe eklenecek.</item>
-    </plurals>
-    <string name="backup_transfer_added_in_folders">%1$s, %2$s içinde eklenecek.</string>
-    <plurals name="backup_transfer_item_count">
-        <item quantity="one">%d öğe</item>
-        <item quantity="other">%d öğe</item>
-    </plurals>
-    <plurals name="backup_transfer_folder_count">
-        <item quantity="one">%d klasör</item>
-        <item quantity="other">%d klasör</item>
-    </plurals>
-    <plurals name="backup_transfer_already_here">
-        <item quantity="one">Zaten sahip olduğunuz %d öğe olduğu gibi bırakılacak.</item>
-        <item quantity="other">Zaten sahip olduğunuz %d öğe olduğu gibi bırakılacak.</item>
-    </plurals>
     <plurals name="backup_transfer_skipped">
         <item quantity="one">%d öğe okunamadı ve atlanacak.</item>
         <item quantity="other">%d öğe okunamadı ve atlanacak.</item>
@@ -287,10 +269,6 @@
     <string name="backup_merge_button">Bu kasayla birleştir</string>
     <string name="backup_import_failed_reason">İçe aktarılamadı: %1$s</string>
     <string name="backup_other_app_no_answer">diğer uygulama yanıt vermedi</string>
-    <plurals name="backup_imported_from">
-        <item quantity="one">%2$s uygulamasından %1$d öğe içe aktarıldı</item>
-        <item quantity="other">%2$s uygulamasından %1$d öğe içe aktarıldı</item>
-    </plurals>
     <string name="backup_import_failed">İçe aktarma başarısız oldu</string>
     <string name="backup_export_failed">Dışa aktarma başarısız oldu</string>
     <string name="backup_could_not_open_file">Dosya açılamadı</string>

@@ -249,20 +249,6 @@
     <string name="backup_merge_kdbx">Gabungkan file .kdbx</string>
     <string name="backup_merge_kdbx_subtitle">Dari KeePassXC atau ekspor Tessel Pass lainnya</string>
     <string name="backup_transfer_title">Impor dari %1$s?</string>
-    <string name="backup_transfer_nothing_new">Tidak ada yang baru untuk ditambahkan.</string>
-    <plurals name="backup_transfer_added">
-        <item quantity="other">%d item akan ditambahkan.</item>
-    </plurals>
-    <string name="backup_transfer_added_in_folders">%1$s akan ditambahkan, dalam %2$s.</string>
-    <plurals name="backup_transfer_item_count">
-        <item quantity="other">%d item</item>
-    </plurals>
-    <plurals name="backup_transfer_folder_count">
-        <item quantity="other">%d folder</item>
-    </plurals>
-    <plurals name="backup_transfer_already_here">
-        <item quantity="other">%d item yang sudah Anda miliki akan dibiarkan apa adanya.</item>
-    </plurals>
     <plurals name="backup_transfer_skipped">
         <item quantity="other">%d item tidak dapat dibaca dan akan dilewati.</item>
     </plurals>
@@ -277,9 +263,6 @@
     <string name="backup_merge_button">Gabungkan ke brankas ini</string>
     <string name="backup_import_failed_reason">Tidak dapat mengimpor: %1$s</string>
     <string name="backup_other_app_no_answer">aplikasi lain tidak merespons</string>
-    <plurals name="backup_imported_from">
-        <item quantity="other">%1$d item diimpor dari %2$s</item>
-    </plurals>
     <string name="backup_import_failed">Impor gagal</string>
     <string name="backup_export_failed">Ekspor gagal</string>
     <string name="backup_could_not_open_file">Tidak dapat membuka file</string>

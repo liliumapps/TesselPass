@@ -19,7 +19,6 @@ import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -228,33 +227,6 @@ fun ImportExportScreen(onBack: () -> Unit, viewModel: ImportExportViewModel = hi
     if (showGuide) com.liliumapps.tesselpass.ui.screens.vault.MigrationGuideSheet(onDismiss = { showGuide = false })
     FileImportDialogs(state, viewModel)
     AuthenticatorImport(otpImport)
-    state.transfer?.let { preview ->
-        AlertDialog(
-            onDismissRequest = viewModel::cancelTransfer,
-            title = { Text(stringResource(R.string.backup_transfer_title, preview.source)) },
-            text = {
-                val items = preview.items.size
-                val folders = preview.folders.size
-                Text(
-                    listOfNotNull(
-                        when {
-                            items == 0 -> stringResource(R.string.backup_transfer_nothing_new)
-                            folders == 0 -> pluralStringResource(R.plurals.backup_transfer_added, items, items)
-                            else -> stringResource(
-                                R.string.backup_transfer_added_in_folders,
-                                pluralStringResource(R.plurals.backup_transfer_item_count, items, items),
-                                pluralStringResource(R.plurals.backup_transfer_folder_count, folders, folders),
-                            )
-                        },
-                        if (preview.alreadyHere > 0) pluralStringResource(R.plurals.backup_transfer_already_here, preview.alreadyHere, preview.alreadyHere) else null,
-                        if (preview.skipped > 0) pluralStringResource(R.plurals.backup_transfer_skipped, preview.skipped, preview.skipped) else null,
-                    ).joinToString(" "),
-                )
-            },
-            confirmButton = { TextButton(onClick = viewModel::confirmTransfer, enabled = preview.items.isNotEmpty()) { Text(stringResource(R.string.action_import)) } },
-            dismissButton = { TextButton(onClick = viewModel::cancelTransfer) { Text(stringResource(R.string.action_cancel)) } },
-        )
-    }
 }
 
 /** Says what an unencrypted export means, and asks the person to confirm it's them. */

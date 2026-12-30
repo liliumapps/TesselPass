@@ -259,28 +259,6 @@
     <string name="backup_merge_kdbx">Unisci un file .kdbx</string>
     <string name="backup_merge_kdbx_subtitle">Da KeePassXC o da un\'altra esportazione di Tessel Pass</string>
     <string name="backup_transfer_title">Importare da %1$s?</string>
-    <string name="backup_transfer_nothing_new">Niente di nuovo da aggiungere.</string>
-    <plurals name="backup_transfer_added">
-        <item quantity="one">Verrà aggiunto %d elemento.</item>
-        <item quantity="many">Verranno aggiunti %d elementi.</item>
-        <item quantity="other">Verranno aggiunti %d elementi.</item>
-    </plurals>
-    <string name="backup_transfer_added_in_folders">Verranno aggiunti %1$s, in %2$s.</string>
-    <plurals name="backup_transfer_item_count">
-        <item quantity="one">%d elemento</item>
-        <item quantity="many">%d elementi</item>
-        <item quantity="other">%d elementi</item>
-    </plurals>
-    <plurals name="backup_transfer_folder_count">
-        <item quantity="one">%d cartella</item>
-        <item quantity="many">%d cartelle</item>
-        <item quantity="other">%d cartelle</item>
-    </plurals>
-    <plurals name="backup_transfer_already_here">
-        <item quantity="one">%d che hai già resterà com\'è.</item>
-        <item quantity="many">%d che hai già resteranno come sono.</item>
-        <item quantity="other">%d che hai già resteranno come sono.</item>
-    </plurals>
     <plurals name="backup_transfer_skipped">
         <item quantity="one">%d non è leggibile e verrà saltato.</item>
         <item quantity="many">%d non sono leggibili e verranno saltati.</item>
@@ -297,11 +275,6 @@
     <string name="backup_merge_button">Unisci a questa cassaforte</string>
     <string name="backup_import_failed_reason">Impossibile importare: %1$s</string>
     <string name="backup_other_app_no_answer">l\'altra app non ha risposto</string>
-    <plurals name="backup_imported_from">
-        <item quantity="one">Importato %1$d elemento da %2$s</item>
-        <item quantity="many">Importati %1$d elementi da %2$s</item>
-        <item quantity="other">Importati %1$d elementi da %2$s</item>
-    </plurals>
     <string name="backup_import_failed">Importazione non riuscita</string>
     <string name="backup_export_failed">Esportazione non riuscita</string>
     <string name="backup_could_not_open_file">Impossibile aprire il file</string>

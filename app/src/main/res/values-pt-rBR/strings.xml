@@ -265,28 +265,6 @@
     <string name="backup_merge_kdbx">Mesclar um arquivo .kdbx</string>
     <string name="backup_merge_kdbx_subtitle">Do KeePassXC ou de outra exportação do Tessel Pass</string>
     <string name="backup_transfer_title">Importar de %1$s?</string>
-    <string name="backup_transfer_nothing_new">Nada novo para adicionar.</string>
-    <plurals name="backup_transfer_added">
-        <item quantity="one">%d item será adicionado.</item>
-        <item quantity="many">%d itens serão adicionados.</item>
-        <item quantity="other">%d itens serão adicionados.</item>
-    </plurals>
-    <string name="backup_transfer_added_in_folders">Serão adicionados %1$s, em %2$s.</string>
-    <plurals name="backup_transfer_item_count">
-        <item quantity="one">%d item</item>
-        <item quantity="many">%d itens</item>
-        <item quantity="other">%d itens</item>
-    </plurals>
-    <plurals name="backup_transfer_folder_count">
-        <item quantity="one">%d pasta</item>
-        <item quantity="many">%d pastas</item>
-        <item quantity="other">%d pastas</item>
-    </plurals>
-    <plurals name="backup_transfer_already_here">
-        <item quantity="one">%d que você já tem ficará como está.</item>
-        <item quantity="many">%d que você já tem ficarão como estão.</item>
-        <item quantity="other">%d que você já tem ficarão como estão.</item>
-    </plurals>
     <plurals name="backup_transfer_skipped">
         <item quantity="one">%d não pôde ser lido e será ignorado.</item>
         <item quantity="many">%d não puderam ser lidos e serão ignorados.</item>
@@ -303,11 +281,6 @@
     <string name="backup_merge_button">Mesclar neste cofre</string>
     <string name="backup_import_failed_reason">Não foi possível importar: %1$s</string>
     <string name="backup_other_app_no_answer">o outro app não respondeu</string>
-    <plurals name="backup_imported_from">
-        <item quantity="one">%1$d item importado de %2$s</item>
-        <item quantity="many">%1$d itens importados de %2$s</item>
-        <item quantity="other">%1$d itens importados de %2$s</item>
-    </plurals>
     <string name="backup_import_failed">Falha na importação</string>
     <string name="backup_export_failed">Falha na exportação</string>
     <string name="backup_could_not_open_file">Não foi possível abrir o arquivo</string>

@@ -264,32 +264,6 @@
     <string name="backup_merge_kdbx">Scal plik .kdbx</string>
     <string name="backup_merge_kdbx_subtitle">Z KeePassXC lub innego eksportu Tessel Pass</string>
     <string name="backup_transfer_title">Zaimportować z %1$s?</string>
-    <string name="backup_transfer_nothing_new">Nie ma nic nowego do dodania.</string>
-    <plurals name="backup_transfer_added">
-        <item quantity="one">Zostanie dodany %d element.</item>
-        <item quantity="few">Zostaną dodane %d elementy.</item>
-        <item quantity="many">Zostanie dodanych %d elementów.</item>
-        <item quantity="other">Zostanie dodane %d elementu.</item>
-    </plurals>
-    <string name="backup_transfer_added_in_folders">Do dodania: %1$s · %2$s.</string>
-    <plurals name="backup_transfer_item_count">
-        <item quantity="one">%d element</item>
-        <item quantity="few">%d elementy</item>
-        <item quantity="many">%d elementów</item>
-        <item quantity="other">%d elementu</item>
-    </plurals>
-    <plurals name="backup_transfer_folder_count">
-        <item quantity="one">%d folder</item>
-        <item quantity="few">%d foldery</item>
-        <item quantity="many">%d folderów</item>
-        <item quantity="other">%d folderu</item>
-    </plurals>
-    <plurals name="backup_transfer_already_here">
-        <item quantity="one">%d, który już masz, pozostanie bez zmian.</item>
-        <item quantity="few">%d, które już masz, pozostaną bez zmian.</item>
-        <item quantity="many">%d, które już masz, pozostanie bez zmian.</item>
-        <item quantity="other">%d, które już masz, pozostanie bez zmian.</item>
-    </plurals>
     <plurals name="backup_transfer_skipped">
         <item quantity="one">%d nie da się odczytać i zostanie pominięty.</item>
         <item quantity="few">%d nie da się odczytać i zostaną pominięte.</item>
@@ -307,12 +281,6 @@
     <string name="backup_merge_button">Scal z tym sejfem</string>
     <string name="backup_import_failed_reason">Nie udało się zaimportować: %1$s</string>
     <string name="backup_other_app_no_answer">druga aplikacja nie odpowiedziała</string>
-    <plurals name="backup_imported_from">
-        <item quantity="one">Zaimportowano %1$d element z %2$s</item>
-        <item quantity="few">Zaimportowano %1$d elementy z %2$s</item>
-        <item quantity="many">Zaimportowano %1$d elementów z %2$s</item>
-        <item quantity="other">Zaimportowano %1$d elementu z %2$s</item>
-    </plurals>
     <string name="backup_import_failed">Import nie powiódł się</string>
     <string name="backup_export_failed">Eksport nie powiódł się</string>
     <string name="backup_could_not_open_file">Nie można otworzyć pliku</string>
