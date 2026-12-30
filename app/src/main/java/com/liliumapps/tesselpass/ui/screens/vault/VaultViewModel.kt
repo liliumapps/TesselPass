@@ -226,7 +226,9 @@ class VaultViewModel @Inject constructor(
             repository.items.value,
             System.currentTimeMillis(),
         )
-        copy(resolved, sensitive)
+        // A plain field can lead to a password through a reference: copy it like one.
+        val secret = com.liliumapps.tesselpass.domain.FieldReferences.revealsSecret(text, item, repository.items.value)
+        copy(resolved, sensitive || secret)
     }
 
     fun toggleFavorite(id: String, now: Long) {

@@ -118,7 +118,7 @@ class ItemDetailViewModel @Inject constructor(
         val now = System.currentTimeMillis()
         val rawUser = item.fields["username"] ?: item.fields["email"]
         val username = rawUser?.takeIf { it.isNotBlank() }?.let {
-            com.liliumapps.tesselpass.domain.FieldReferences.resolve(it, item, all, now)
+            com.liliumapps.tesselpass.domain.FieldReferences.resolvePlain(it, item, all, now)
         }
         val password = item.primarySecret?.takeIf { it.isNotBlank() }?.let {
             com.liliumapps.tesselpass.domain.FieldReferences.resolve(it, item, all, now)
@@ -140,6 +140,10 @@ class ItemDetailViewModel @Inject constructor(
     /** Resolve KeePass `{REF:...}` and entry placeholders for display/copy without altering stored values. */
     fun resolveValue(item: VaultItem, raw: String, nowMillis: Long? = null): String =
         com.liliumapps.tesselpass.domain.FieldReferences.resolve(raw, item, repository.items.value, nowMillis)
+
+    /** Whether showing [raw] resolved would show a secret, so it has to be hidden like one. */
+    fun revealsSecret(item: VaultItem, raw: String): Boolean =
+        com.liliumapps.tesselpass.domain.FieldReferences.revealsSecret(raw, item, repository.items.value)
 
     fun toggleFavorite(now: Long) {
         val id = itemId ?: return

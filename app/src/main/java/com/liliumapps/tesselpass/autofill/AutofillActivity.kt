@@ -168,7 +168,7 @@ class AutofillActivity : FragmentActivity() {
         val now = System.currentTimeMillis()
         val allItems = viewModel.items.value
         val dataset = responses.dataset(item, form, AutofillResponses.Inline(inlineRequest()), fillOtp, now, allItems = allItems) ?: return cancel()
-        val username = com.liliumapps.tesselpass.domain.FieldReferences.resolve(item.fields["username"].orEmpty(), item, allItems, now)
+        val username = com.liliumapps.tesselpass.domain.FieldReferences.resolvePlain(item.fields["username"].orEmpty(), item, allItems, now)
         val password = com.liliumapps.tesselpass.domain.FieldReferences.resolve(item.fields["password"].orEmpty(), item, allItems, now)
         if (username.isNotBlank() && password.isNotEmpty()) {
             val trustedDomain = form.webDomain?.takeIf { Browsers.isTrusted(this, form.packageName) }

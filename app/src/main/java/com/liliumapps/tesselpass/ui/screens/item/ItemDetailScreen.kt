@@ -256,18 +256,19 @@ fun ItemDetailScreen(
                         val key = "schema:${spec.key}"
                         val value = viewModel.resolveValue(item, rawValue, now)
                         val isLinked = value != rawValue
+                        val secret = spec.isSecret || viewModel.revealsSecret(item, rawValue)
                         item {
                             FieldRow(
                                 revealed = key in revealedKeys,
                                 onToggleReveal = { toggleSecretKey(key) },
                                 label = item.type.fieldLabel(spec),
                                 value = value,
-                                secret = spec.isSecret,
-                                mono = spec.monospace || spec.isSecret,
+                                secret = secret,
+                                mono = spec.monospace || secret,
                                 strength = spec.key == "password",
-                                isUrl = spec.key == "url" || spec.key == "endpoint",
+                                isUrl = !secret && (spec.key == "url" || spec.key == "endpoint"),
                                 linked = isLinked,
-                                onCopy = { copy(context.getString(item.type.fieldLabelRes(spec)), value, spec.isSecret) },
+                                onCopy = { copy(context.getString(item.type.fieldLabelRes(spec)), value, secret) },
                                 onOpen = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, normalizedUrl(value).toUri())) } },
                             )
                         }
@@ -315,7 +316,8 @@ fun ItemDetailScreen(
                     custom.forEachIndexed { index, field ->
                         val key = "custom:$index:${field.label}"
                         // A template's own kind wins for its fields; a hidden field stays hidden.
-                        val kind = if (field.secret) FieldKind.SECRET else templateKinds[field.label]?.takeIf { it != FieldKind.SECRET } ?: field.kind
+                        val secret = field.secret || viewModel.revealsSecret(item, field.value)
+                        val kind = if (secret) FieldKind.SECRET else templateKinds[field.label]?.takeIf { it != FieldKind.SECRET } ?: field.kind
                         val resolved = viewModel.resolveValue(item, field.value, now)
                         val isLinked = resolved != field.value
                         item {
@@ -324,10 +326,10 @@ fun ItemDetailScreen(
                                 onToggleReveal = { toggleSecretKey(key) },
                                 label = field.label,
                                 value = if (kind == FieldKind.DATE) shownDate(resolved) else resolved,
-                                secret = field.secret,
-                                mono = field.secret || kind == FieldKind.NUMBER,
+                                secret = secret,
+                                mono = secret || kind == FieldKind.NUMBER,
                                 linked = isLinked,
-                                onCopy = { copy(field.label, resolved, field.secret) },
+                                onCopy = { copy(field.label, resolved, secret) },
                                 isUrl = kind == FieldKind.URL,
                                 onOpen = when (kind) {
                                     FieldKind.URL -> ({ runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, normalizedUrl(resolved).toUri())) } })
@@ -380,7 +382,8 @@ fun ItemDetailScreen(
 
             // Notes
             if (item.notes.isNotBlank()) {
-                val resolvedNotes = viewModel.resolveValue(item, item.notes, now)
+                // Notes are always readable, so a reference to a secret stays unresolved in them.
+                val resolvedNotes = if (viewModel.revealsSecret(item, item.notes)) item.notes else viewModel.resolveValue(item, item.notes, now)
                 SectionHeader(stringResource(R.string.item_notes))
                 Text(
                     resolvedNotes,
@@ -417,7 +420,7 @@ fun ItemDetailScreen(
                 !item.primarySecret.isNullOrBlank() ||
                 item.hasTotp
             val wifiSsid = if (item.type == ItemType.WIFI) {
-                item.fields["ssid"]?.takeIf { it.isNotBlank() }?.let { viewModel.resolveValue(item, it, now) }
+                item.fields["ssid"]?.takeIf { it.isNotBlank() && !viewModel.revealsSecret(item, it) }?.let { viewModel.resolveValue(item, it, now) }
             } else {
                 null
             }

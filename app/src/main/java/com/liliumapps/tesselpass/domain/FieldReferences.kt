@@ -45,8 +45,24 @@ object FieldReferences {
         nowMillis: Long? = null,
     ): String {
         if ('{' !in value) return value
-        return resolveInternal(value, owner, items, nowMillis, depth = 0, visited = emptySet())
+        return resolveInternal(value, owner, items, nowMillis, depth = 0, visited = emptySet(), onSecret = {})
     }
+
+    /**
+     * True when resolving [value] puts a secret (a password, a one-time code, a hidden field) into
+     * it, directly or through other references. A field that isn't secret itself must then be
+     * treated like one: `https://site?p={PASSWORD}` is not a link to open.
+     */
+    fun revealsSecret(value: String, owner: VaultItem, items: List<VaultItem>): Boolean {
+        if ('{' !in value) return false
+        var secret = false
+        resolveInternal(value, owner, items, nowMillis = 0L, depth = 0, visited = emptySet(), onSecret = { secret = true })
+        return secret
+    }
+
+    /** [resolve] for a place that isn't secret, such as a username: empty when it would reveal a secret. */
+    fun resolvePlain(value: String, owner: VaultItem, items: List<VaultItem>, nowMillis: Long? = null): String =
+        if (revealsSecret(value, owner, items)) "" else resolve(value, owner, items, nowMillis)
 
     private fun resolveInternal(
         value: String,
@@ -55,6 +71,7 @@ object FieldReferences {
         nowMillis: Long?,
         depth: Int,
         visited: Set<String>,
+        onSecret: () -> Unit,
     ): String {
         if ('{' !in value || depth >= MAX_DEPTH) return value
         var current = value
@@ -69,7 +86,8 @@ object FieldReferences {
                 if (key in visited) return@replace match.value
                 val target = findEntry(items, searchIn, query) ?: return@replace match.value
                 val raw = readStandardField(target, wanted) ?: return@replace match.value
-                resolveInternal(raw, target, items, nowMillis, depth + 1, visited + key)
+                if (wanted == 'P' && raw.isNotEmpty()) onSecret()
+                resolveInternal(raw, target, items, nowMillis, depth + 1, visited + key, onSecret)
             }
         }
 
@@ -80,7 +98,8 @@ object FieldReferences {
                 val key = "s:${owner.id}:$fieldName".lowercase()
                 if (key in visited) return@replace match.value
                 val raw = readNamedField(owner, fieldName) ?: return@replace match.value
-                resolveInternal(raw, owner, items, nowMillis, depth + 1, visited + key)
+                if (raw.isNotEmpty() && isSecretField(owner, fieldName)) onSecret()
+                resolveInternal(raw, owner, items, nowMillis, depth + 1, visited + key, onSecret)
             }
         }
 
@@ -111,7 +130,8 @@ object FieldReferences {
                     }
                     else -> return@replace match.value
                 }
-                resolveInternal(raw, owner, items, nowMillis, depth + 1, visited + key)
+                if (raw.isNotEmpty() && (token == "PASSWORD" || token == "TOTP")) onSecret()
+                resolveInternal(raw, owner, items, nowMillis, depth + 1, visited + key, onSecret)
             }
         }
 
@@ -158,11 +178,16 @@ object FieldReferences {
         else -> null
     }
 
-    private fun readNamedField(item: VaultItem, name: String): String? {
-        item.customFields.firstOrNull { it.label.equals(name, ignoreCase = true) }?.let { return it.value }
-        val spec = item.type.schema.firstOrNull {
-            it.attribute.equals(name, ignoreCase = true) || it.key.equals(name, ignoreCase = true) || it.label.equals(name, ignoreCase = true)
-        }
-        return spec?.let { item.fields[it.key] }
+    private fun readNamedField(item: VaultItem, name: String): String? =
+        customField(item, name)?.value ?: schemaField(item, name)?.let { item.fields[it.key] }
+
+    private fun isSecretField(item: VaultItem, name: String): Boolean =
+        customField(item, name)?.secret ?: (schemaField(item, name)?.isSecret == true)
+
+    private fun customField(item: VaultItem, name: String) =
+        item.customFields.firstOrNull { it.label.equals(name, ignoreCase = true) }
+
+    private fun schemaField(item: VaultItem, name: String) = item.type.schema.firstOrNull {
+        it.attribute.equals(name, ignoreCase = true) || it.key.equals(name, ignoreCase = true) || it.label.equals(name, ignoreCase = true)
     }
 }

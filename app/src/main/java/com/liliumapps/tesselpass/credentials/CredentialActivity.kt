@@ -503,7 +503,7 @@ class CredentialActivity : FragmentActivity() {
             ?: return cancel(Mode.GET)
         val allItems = viewModel.items.value
         val now = System.currentTimeMillis()
-        val username = com.liliumapps.tesselpass.domain.FieldReferences.resolve(item.fields["username"].orEmpty(), item, allItems, now)
+        val username = com.liliumapps.tesselpass.domain.FieldReferences.resolvePlain(item.fields["username"].orEmpty(), item, allItems, now)
         val password = com.liliumapps.tesselpass.domain.FieldReferences.resolve(item.fields["password"].orEmpty(), item, allItems, now)
         when (who) {
             is Caller.Website -> recentSignIns.recordWeb(who.host, username)

@@ -176,7 +176,7 @@ class TesselPassCredentialService : CredentialProviderService() {
             val entries = mutableListOf<CredentialEntry>()
             request.beginGetCredentialOptions.filterIsInstance<BeginGetPasswordOption>().forEach { option ->
                 logins
-                    .map { item -> item to com.liliumapps.tesselpass.domain.FieldReferences.resolve(item.fields["username"].orEmpty(), item, items) }
+                    .map { item -> item to com.liliumapps.tesselpass.domain.FieldReferences.resolvePlain(item.fields["username"].orEmpty(), item, items) }
                     .filter { (_, resolvedUser) -> option.allowedUserIds.isEmpty() || resolvedUser in option.allowedUserIds }
                     .take(MAX_ENTRIES)
                     .forEach { (item, resolvedUser) ->

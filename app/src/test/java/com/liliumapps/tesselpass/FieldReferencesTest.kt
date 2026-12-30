@@ -95,4 +95,25 @@ class FieldReferencesTest {
         assertTrue(report.reused.isEmpty())
         assertTrue(report.weak.isEmpty())
     }
+
+    @Test
+    fun secretsReachedThroughReferencesAreRecognised() {
+        val item = VaultItem(
+            id = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+            type = ItemType.LOGIN,
+            title = "Site",
+            fields = mapOf("username" to "bob", "password" to "pw", "url" to "https://site.example/?p={PASSWORD}"),
+            customFields = listOf(CustomField("PIN", "1234", secret = true), CustomField("Tenant", "acme"), CustomField("Via", "{S:PIN}")),
+            totpSecret = "JBSWY3DPEHPK3PXP",
+        )
+        val all = listOf(sso, item)
+        listOf("{REF:P@T:Corporate SSO}", "{PASSWORD}", "{TOTP}", "{S:PIN}", "x {S:Via}", "{URL}", "{REF:A@I:${item.id}}").forEach {
+            assertTrue(it, FieldReferences.revealsSecret(it, item, all))
+            assertEquals("", FieldReferences.resolvePlain(it, item, all))
+        }
+        listOf("plain", "{USERNAME}", "{S:Tenant}", "{REF:U@T:Corporate SSO}", "{REF:P@T:Nobody}").forEach {
+            assertFalse(it, FieldReferences.revealsSecret(it, item, all))
+        }
+        assertEquals("alice@corp.example", FieldReferences.resolvePlain("{REF:U@T:Corporate SSO}", item, all))
+    }
 }
