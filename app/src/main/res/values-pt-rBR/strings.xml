@@ -1574,4 +1574,39 @@
         <item quantity="one">%1$d será anexado a um login existente.</item>
         <item quantity="other">%1$d serão anexados a logins existentes.</item>
     </plurals>
+
+    <string name="action_on">Ativado</string>
+    <string name="onboarding_checklist_title">Primeiros passos</string>
+    <string name="onboarding_import_title">Importe suas senhas</string>
+    <string name="onboarding_import_subtitle">Do Chrome, Bitwarden, 1Password, Apple Passwords, KeePass ou outro app</string>
+    <string name="onboarding_guides_title">Como exportar de outros apps</string>
+    <string name="onboarding_guides_subtitle">Instruções offline passo a passo para navegadores e gerenciadores</string>
+    <string name="onboarding_autofill_title">Ativar Preenchimento automático e chaves de acesso</string>
+    <string name="onboarding_autofill_subtitle">Preencha senhas, códigos 2FA, cartões e chaves de acesso em apps e navegadores</string>
+    <string name="onboarding_sync_title">Sincronizar entre dispositivos (offline)</string>
+    <string name="onboarding_sync_subtitle">Use Syncthing, Nextcloud, Drive ou KeePassXC no computador</string>
+    <string name="guide_migration_title">Migrar de outro app</string>
+    <string name="guide_app_chrome">Chrome, Brave, Edge e Firefox</string>
+    <string name="guide_app_chrome_steps">Neste telefone: use Importar › De outro gerenciador para o Gerenciador de Senhas do Google.
+De um navegador: Gerenciador de senhas › Configurações › Exportar senhas (.csv), copie o arquivo e escolha Importar › De um arquivo exportado.</string>
+    <string name="guide_app_bitwarden">Bitwarden / Vaultwarden</string>
+    <string name="guide_app_bitwarden_steps">No Bitwarden, abra Configurações › Cofre › Exportar cofre e escolha .json (sem criptografia ou protegido por senha). Ambos preservam pastas, códigos 2FA, cartões, identidades e chaves de acesso. Depois escolha Importar › De um arquivo exportado.</string>
+    <string name="guide_app_1password">1Password</string>
+    <string name="guide_app_1password_steps">No app desktop do 1Password, escolha Arquivo › Exportar e selecione .1pux. Isso mantém todos os tipos, códigos 2FA, tags e anexos. Copie o arquivo .1pux para cá e escolha Importar › De um arquivo exportado.</string>
+    <string name="guide_app_apple">Apple Passwords / iCloud</string>
+    <string name="guide_app_apple_steps">No Mac, abra o app Senhas › Arquivo › Exportar Todas as Senhas para CSV (ou formato CXF em versões recentes). Copie o arquivo para este telefone e escolha Importar › De um arquivo exportado.</string>
+    <string name="guide_app_keepass">KeePass e KeePassXC</string>
+    <string name="guide_app_keepass_steps">Não precisa exportar! Abra seu arquivo .kdbx diretamente na tela de desbloqueio (Adicionar cofre › Abrir um arquivo KeePass) ou mescle-o em Importar › Mesclar um arquivo .kdbx.</string>
+    <string name="guide_chrome_autofill_title">Dica: preenchimento no Google Chrome</string>
+    <string name="guide_chrome_autofill_steps">Se o Chrome não mostrar sugestões do Tessel Pass, abra Chrome › Configurações › Serviços de preenchimento automático, escolha \"Preencher usando outro serviço\" e reinicie o Chrome.</string>
+    <string name="guide_sync_title">Sincronize seu cofre offline</string>
+    <string name="guide_sync_offline_note">O Tessel Pass não tem permissão de internet. Mantenha o arquivo .kdbx em uma pasta compartilhada e deixe seu app de sincronização cuidar da rede — o arquivo fica sempre criptografado.</string>
+    <string name="guide_sync_syncthing">Syncthing (ponto a ponto, sem nuvem)</string>
+    <string name="guide_sync_syncthing_steps">1. Abra Configurações › Arquivo do cofre › Mover para uma pasta e escolha uma pasta do Syncthing.
+2. Compartilhe essa pasta com seu computador no Syncthing.
+3. Abra o mesmo arquivo .kdbx no KeePassXC. Alterações externas são mescladas automaticamente.</string>
+    <string name="guide_sync_cloud">Nextcloud, Google Drive e OneDrive</string>
+    <string name="guide_sync_cloud_steps">Salve o arquivo .kdbx no Nextcloud, Drive ou pasta sincronizada pelo FolderSync / Round Sync e vincule via Abrir arquivo KeePass › Manter onde está (ou Configurações › Arquivo do cofre › Vincular arquivo).</string>
+    <string name="guide_sync_desktop">No computador (KeePassXC)</string>
+    <string name="guide_sync_desktop_steps">O Tessel Pass grava bancos KeePass KDBX 4.1 padrão — com YubiKey, códigos TOTP, anexos e chaves de acesso — para abrir o mesmo arquivo no KeePassXC no Linux, macOS ou Windows.</string>
 </resources>

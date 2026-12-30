@@ -1600,4 +1600,39 @@
         <item quantity="many">%1$d zostanie dołączonych do istniejących loginów.</item>
         <item quantity="other">%1$d zostanie dołączonych do istniejących loginów.</item>
     </plurals>
+
+    <string name="action_on">Wł.</string>
+    <string name="onboarding_checklist_title">Pierwsze kroki</string>
+    <string name="onboarding_import_title">Zaimportuj swoje hasła</string>
+    <string name="onboarding_import_subtitle">Z Chrome, Bitwarden, 1Password, Apple Passwords, KeePass lub innej aplikacji</string>
+    <string name="onboarding_guides_title">Jak wyeksportować z innych aplikacji</string>
+    <string name="onboarding_guides_subtitle">Instrukcje offline krok po kroku dla przeglądarek i menedżerów haseł</string>
+    <string name="onboarding_autofill_title">Włącz Autouzupełnianie i klucze dostępu</string>
+    <string name="onboarding_autofill_subtitle">Uzupełniaj hasła, kody 2FA, karty i klucze dostępu w aplikacjach i przeglądarkach</string>
+    <string name="onboarding_sync_title">Synchronizuj między urządzeniami (offline)</string>
+    <string name="onboarding_sync_subtitle">Użyj Syncthing, Nextcloud, Drive lub KeePassXC na komputerze</string>
+    <string name="guide_migration_title">Przenieś się z innej aplikacji</string>
+    <string name="guide_app_chrome">Chrome, Brave, Edge i Firefox</string>
+    <string name="guide_app_chrome_steps">Na tym telefonie: użyj Import › Z innego menedżera haseł dla Menedżera haseł Google.
+Z przeglądarki: Menedżer haseł › Ustawienia › Eksportuj hasła (.csv), skopiuj plik na telefon i wybierz Import › Z pliku eksportu.</string>
+    <string name="guide_app_bitwarden">Bitwarden / Vaultwarden</string>
+    <string name="guide_app_bitwarden_steps">W Bitwarden otwórz Ustawienia › Sejf › Eksportuj sejf i wybierz .json (nieszyfrowany lub chroniony hasłem). Oba zachowują foldery, kody 2FA, karty, tożsamości i klucze dostępu. Następnie wybierz Import › Z pliku eksportu.</string>
+    <string name="guide_app_1password">1Password</string>
+    <string name="guide_app_1password_steps">W aplikacji 1Password na komputerze wybierz Plik › Eksportuj i format .1pux. Zachowuje wszystkie typy wpisów, kody 2FA, tagi i załączniki. Skopiuj plik .1pux tutaj i wybierz Import › Z pliku eksportu.</string>
+    <string name="guide_app_apple">Apple Passwords / iCloud</string>
+    <string name="guide_app_apple_steps">Na Macu otwórz aplikację Hasła › Plik › Eksportuj wszystkie hasła do CSV (lub CXF w nowszym macOS/iOS). Skopiuj plik na ten telefon i wybierz Import › Z pliku eksportu.</string>
+    <string name="guide_app_keepass">KeePass i KeePassXC</string>
+    <string name="guide_app_keepass_steps">Eksport nie jest potrzebny! Otwórz swój plik .kdbx bezpośrednio z ekranu odblokowania (Dodaj sejf › Otwórz istniejący plik KeePass) lub scal go w Import › Scal plik .kdbx.</string>
+    <string name="guide_chrome_autofill_title">Wskazówka: Autouzupełnianie w Google Chrome</string>
+    <string name="guide_chrome_autofill_steps">Jeśli Chrome nie pokazuje podpowiedzi Tessel Pass, otwórz Chrome › Ustawienia › Usługi autouzupełniania, wybierz „Autouzupełnianie przy użyciu innej usługi” i uruchom ponownie Chrome.</string>
+    <string name="guide_sync_title">Synchronizuj sejf offline</string>
+    <string name="guide_sync_offline_note">Tessel Pass nie ma dostępu do internetu. Trzymaj plik .kdbx w udostępnionym folderze, a siecią zajmie się wybrana aplikacja synchronizująca — plik pozostaje w pełni zaszyfrowany.</string>
+    <string name="guide_sync_syncthing">Syncthing (peer-to-peer, bez chmury)</string>
+    <string name="guide_sync_syncthing_steps">1. Otwórz Ustawienia › Plik sejfu › Przenieś do folderu i wybierz folder Syncthing.
+2. Udostępnij ten folder komputerowi w Syncthing.
+3. Otwórz ten sam plik .kdbx w KeePassXC. Zewnętrzne zmiany są scalane automatycznie.</string>
+    <string name="guide_sync_cloud">Nextcloud, Google Drive i OneDrive</string>
+    <string name="guide_sync_cloud_steps">Zapisz plik .kdbx w Nextcloud, Drive lub folderze synchronizowanym przez FolderSync / Round Sync, a następnie połącz go przez Otwórz plik KeePass › Pozostaw na miejscu (lub Ustawienia › Plik sejfu › Połącz plik).</string>
+    <string name="guide_sync_desktop">Na komputerze (KeePassXC)</string>
+    <string name="guide_sync_desktop_steps">Tessel Pass zapisuje standardowe bazy KeePass KDBX 4.1 — z YubiKey, kodami TOTP, załącznikami i kluczami dostępu — więc otworzysz ten sam plik w KeePassXC na Linuxie, macOS lub Windowsie.</string>
 </resources>

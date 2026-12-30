@@ -99,6 +99,7 @@ fun HomeScreen(
     viewModel: HomeViewModel = hiltViewModel(),
     onAddFromTemplate: (templateId: String, folder: String?) -> Unit = { _, _ -> },
     onManageTemplates: () -> Unit = {},
+    onImportExport: () -> Unit = {},
 ) {
     var tab by rememberSaveable { mutableStateOf(HomeTab.VAULT) }
     var newItem by rememberSaveable { mutableStateOf(false) }
@@ -120,6 +121,7 @@ fun HomeScreen(
                 onNewItemClosed = { newItem = false },
                 onAddFromTemplate = onAddFromTemplate,
                 onManageTemplates = onManageTemplates,
+                onImportExport = onImportExport,
                 onSelectingChange = { selecting = it },
                 sideFolderRail = sideFolderRail,
             )

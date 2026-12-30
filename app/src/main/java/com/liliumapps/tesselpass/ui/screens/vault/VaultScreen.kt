@@ -161,6 +161,7 @@ fun VaultScreen(
     viewModel: VaultViewModel = hiltViewModel(),
     onAddFromTemplate: (templateId: String, folder: String?) -> Unit = { _, _ -> },
     onManageTemplates: () -> Unit = {},
+    onImportExport: () -> Unit = {},
     /** Whether items are being selected, so the home bar can make way for the actions. */
     onSelectingChange: (Boolean) -> Unit = {},
     /** Pro: show the full-height left-side notebook folder rail instead of top horizontal tabs. */
@@ -348,6 +349,7 @@ fun VaultScreen(
                     onSelect = toggle,
                     onCopy = { copied, value, sensitive -> viewModel.copy(value, sensitive); if (!systemConfirmsCopy) toast(uiText(copied)) },
                     onFavorite = { viewModel.toggleFavorite(it, System.currentTimeMillis()) },
+                    onImportExport = onImportExport,
                     trashLabel = if (hasTrash) R.string.vault_move_to_trash else R.string.action_delete,
                     onTrash = {
                         if (hasTrash) {
@@ -507,6 +509,7 @@ private fun PageList(
     onSelect: (String) -> Unit,
     onCopy: (copiedRes: Int, value: String, sensitive: Boolean) -> Unit,
     onFavorite: (String) -> Unit,
+    onImportExport: () -> Unit = {},
     trashLabel: Int,
     onTrash: (String) -> Unit,
 ) {
@@ -538,11 +541,7 @@ private fun PageList(
             if (items.isEmpty()) {
                 item(key = "empty") {
                     when {
-                        state.totalCount == 0 -> EmptyState(
-                            icon = Icons.Outlined.Inventory2,
-                            title = stringResource(R.string.vault_empty_title),
-                            body = stringResource(R.string.vault_empty_body),
-                        )
+                        state.totalCount == 0 -> EmptyVaultChecklist(onImportExport = onImportExport)
                         state.query.isBlank() && state.filter == VaultFilter.All && tab != FolderTab.All -> EmptyState(
                             icon = Icons.Filled.Folder,
                             title = stringResource(R.string.vault_folder_empty_title),

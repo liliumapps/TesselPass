@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.QrCodeScanner
@@ -74,6 +75,7 @@ fun ImportExportScreen(onBack: () -> Unit, viewModel: ImportExportViewModel = hi
     val toast = rememberUiToast()
     var exporting by rememberSaveable { mutableStateOf(false) }
     var confirmCxfExport by rememberSaveable { mutableStateOf(false) }
+    var showGuide by rememberSaveable { mutableStateOf(false) }
     var importing by rememberSaveable { mutableStateOf<Uri?>(null) }
     LaunchedEffect(state.message, state.error) {
         (state.message ?: state.error)?.let { toast(it); viewModel.clearMessage() }
@@ -171,6 +173,15 @@ fun ImportExportScreen(onBack: () -> Unit, viewModel: ImportExportViewModel = hi
                         onClick = { pickImport.launch(arrayOf("*/*")) },
                     )
                 }
+                item {
+                    QpRow(
+                        title = stringResource(R.string.onboarding_guides_title),
+                        subtitle = stringResource(R.string.onboarding_guides_subtitle),
+                        leading = { LeadingIcon(Icons.AutoMirrored.Outlined.HelpOutline) },
+                        showChevron = true,
+                        onClick = { showGuide = true },
+                    )
+                }
             }
         }
     }
@@ -200,6 +211,7 @@ fun ImportExportScreen(onBack: () -> Unit, viewModel: ImportExportViewModel = hi
         )
     }
     importing?.let { uri -> ImportSheet(uri, viewModel, onDone = { importing = null }) }
+    if (showGuide) com.liliumapps.tesselpass.ui.screens.vault.MigrationGuideSheet(onDismiss = { showGuide = false })
     FileImportDialogs(state, viewModel)
     AuthenticatorImport(otpImport)
     state.transfer?.let { preview ->

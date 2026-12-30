@@ -54,6 +54,7 @@ fun TesselPassNavHost(
                 onLockNow = onLockNow,
                 onAddFromTemplate = { template, folder -> nav.navigate(Routes.addFromTemplate(template, folder)) },
                 onManageTemplates = { nav.navigate(Routes.TEMPLATES) },
+                onImportExport = { nav.navigate(Routes.IMPORT_EXPORT) },
             )
         }
         composable(Routes.ITEM_DETAIL, arguments = listOf(navArgument("id") { type = NavType.StringType })) { entry ->

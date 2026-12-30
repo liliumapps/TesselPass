@@ -1600,4 +1600,39 @@
         <item quantity="many">%1$d буде прикріплено до наявних логінів.</item>
         <item quantity="other">%1$d буде прикріплено до наявних логінів.</item>
     </plurals>
+
+    <string name="action_on">Увімк.</string>
+    <string name="onboarding_checklist_title">З чого почати</string>
+    <string name="onboarding_import_title">Імпортувати паролі</string>
+    <string name="onboarding_import_subtitle">З Chrome, Bitwarden, 1Password, Apple Passwords, KeePass або іншого додатка</string>
+    <string name="onboarding_guides_title">Як експортувати з інших додатків</string>
+    <string name="onboarding_guides_subtitle">Покрокові офлайн-інструкції для браузерів і менеджерів паролів</string>
+    <string name="onboarding_autofill_title">Увімкнути автозаповнення та ключі доступу</string>
+    <string name="onboarding_autofill_subtitle">Заповнюйте паролі, коди 2FA, картки та ключі доступу в додатках і браузерах</string>
+    <string name="onboarding_sync_title">Синхронізація між пристроями (офлайн)</string>
+    <string name="onboarding_sync_subtitle">Використовуйте Syncthing, Nextcloud, Drive або KeePassXC на комп\'ютері</string>
+    <string name="guide_migration_title">Перенесення з іншого додатка</string>
+    <string name="guide_app_chrome">Chrome, Brave, Edge та Firefox</string>
+    <string name="guide_app_chrome_steps">На цьому телефоні: використайте Імпорт › З іншого менеджера для Google Password Manager.
+З браузера: Менеджер паролів › Налаштування › Експорт паролів (.csv), скопіюйте файл на телефон і виберіть Імпорт › З файлу експорту.</string>
+    <string name="guide_app_bitwarden">Bitwarden / Vaultwarden</string>
+    <string name="guide_app_bitwarden_steps">У Bitwarden відкрийте Налаштування › Сховище › Експорт і виберіть .json (звичайний або захищений паролем). Збережуться папки, коди 2FA, картки, профілі та ключі доступу. Потім виберіть Імпорт › З файлу експорту.</string>
+    <string name="guide_app_1password">1Password</string>
+    <string name="guide_app_1password_steps">У настільному додатку 1Password виберіть Файл › Експорт у форматі .1pux. Збережуться всі типи записів, коди 2FA, теги та вкладення. Скопіюйте файл .1pux сюди й виберіть Імпорт › З файлу експорту.</string>
+    <string name="guide_app_apple">Apple Passwords / iCloud</string>
+    <string name="guide_app_apple_steps">На Mac відкрийте додаток «Паролі» › Файл › Експортувати всі паролі в CSV (або CXF у новіших версіях macOS/iOS). Скопіюйте файл на телефон і виберіть Імпорт › З файлу експорту.</string>
+    <string name="guide_app_keepass">KeePass та KeePassXC</string>
+    <string name="guide_app_keepass_steps">Експорт не потрібен! Відкрийте ваш файл .kdbx прямо з екрана розблокування (Додати сховище › Відкрити файл KeePass) або об\'єднайте його в розділі Імпорт › Об\'єднати файл .kdbx.</string>
+    <string name="guide_chrome_autofill_title">Порада: автозаповнення в Google Chrome</string>
+    <string name="guide_chrome_autofill_steps">Якщо Chrome не показує підказки Tessel Pass, відкрийте Chrome › Налаштування › Служби автозаповнення, виберіть «Використовувати іншу службу» і перезапустіть Chrome.</string>
+    <string name="guide_sync_title">Офлайн-синхронізація сховища</string>
+    <string name="guide_sync_offline_note">Tessel Pass не має дозволу на інтернет. Зберігайте файл .kdbx у спільній папці та доручіть мережу вашому додатку синхронізації — файл завжди лишається зашифрованим.</string>
+    <string name="guide_sync_syncthing">Syncthing (напряму, без хмари)</string>
+    <string name="guide_sync_syncthing_steps">1. Відкрийте Налаштування › Файл сховища › Перемістити до папки та виберіть папку Syncthing.
+2. Поділіться цією папкою з комп\'ютером у Syncthing.
+3. Відкрийте той самий файл .kdbx у KeePassXC. Зовнішні зміни об\'єднуються автоматично.</string>
+    <string name="guide_sync_cloud">Nextcloud, Google Drive та OneDrive</string>
+    <string name="guide_sync_cloud_steps">Збережіть файл .kdbx у Nextcloud, Drive або папці FolderSync / Round Sync та підключіть через Відкрити файл KeePass › Залишити на місці (або Налаштування › Файл сховища › Прив\'язати файл).</string>
+    <string name="guide_sync_desktop">На комп\'ютері (KeePassXC)</string>
+    <string name="guide_sync_desktop_steps">Tessel Pass використовує стандартний формат KeePass KDBX 4.1 — з підтримкою YubiKey, TOTP, вкладень і ключів доступу — тож той самий файл відкривається в KeePassXC на Linux, macOS і Windows.</string>
 </resources>
