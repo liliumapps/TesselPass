@@ -457,6 +457,7 @@ object KdbxMapper {
         parentId: String? = null,
         parentPath: String? = null,
         depth: Int = 0,
+        searchable: Boolean = true,
     ): Folder = Folder(
         id = group.uuid.toString(),
         name = group.name,
@@ -466,6 +467,7 @@ object KdbxMapper {
         parentId = parentId,
         path = if (parentPath.isNullOrBlank()) group.name else "$parentPath / ${group.name}",
         depth = depth,
+        searchable = searchable,
     )
 
     fun toGroup(existing: Group?, folder: Folder, now: Instant): Group {
@@ -475,16 +477,23 @@ object KdbxMapper {
             putData(DATA_ICON, folder.iconKey, now)
             putData(DATA_SORT, folder.sortOrder.toString(), now)
         }
+        val searchOverride = when {
+            !folder.searchable -> app.keemobile.kotpass.constants.GroupOverride.Disabled
+            existing?.enableSearching == app.keemobile.kotpass.constants.GroupOverride.Disabled -> app.keemobile.kotpass.constants.GroupOverride.Enabled
+            else -> existing?.enableSearching ?: app.keemobile.kotpass.constants.GroupOverride.Inherit
+        }
         if (existing == null) {
             return Group(
                 uuid = uuidOf(folder.id),
                 name = folder.name,
                 times = TimeData.create(now),
+                enableSearching = searchOverride,
                 customData = customData,
             )
         }
         return existing.copy(
             name = folder.name,
+            enableSearching = searchOverride,
             customData = customData,
             times = (existing.times ?: TimeData.create(now)).copy(lastModificationTime = now),
         )

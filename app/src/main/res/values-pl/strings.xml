@@ -1666,4 +1666,29 @@ Z przeglądarki: Menedżer haseł › Ustawienia › Eksportuj hasła (.csv), sk
     <string name="settings_reload_file_subtitle">Pobierz i scal zewnętrzne zmiany z Syncthing, Nextcloud lub KeePassXC</string>
     <string name="settings_reload_file_checked">Ostatnio sprawdzono o %1$s</string>
     <string name="settings_reload_merged">Zsynchronizowano: %1$d dodano, %2$d zaktualizowano, %3$d usunięto</string>
+
+    <string name="folders_searchable">Uwzględnij w wyszukiwaniu</string>
+    <string name="item_edit_extra_url">Dodatkowa strona</string>
+    <string name="item_edit_add_url">Dodaj kolejną stronę</string>
+    <string name="db_settings_title">Ustawienia bazy danych</string>
+    <string name="db_settings_subtitle">Szyfr, KDF, kompresja, kosz i limity historii</string>
+    <string name="db_settings_cipher">Algorytm szyfrowania</string>
+    <string name="db_settings_kdf">Wyprowadzanie klucza (KDF)</string>
+    <string name="db_settings_kdf_yubikey_note">Ustawienia KDF są zablokowane, dopóki YubiKey chroni ten sejf.</string>
+    <string name="db_settings_aes_rounds">Rundy AES</string>
+    <string name="db_settings_memory_mib">Pamięć (MiB)</string>
+    <string name="db_settings_iterations">Iteracje</string>
+    <string name="db_settings_parallelism">Wątki</string>
+    <string name="db_settings_benchmark">Sprawdź szybkość</string>
+    <string name="db_settings_benchmarking">Testowanie…</string>
+    <string name="db_settings_benchmark_result">Odblokowanie zajmuje ~%1$d ms na tym telefonie</string>
+    <string name="db_settings_compression">Kompresja GZip</string>
+    <string name="db_settings_compression_subtitle">Zmniejsza rozmiar pliku .kdbx (zalecane)</string>
+    <string name="db_settings_recycle_bin">Używaj kosza</string>
+    <string name="db_settings_recycle_bin_subtitle">Po wyłączeniu usuwanie wpisu jest trwałe</string>
+    <string name="db_settings_history_items">Maks. wersji w historii</string>
+    <string name="db_settings_history_size_mb">Maks. rozmiar (MB)</string>
+    <string name="db_settings_default_user">Domyślna nazwa użytkownika dla nowych loginów</string>
+    <string name="db_settings_description">Opis bazy danych</string>
+    <string name="db_settings_saved">Zapisano ustawienia bazy danych</string>
 </resources>

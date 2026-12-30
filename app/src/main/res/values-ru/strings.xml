@@ -1666,4 +1666,29 @@
     <string name="settings_reload_file_subtitle">Загрузить и объединить внешние изменения из Syncthing, Nextcloud или KeePassXC</string>
     <string name="settings_reload_file_checked">Проверено в %1$s</string>
     <string name="settings_reload_merged">Синхронизировано: +%1$d, обновлено %2$d, удалено %3$d</string>
+
+    <string name="folders_searchable">Включать в поиск</string>
+    <string name="item_edit_extra_url">Дополнительный сайт</string>
+    <string name="item_edit_add_url">Добавить ещё сайт</string>
+    <string name="db_settings_title">Настройки базы данных</string>
+    <string name="db_settings_subtitle">Шифр, KDF, сжатие, корзина и лимиты истории</string>
+    <string name="db_settings_cipher">Алгоритм шифрования</string>
+    <string name="db_settings_kdf">Функция вывода ключа (KDF)</string>
+    <string name="db_settings_kdf_yubikey_note">Параметры KDF фиксированы, пока хранилище защищено YubiKey.</string>
+    <string name="db_settings_aes_rounds">Раунды AES</string>
+    <string name="db_settings_memory_mib">Память (МиБ)</string>
+    <string name="db_settings_iterations">Итерации</string>
+    <string name="db_settings_parallelism">Потоки</string>
+    <string name="db_settings_benchmark">Проверить скорость</string>
+    <string name="db_settings_benchmarking">Проверка…</string>
+    <string name="db_settings_benchmark_result">Разблокировка займёт ~%1$d мс на этом телефоне</string>
+    <string name="db_settings_compression">Сжатие GZip</string>
+    <string name="db_settings_compression_subtitle">Уменьшает размер файла .kdbx (рекомендуется)</string>
+    <string name="db_settings_recycle_bin">Использовать корзину</string>
+    <string name="db_settings_recycle_bin_subtitle">Если выключено, удаление записей станет безвозвратным</string>
+    <string name="db_settings_history_items">Макс. версий в истории</string>
+    <string name="db_settings_history_size_mb">Макс. размер (МБ)</string>
+    <string name="db_settings_default_user">Имя пользователя по умолчанию</string>
+    <string name="db_settings_description">Описание базы данных</string>
+    <string name="db_settings_saved">Настройки базы данных сохранены</string>
 </resources>

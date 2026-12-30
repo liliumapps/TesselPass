@@ -1486,4 +1486,29 @@ Dari peramban: buka Pengelola Kata Sandi › Setelan › Ekspor kata sandi (.csv
     <string name="settings_reload_file_subtitle">Tarik dan gabungkan perubahan luar dari Syncthing, Nextcloud, atau KeePassXC</string>
     <string name="settings_reload_file_checked">Terakhir diperiksa pukul %1$s</string>
     <string name="settings_reload_merged">Disinkronkan: %1$d ditambah, %2$d diperbarui, %3$d dihapus</string>
+
+    <string name="folders_searchable">Sertakan dalam pencarian</string>
+    <string name="item_edit_extra_url">Situs web tambahan</string>
+    <string name="item_edit_add_url">Tambah situs web lain</string>
+    <string name="db_settings_title">Setelan basis data</string>
+    <string name="db_settings_subtitle">Sandi, KDF, kompresi, tempat sampah, dan batas riwayat</string>
+    <string name="db_settings_cipher">Algoritma enkripsi</string>
+    <string name="db_settings_kdf">Derivasi kunci (KDF)</string>
+    <string name="db_settings_kdf_yubikey_note">Setelan KDF tetap terkunci selama YubiKey melindungi brankas ini.</string>
+    <string name="db_settings_aes_rounds">Putaran AES</string>
+    <string name="db_settings_memory_mib">Memori (MiB)</string>
+    <string name="db_settings_iterations">Iterasi</string>
+    <string name="db_settings_parallelism">Thread</string>
+    <string name="db_settings_benchmark">Uji kecepatan</string>
+    <string name="db_settings_benchmarking">Menguji…</string>
+    <string name="db_settings_benchmark_result">Buka kunci butuh ~%1$d md di ponsel ini</string>
+    <string name="db_settings_compression">Kompresi GZip</string>
+    <string name="db_settings_compression_subtitle">Membuat ukuran file .kdbx lebih kecil (disarankan)</string>
+    <string name="db_settings_recycle_bin">Gunakan tempat sampah</string>
+    <string name="db_settings_recycle_bin_subtitle">Jika nonaktif, menghapus item akan menghilangkannya secara permanen</string>
+    <string name="db_settings_history_items">Maks. riwayat item</string>
+    <string name="db_settings_history_size_mb">Maks. ukuran riwayat (MB)</string>
+    <string name="db_settings_default_user">Nama pengguna bawaan untuk login baru</string>
+    <string name="db_settings_description">Deskripsi basis data</string>
+    <string name="db_settings_saved">Setelan basis data disimpan</string>
 </resources>

@@ -111,11 +111,16 @@ object VaultDocument {
         val items = mutableListOf<VaultItem>()
         val trashed = mutableListOf<Pair<Entry, UUID?>>()
 
-        fun walk(group: Group, isRoot: Boolean, inBin: Boolean, parentId: String?, parentPath: String?, depth: Int) {
+        fun walk(group: Group, isRoot: Boolean, inBin: Boolean, parentId: String?, parentPath: String?, depth: Int, parentSearchable: Boolean) {
             if (group.uuid == templatesGroup) return
             val here = inBin || group.uuid == recycleBin
+            val searchable = when (group.enableSearching) {
+                app.keemobile.kotpass.constants.GroupOverride.Enabled -> true
+                app.keemobile.kotpass.constants.GroupOverride.Disabled -> false
+                app.keemobile.kotpass.constants.GroupOverride.Inherit -> parentSearchable
+            }
             val currentFolder = if (!isRoot && !here) {
-                KdbxMapper.toFolder(group, parentId = parentId, parentPath = parentPath, depth = depth).also { folders += it }
+                KdbxMapper.toFolder(group, parentId = parentId, parentPath = parentPath, depth = depth, searchable = searchable).also { folders += it }
             } else {
                 null
             }
@@ -136,9 +141,9 @@ object VaultDocument {
                     { it.name.lowercase() },
                 ),
             )
-            sortedChildren.forEach { walk(it, isRoot = false, inBin = here, parentId = nextParentId, parentPath = nextParentPath, depth = nextDepth) }
+            sortedChildren.forEach { walk(it, isRoot = false, inBin = here, parentId = nextParentId, parentPath = nextParentPath, depth = nextDepth, parentSearchable = searchable) }
         }
-        walk(root, isRoot = true, inBin = false, parentId = null, parentPath = null, depth = 0)
+        walk(root, isRoot = true, inBin = false, parentId = null, parentPath = null, depth = 0, parentSearchable = true)
 
         val folderIds = folders.map { it.id }.toSet()
         trashed.forEach { (entry, previous) ->

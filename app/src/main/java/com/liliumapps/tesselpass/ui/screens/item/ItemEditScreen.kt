@@ -178,6 +178,34 @@ fun ItemEditScreen(
                             onGenerate = { generatorFor = spec.key },
                         )
                     }
+                    if (state.type == ItemType.LOGIN && spec.key == "url") {
+                        state.customFields.forEachIndexed { idx, field ->
+                            if (com.liliumapps.tesselpass.domain.VaultItem.EXTRA_URL_FIELD.matches(field.label)) {
+                                item {
+                                    QpEditRow(
+                                        label = stringResource(R.string.item_edit_extra_url),
+                                        value = field.value,
+                                        onValueChange = { viewModel.updateCustomField(idx, field.copy(value = it, kind = FieldKind.URL)) },
+                                        placeholder = "https://", // l10n-ok: URL scheme
+                                        keyboardType = KeyboardType.Uri,
+                                        trailing = {
+                                            IconButton(onClick = { viewModel.removeCustomField(idx) }) {
+                                                Icon(Icons.Filled.DeleteOutline, contentDescription = stringResource(R.string.action_remove), tint = MaterialTheme.ext.textMed)
+                                            }
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                        item {
+                            QpRow(
+                                title = stringResource(R.string.item_edit_add_url),
+                                titleColor = MaterialTheme.colorScheme.primary,
+                                leading = { LeadingIcon(Icons.Filled.Add, tint = MaterialTheme.colorScheme.primary, background = MaterialTheme.ext.accentSoft) },
+                                onClick = viewModel::addExtraUrl,
+                            )
+                        }
+                    }
                 }
                 templateFields.forEach { (field, index) ->
                     item {
@@ -206,8 +234,9 @@ fun ItemEditScreen(
             QpGroup {
                 val bound = templateFields.mapNotNullTo(mutableSetOf()) { it.second }
                 state.customFields.forEachIndexed { index, field ->
+                    val handledAsExtraUrl = state.type == ItemType.LOGIN && com.liliumapps.tesselpass.domain.VaultItem.EXTRA_URL_FIELD.matches(field.label)
                     // Passkey attributes stay preserved on save without exposing raw KPEX_PASSKEY_* fields.
-                    if (index !in bound && !Passkeys.isPasskeyField(field.label)) item {
+                    if (index !in bound && !handledAsExtraUrl && !Passkeys.isPasskeyField(field.label)) item {
                         CustomFieldRow(
                             field = field,
                             suggestions = fieldNames.filter { name ->

@@ -58,10 +58,11 @@ class FoldersViewModel @Inject constructor(
         name: String,
         colorIndex: Int = existing?.colorIndex ?: 0,
         parentId: String? = existing?.parentId,
+        searchable: Boolean = existing?.searchable ?: true,
     ) {
         viewModelScope.launch {
-            val folder = existing?.copy(name = name, colorIndex = colorIndex, parentId = parentId)
-                ?: Folder(name = name, colorIndex = colorIndex, sortOrder = folders.value.size, parentId = parentId)
+            val folder = existing?.copy(name = name, colorIndex = colorIndex, parentId = parentId, searchable = searchable)
+                ?: Folder(name = name, colorIndex = colorIndex, sortOrder = folders.value.size, parentId = parentId, searchable = searchable)
             try {
                 repository.upsertFolder(folder)
             } catch (e: OverLimitException) {

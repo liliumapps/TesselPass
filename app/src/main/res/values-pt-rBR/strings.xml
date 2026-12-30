@@ -1638,4 +1638,29 @@ De um navegador: Gerenciador de senhas › Configurações › Exportar senhas (
     <string name="settings_reload_file_subtitle">Buscar e mesclar alterações externas do Syncthing, Nextcloud ou KeePassXC</string>
     <string name="settings_reload_file_checked">Última verificação às %1$s</string>
     <string name="settings_reload_merged">Sincronizado: %1$d adicionados, %2$d atualizados, %3$d removidos</string>
+
+    <string name="folders_searchable">Incluir na busca</string>
+    <string name="item_edit_extra_url">Site adicional</string>
+    <string name="item_edit_add_url">Adicionar outro site</string>
+    <string name="db_settings_title">Configurações do banco</string>
+    <string name="db_settings_subtitle">Cifra, KDF, compressão, lixeira e limites de histórico</string>
+    <string name="db_settings_cipher">Algoritmo de criptografia</string>
+    <string name="db_settings_kdf">Derivação de chave (KDF)</string>
+    <string name="db_settings_kdf_yubikey_note">As configurações de KDF permanecem fixas enquanto uma YubiKey proteger este cofre.</string>
+    <string name="db_settings_aes_rounds">Rodadas AES</string>
+    <string name="db_settings_memory_mib">Memória (MiB)</string>
+    <string name="db_settings_iterations">Iterações</string>
+    <string name="db_settings_parallelism">Threads</string>
+    <string name="db_settings_benchmark">Testar velocidade</string>
+    <string name="db_settings_benchmarking">Testando…</string>
+    <string name="db_settings_benchmark_result">Desbloqueio leva ~%1$d ms neste telefone</string>
+    <string name="db_settings_compression">Compressão GZip</string>
+    <string name="db_settings_compression_subtitle">Mantém o arquivo .kdbx menor (recomendado)</string>
+    <string name="db_settings_recycle_bin">Usar lixeira</string>
+    <string name="db_settings_recycle_bin_subtitle">Quando desativada, excluir um item remove-o permanentemente</string>
+    <string name="db_settings_history_items">Máx. versões no histórico</string>
+    <string name="db_settings_history_size_mb">Tamanho máx. (MB)</string>
+    <string name="db_settings_default_user">Usuário padrão para novos logins</string>
+    <string name="db_settings_description">Descrição do banco</string>
+    <string name="db_settings_saved">Configurações do banco salvas</string>
 </resources>

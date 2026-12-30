@@ -121,6 +121,7 @@ fun FoldersScreen(onBack: () -> Unit, viewModel: FoldersViewModel = hiltViewMode
         var name by remember(editing) { mutableStateOf(editing?.name.orEmpty()) }
         var colorIndex by remember(editing) { mutableIntStateOf(editing?.colorIndex ?: 0) }
         var parentId by remember(editing) { mutableStateOf(editing?.parentId) }
+        var searchable by remember(editing) { mutableStateOf(editing?.searchable ?: true) }
         var parentMenu by remember { mutableStateOf(false) }
         val parentChoices = remember(folders, editing) { viewModel.parentChoices(editing) }
         val topLevelLabel = stringResource(R.string.folders_parent_top_level)
@@ -167,10 +168,15 @@ fun FoldersScreen(onBack: () -> Unit, viewModel: FoldersViewModel = hiltViewMode
                             )
                         }
                     }
+                    com.liliumapps.tesselpass.ui.design.QpSwitchRow(
+                        title = stringResource(R.string.folders_searchable),
+                        checked = searchable,
+                        onCheckedChange = { searchable = it },
+                    )
                 }
             },
             confirmButton = {
-                TextButton(onClick = { viewModel.saveFolder(editing, name.trim(), colorIndex, parentId); creating = false; editing = null }, enabled = name.isNotBlank()) { Text(stringResource(R.string.action_save)) }
+                TextButton(onClick = { viewModel.saveFolder(editing, name.trim(), colorIndex, parentId, searchable); creating = false; editing = null }, enabled = name.isNotBlank()) { Text(stringResource(R.string.action_save)) }
             },
             dismissButton = { TextButton(onClick = { creating = false; editing = null }) { Text(stringResource(R.string.action_cancel)) } },
         )

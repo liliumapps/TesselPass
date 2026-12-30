@@ -1546,4 +1546,29 @@ Tarayıcıdan: Parola Yöneticisi › Ayarlar › Parolaları dışa aktar (.csv
     <string name="settings_reload_file_subtitle">Syncthing, Nextcloud veya KeePassXC\'deki dış değişiklikleri al ve birleştir</string>
     <string name="settings_reload_file_checked">Son kontrol: %1$s</string>
     <string name="settings_reload_merged">Eşitlendi: %1$d eklendi, %2$d güncellendi, %3$d silindi</string>
+
+    <string name="folders_searchable">Aramaya dahil et</string>
+    <string name="item_edit_extra_url">Ek web sitesi</string>
+    <string name="item_edit_add_url">Başka web sitesi ekle</string>
+    <string name="db_settings_title">Veritabanı ayarları</string>
+    <string name="db_settings_subtitle">Şifreleme, KDF, sıkıştırma, çöp kutusu ve geçmiş sınırları</string>
+    <string name="db_settings_cipher">Şifreleme algoritması</string>
+    <string name="db_settings_kdf">Anahtar türetme (KDF)</string>
+    <string name="db_settings_kdf_yubikey_note">Bu kasayı YubiKey koruduğu sürece KDF ayarları sabit kalır.</string>
+    <string name="db_settings_aes_rounds">AES turu</string>
+    <string name="db_settings_memory_mib">Bellek (MiB)</string>
+    <string name="db_settings_iterations">Yineleme</string>
+    <string name="db_settings_parallelism">İş parçacığı</string>
+    <string name="db_settings_benchmark">Hızı test et</string>
+    <string name="db_settings_benchmarking">Test ediliyor…</string>
+    <string name="db_settings_benchmark_result">Bu telefonda kilit açma ~%1$d ms sürer</string>
+    <string name="db_settings_compression">GZip sıkıştırması</string>
+    <string name="db_settings_compression_subtitle">.kdbx dosyasını daha küçük tutar (önerilen)</string>
+    <string name="db_settings_recycle_bin">Çöp kutusunu kullan</string>
+    <string name="db_settings_recycle_bin_subtitle">Kapalıyken silinen öğeler kalıcı olarak kaldırılır</string>
+    <string name="db_settings_history_items">En fazla geçmiş öğesi</string>
+    <string name="db_settings_history_size_mb">En fazla boyut (MB)</string>
+    <string name="db_settings_default_user">Yeni girişler için varsayılan kullanıcı adı</string>
+    <string name="db_settings_description">Veritabanı açıklaması</string>
+    <string name="db_settings_saved">Veritabanı ayarları kaydedildi</string>
 </resources>

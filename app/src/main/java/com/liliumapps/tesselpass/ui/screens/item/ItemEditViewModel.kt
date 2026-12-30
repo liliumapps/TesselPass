@@ -157,9 +157,12 @@ class ItemEditViewModel @Inject constructor(
             }
             return
         }
+        val preset = presetType ?: ItemType.LOGIN
+        val defaultUser = repository.defaultUsername().takeIf { it.isNotBlank() && preset == ItemType.LOGIN }
         _state.value = ItemEditUiState(
             isNew = true,
-            type = presetType ?: ItemType.LOGIN,
+            type = preset,
+            fields = if (defaultUser != null) mapOf("username" to defaultUser) else emptyMap(),
             folderId = presetFolder,
             folders = folders,
             knownTags = knownTags,
@@ -356,6 +359,14 @@ class ItemEditViewModel @Inject constructor(
 
     fun addCustomField(field: CustomField) {
         _state.value = _state.value.copy(customFields = _state.value.customFields + field)
+    }
+
+    /** Append an additional URL field (`KP2A_URL_n`). */
+    fun addExtraUrl() {
+        val taken = _state.value.customFields.map { it.label }.toSet()
+        var n = 1
+        while ("KP2A_URL_$n" in taken) n++
+        addCustomField(CustomField(label = "KP2A_URL_$n", value = "", kind = com.liliumapps.tesselpass.domain.FieldKind.URL)) // l10n-ok: KeePass KP2A_URL attribute key
     }
 
     fun updateCustomField(index: Int, field: CustomField) {

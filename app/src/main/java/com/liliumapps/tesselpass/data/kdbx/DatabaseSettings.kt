@@ -1,0 +1,169 @@
+package com.liliumapps.tesselpass.data.kdbx
+
+import app.keemobile.kotpass.cryptography.format.BaseCiphers
+import app.keemobile.kotpass.database.KeePassDatabase
+import app.keemobile.kotpass.database.header.DatabaseHeader
+import app.keemobile.kotpass.database.header.KdfParameters
+import app.keemobile.kotpass.database.modifiers.modifyContent
+import okio.ByteString.Companion.toByteString
+import java.security.SecureRandom
+import java.time.Instant
+
+enum class DatabaseCipher { AES_256, CHACHA20 }
+
+enum class DatabaseKdfKind { ARGON2ID, ARGON2D, AES_KDF }
+
+/** Editable KDBX header & metadata settings for the open vault. */
+data class DatabaseSettingsSnapshot(
+    val formatVersion: String,
+    val isVer4: Boolean,
+    val cipher: DatabaseCipher,
+    val kdfKind: DatabaseKdfKind,
+    val argon2MemoryMib: Int,
+    val argon2Iterations: Long,
+    val argon2Parallelism: Int,
+    val aesRounds: Long,
+    val compressed: Boolean,
+    val recycleBinEnabled: Boolean,
+    val historyMaxItems: Int,
+    val historyMaxSizeMb: Int,
+    val defaultUsername: String,
+    val description: String,
+)
+
+/** Reads and applies KDBX cipher, KDF, compression, recycle bin, history, and metadata settings. */
+object DatabaseSettings {
+
+    private const val MB = 1024 * 1024
+
+    fun read(database: KeePassDatabase): DatabaseSettingsSnapshot {
+        val header = database.header
+        val meta = database.content.meta
+        val version = "KDBX ${header.version.major}.${header.version.minor}"
+        val cipher = if (header.cipherId == BaseCiphers.ChaCha20.uuid) DatabaseCipher.CHACHA20 else DatabaseCipher.AES_256
+        val compressed = header.compression == DatabaseHeader.Compression.GZip
+        val isVer4 = database is KeePassDatabase.Ver4x
+        var kdfKind = DatabaseKdfKind.ARGON2ID
+        var memMib = 64
+        var iters = 3L
+        var parallel = 2
+        var aesRounds = 1_000_000L
+
+        if (database is KeePassDatabase.Ver4x) {
+            when (val kdf = database.header.kdfParameters) {
+                is KdfParameters.Argon2 -> {
+                    kdfKind = if (kdf.variant == KdfParameters.Argon2.Variant.Argon2d) DatabaseKdfKind.ARGON2D else DatabaseKdfKind.ARGON2ID
+                    memMib = (kdf.memory / MB.toULong()).toInt().coerceAtLeast(1)
+                    iters = kdf.iterations.toLong().coerceAtLeast(1L)
+                    parallel = kdf.parallelism.toInt().coerceAtLeast(1)
+                }
+                is KdfParameters.Aes -> {
+                    kdfKind = DatabaseKdfKind.AES_KDF
+                    aesRounds = kdf.rounds.toLong().coerceAtLeast(1L)
+                }
+            }
+        } else if (database is KeePassDatabase.Ver3x) {
+            kdfKind = DatabaseKdfKind.AES_KDF
+            aesRounds = database.header.transformRounds.toLong().coerceAtLeast(1L)
+        }
+
+        val maxSizeMb = if (meta.historyMaxSize < 0) -1 else (meta.historyMaxSize / MB).coerceAtLeast(1)
+        return DatabaseSettingsSnapshot(
+            formatVersion = version,
+            isVer4 = isVer4,
+            cipher = cipher,
+            kdfKind = kdfKind,
+            argon2MemoryMib = memMib,
+            argon2Iterations = iters,
+            argon2Parallelism = parallel,
+            aesRounds = aesRounds,
+            compressed = compressed,
+            recycleBinEnabled = meta.recycleBinEnabled,
+            historyMaxItems = meta.historyMaxItems,
+            historyMaxSizeMb = maxSizeMb,
+            defaultUsername = meta.defaultUser,
+            description = meta.description,
+        )
+    }
+
+    /** Build a [KdfParameters] from [snapshot] and validate it against [KdbxKdf.checkSupported]. */
+    fun buildKdf(snapshot: DatabaseSettingsSnapshot, random: SecureRandom = SecureRandom()): KdfParameters {
+        val salt = ByteArray(32).also(random::nextBytes).toByteString()
+        val params = when (snapshot.kdfKind) {
+            DatabaseKdfKind.ARGON2ID, DatabaseKdfKind.ARGON2D -> KdfParameters.Argon2(
+                variant = if (snapshot.kdfKind == DatabaseKdfKind.ARGON2D) {
+                    KdfParameters.Argon2.Variant.Argon2d
+                } else {
+                    KdfParameters.Argon2.Variant.Argon2id
+                },
+                salt = salt,
+                parallelism = snapshot.argon2Parallelism.coerceIn(1, 16).toUInt(),
+                memory = (snapshot.argon2MemoryMib.coerceIn(1, 512).toLong() * MB).toULong(),
+                iterations = snapshot.argon2Iterations.coerceIn(1L, 500L).toULong(),
+                version = 0x13u,
+                secretKey = null,
+                associatedData = null,
+            )
+            DatabaseKdfKind.AES_KDF -> KdfParameters.Aes(
+                rounds = snapshot.aesRounds.coerceIn(10_000L, 100_000_000L).toULong(),
+                seed = salt,
+            )
+        }
+        KdbxKdf.checkSupported(params)
+        return params
+    }
+
+    /** Measure how many milliseconds [snapshot]'s KDF takes on this device. */
+    fun benchmarkMillis(snapshot: DatabaseSettingsSnapshot): Long {
+        val params = buildKdf(snapshot)
+        val probeKey = ByteArray(32).also(SecureRandom()::nextBytes)
+        return try {
+            val start = System.nanoTime()
+            KdbxKdf.transformKey(params, probeKey).fill(0)
+            ((System.nanoTime() - start) / 1_000_000L).coerceAtLeast(1L)
+        } finally {
+            probeKey.fill(0)
+        }
+    }
+
+    fun apply(
+        database: KeePassDatabase,
+        snapshot: DatabaseSettingsSnapshot,
+        allowKdfChange: Boolean,
+        now: Instant,
+    ): KeePassDatabase {
+        val cipherUuid = if (snapshot.cipher == DatabaseCipher.CHACHA20) BaseCiphers.ChaCha20.uuid else BaseCiphers.Aes.uuid
+        val compression = if (snapshot.compressed) DatabaseHeader.Compression.GZip else DatabaseHeader.Compression.None
+        val historyMaxItems = snapshot.historyMaxItems.coerceIn(-1, 500)
+        val historyMaxSize = if (snapshot.historyMaxSizeMb < 0) -1 else snapshot.historyMaxSizeMb.coerceIn(1, 64) * MB
+        val defaultUser = snapshot.defaultUsername.trim()
+        val description = snapshot.description.trim()
+
+        var updated = database.modifyContent {
+            copy(
+                meta = meta.copy(
+                    recycleBinEnabled = snapshot.recycleBinEnabled,
+                    recycleBinChanged = if (meta.recycleBinEnabled != snapshot.recycleBinEnabled) now else meta.recycleBinChanged,
+                    historyMaxItems = historyMaxItems,
+                    historyMaxSize = historyMaxSize,
+                    defaultUser = defaultUser,
+                    defaultUserChanged = if (meta.defaultUser != defaultUser) now else meta.defaultUserChanged,
+                    description = description,
+                    descriptionChanged = if (meta.description != description) now else meta.descriptionChanged,
+                    settingsChanged = now,
+                ),
+            )
+        }
+        if (updated is KeePassDatabase.Ver4x) {
+            val nextKdf = if (allowKdfChange) buildKdf(snapshot) else updated.header.kdfParameters
+            updated = updated.copy(
+                header = updated.header.copy(
+                    cipherId = cipherUuid,
+                    compression = compression,
+                    kdfParameters = nextKdf,
+                ),
+            )
+        }
+        return updated
+    }
+}

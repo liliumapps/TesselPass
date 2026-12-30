@@ -1546,4 +1546,29 @@ Per Browser-Export: Passwortmanager › Einstellungen › Passwörter exportiere
     <string name="settings_reload_file_subtitle">Externe Änderungen aus Syncthing, Nextcloud oder KeePassXC zusammenführen</string>
     <string name="settings_reload_file_checked">Zuletzt geprüft um %1$s</string>
     <string name="settings_reload_merged">Synchronisiert: %1$d neu, %2$d aktualisiert, %3$d entfernt</string>
+
+    <string name="folders_searchable">In Suche einschließen</string>
+    <string name="item_edit_extra_url">Weitere Website</string>
+    <string name="item_edit_add_url">Weitere Website hinzufügen</string>
+    <string name="db_settings_title">Datenbankeinstellungen</string>
+    <string name="db_settings_subtitle">Verschlüsselung, KDF, Komprimierung, Papierkorb und Verlauf</string>
+    <string name="db_settings_cipher">Verschlüsselungsalgorithmus</string>
+    <string name="db_settings_kdf">Schlüsselableitung (KDF)</string>
+    <string name="db_settings_kdf_yubikey_note">KDF-Einstellungen bleiben fest, solange ein YubiKey diesen Tresor schützt.</string>
+    <string name="db_settings_aes_rounds">AES-Runden</string>
+    <string name="db_settings_memory_mib">Speicher (MiB)</string>
+    <string name="db_settings_iterations">Iterationen</string>
+    <string name="db_settings_parallelism">Threads</string>
+    <string name="db_settings_benchmark">Geschwindigkeit testen</string>
+    <string name="db_settings_benchmarking">Teste…</string>
+    <string name="db_settings_benchmark_result">Entsperren dauert ~%1$d ms auf diesem Gerät</string>
+    <string name="db_settings_compression">GZip-Komprimierung</string>
+    <string name="db_settings_compression_subtitle">Hält die .kdbx-Datei kleiner (empfohlen)</string>
+    <string name="db_settings_recycle_bin">Papierkorb verwenden</string>
+    <string name="db_settings_recycle_bin_subtitle">Wenn aus, werden gelöschte Einträge dauerhaft entfernt</string>
+    <string name="db_settings_history_items">Max. Verlaufseinträge</string>
+    <string name="db_settings_history_size_mb">Max. Verlaufsgröße (MB)</string>
+    <string name="db_settings_default_user">Standard-Benutzername für neue Logins</string>
+    <string name="db_settings_description">Datenbankbeschreibung</string>
+    <string name="db_settings_saved">Datenbankeinstellungen gespeichert</string>
 </resources>

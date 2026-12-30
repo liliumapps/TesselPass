@@ -123,8 +123,11 @@ class VaultViewModel @Inject constructor(
             val now = System.currentTimeMillis()
             // A tab whose folder was deleted falls back to All.
             val currentTab = if (tab is FolderTab.In && folders.none { it.id == tab.folderId }) FolderTab.All else tab
-            val narrowed = active.filter { matchesFilter(it, filter, now) && matchesQuery(it, query) }
-                .sortedWith(sortComparator(settings.sortOrder))
+            val unsearchableFolderIds = folders.filter { !it.searchable }.mapTo(mutableSetOf()) { it.id }
+            val narrowed = active.filter { item ->
+                if (query.isNotBlank() && item.folderId in unsearchableFolderIds) return@filter false
+                matchesFilter(item, filter, now) && matchesQuery(item, query)
+            }.sortedWith(sortComparator(settings.sortOrder))
             val folderIds = folders.map { it.id }.toSet()
             val counts = buildMap {
                 put(FolderTab.All, narrowed.size)

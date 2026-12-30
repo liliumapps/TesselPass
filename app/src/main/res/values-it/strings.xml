@@ -1602,4 +1602,29 @@ Da un browser: Gestore delle password › Impostazioni › Esporta password (.cs
     <string name="settings_reload_file_subtitle">Recupera e unisci modifiche esterne da Syncthing, Nextcloud o KeePassXC</string>
     <string name="settings_reload_file_checked">Ultimo controllo alle %1$s</string>
     <string name="settings_reload_merged">Sincronizzato: %1$d aggiunti, %2$d aggiornati, %3$d rimossi</string>
+
+    <string name="folders_searchable">Includi nella ricerca</string>
+    <string name="item_edit_extra_url">Sito web aggiuntivo</string>
+    <string name="item_edit_add_url">Aggiungi un altro sito web</string>
+    <string name="db_settings_title">Impostazioni database</string>
+    <string name="db_settings_subtitle">Cifratura, KDF, compressione, cestino e cronologia</string>
+    <string name="db_settings_cipher">Algoritmo di cifratura</string>
+    <string name="db_settings_kdf">Derivazione chiave (KDF)</string>
+    <string name="db_settings_kdf_yubikey_note">Le impostazioni KDF restano bloccate finché una YubiKey protegge questo archivio.</string>
+    <string name="db_settings_aes_rounds">Cicli AES</string>
+    <string name="db_settings_memory_mib">Memoria (MiB)</string>
+    <string name="db_settings_iterations">Iterazioni</string>
+    <string name="db_settings_parallelism">Thread</string>
+    <string name="db_settings_benchmark">Testa velocità</string>
+    <string name="db_settings_benchmarking">Test in corso…</string>
+    <string name="db_settings_benchmark_result">Lo sblocco richiede ~%1$d ms su questo telefono</string>
+    <string name="db_settings_compression">Compressione GZip</string>
+    <string name="db_settings_compression_subtitle">Mantiene il file .kdbx più piccolo (consigliato)</string>
+    <string name="db_settings_recycle_bin">Usa cestino</string>
+    <string name="db_settings_recycle_bin_subtitle">Se disattivato, eliminare una voce la rimuove definitivamente</string>
+    <string name="db_settings_history_items">Max versioni cronologia</string>
+    <string name="db_settings_history_size_mb">Dimensione max (MB)</string>
+    <string name="db_settings_default_user">Nome utente predefinito per nuovi accessi</string>
+    <string name="db_settings_description">Descrizione del database</string>
+    <string name="db_settings_saved">Impostazioni database salvate</string>
 </resources>

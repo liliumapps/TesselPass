@@ -1666,4 +1666,29 @@
     <string name="settings_reload_file_subtitle">Завантажити та об\'єднати зовнішні зміни з Syncthing, Nextcloud чи KeePassXC</string>
     <string name="settings_reload_file_checked">Перевірено о %1$s</string>
     <string name="settings_reload_merged">Синхронізовано: +%1$d, оновлено %2$d, видалено %3$d</string>
+
+    <string name="folders_searchable">Включати до пошуку</string>
+    <string name="item_edit_extra_url">Додатковий сайт</string>
+    <string name="item_edit_add_url">Додати ще сайт</string>
+    <string name="db_settings_title">Налаштування бази даних</string>
+    <string name="db_settings_subtitle">Шифр, KDF, стиснення, кошик і ліміти історії</string>
+    <string name="db_settings_cipher">Алгоритм шифрування</string>
+    <string name="db_settings_kdf">Функція виведення ключа (KDF)</string>
+    <string name="db_settings_kdf_yubikey_note">Параметри KDF зафіксовані, доки сховище захищене YubiKey.</string>
+    <string name="db_settings_aes_rounds">Раунди AES</string>
+    <string name="db_settings_memory_mib">Пам\'ять (МіБ)</string>
+    <string name="db_settings_iterations">Ітерації</string>
+    <string name="db_settings_parallelism">Потоки</string>
+    <string name="db_settings_benchmark">Перевірити швидкість</string>
+    <string name="db_settings_benchmarking">Перевірка…</string>
+    <string name="db_settings_benchmark_result">Розблокування триває ~%1$d мс на цьому телефоні</string>
+    <string name="db_settings_compression">Стиснення GZip</string>
+    <string name="db_settings_compression_subtitle">Зменшує розмір файлу .kdbx (рекомендовано)</string>
+    <string name="db_settings_recycle_bin">Використовувати кошик</string>
+    <string name="db_settings_recycle_bin_subtitle">Коли вимкнено, видалення записів є остаточним</string>
+    <string name="db_settings_history_items">Макс. версій в історії</string>
+    <string name="db_settings_history_size_mb">Макс. розмір (МБ)</string>
+    <string name="db_settings_default_user">Ім\'я користувача за замовчуванням</string>
+    <string name="db_settings_description">Опис бази даних</string>
+    <string name="db_settings_saved">Налаштування бази даних збережено</string>
 </resources>

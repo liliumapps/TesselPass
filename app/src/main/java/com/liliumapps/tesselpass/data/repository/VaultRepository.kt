@@ -71,6 +71,17 @@ class VaultRepository @Inject constructor(
 
     suspend fun reloadFromFile(): VaultCrypto.ReloadResult = crypto.reloadFromExternalFile()
 
+    fun databaseSettings(): com.liliumapps.tesselpass.data.kdbx.DatabaseSettingsSnapshot? =
+        crypto.currentDocument()?.let(com.liliumapps.tesselpass.data.kdbx.DatabaseSettings::read)
+
+    fun defaultUsername(): String =
+        crypto.currentDocument()?.content?.meta?.defaultUser.orEmpty()
+
+    suspend fun updateDatabaseSettings(snapshot: com.liliumapps.tesselpass.data.kdbx.DatabaseSettingsSnapshot) = mutate { db ->
+        val allowKdfChange = crypto.activeVault.value?.usesYubiKey != true
+        com.liliumapps.tesselpass.data.kdbx.DatabaseSettings.apply(db, snapshot, allowKdfChange, Instant.now())
+    }
+
     private val mutex = Mutex()
     private val cacheLock = Any()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)

@@ -134,6 +134,8 @@ data class Folder(
     val path: String = name,
     /** Nesting depth (0 for top-level folders). */
     val depth: Int = 0,
+    /** KDBX Group `EnableSearching` effective value; false excludes items in this folder from search. */
+    val searchable: Boolean = true,
 ) {
     val isNested: Boolean get() = depth > 0
 }

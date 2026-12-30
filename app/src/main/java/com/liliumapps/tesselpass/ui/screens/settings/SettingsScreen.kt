@@ -42,6 +42,7 @@ import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material.icons.outlined.Info
 import com.liliumapps.tesselpass.ui.design.ProBadge
@@ -151,6 +152,7 @@ fun SettingsScreen(
     var renaming by remember { mutableStateOf(false) }
     var moving by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf(false) }
+    var dbSettings by remember { mutableStateOf<com.liliumapps.tesselpass.data.kdbx.DatabaseSettingsSnapshot?>(null) }
     var showProUnlocks by remember { mutableStateOf(false) }
     var picker by remember { mutableStateOf<Picker?>(null) }
     val relinkFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -269,6 +271,25 @@ fun SettingsScreen(
                         checked = vault?.readOnly == true,
                         leading = { LeadingIcon(Icons.Filled.Lock) },
                         onCheckedChange = viewModel::setReadOnly,
+                    )
+                }
+                item {
+                    val currentDb = remember(vault, hasTrash) { viewModel.databaseSettings() }
+                    val summary = currentDb?.let {
+                        val cipherName = if (it.cipher == com.liliumapps.tesselpass.data.kdbx.DatabaseCipher.CHACHA20) "ChaCha20" else "AES-256"
+                        val kdfName = when (it.kdfKind) {
+                            com.liliumapps.tesselpass.data.kdbx.DatabaseKdfKind.ARGON2ID -> "Argon2id"
+                            com.liliumapps.tesselpass.data.kdbx.DatabaseKdfKind.ARGON2D -> "Argon2d"
+                            com.liliumapps.tesselpass.data.kdbx.DatabaseKdfKind.AES_KDF -> "AES-KDF"
+                        }
+                        "${it.formatVersion} · $cipherName · $kdfName"
+                    } ?: stringResource(R.string.db_settings_subtitle)
+                    QpRow(
+                        title = stringResource(R.string.db_settings_title),
+                        subtitle = summary,
+                        leading = { LeadingIcon(Icons.Filled.Tune) },
+                        showChevron = true,
+                        onClick = { dbSettings = viewModel.databaseSettings() },
                     )
                 }
                 item { QpRow(stringResource(R.string.settings_import_export), subtitle = stringResource(R.string.settings_import_export_subtitle), leading = { LeadingIcon(Icons.Filled.ImportExport) }, showChevron = true, onClick = onImportExport) }
@@ -476,6 +497,18 @@ fun SettingsScreen(
     if (showProUnlocks) {
         val isPro by viewModel.isPro.collectAsStateWithLifecycle()
         ProUnlocksDialog(isPro = isPro, onDismiss = { showProUnlocks = false })
+    }
+    dbSettings?.let { initial ->
+        DatabaseSettingsSheet(
+            initial = initial,
+            usesYubiKey = vault?.usesYubiKey == true,
+            readOnly = vault?.readOnly == true,
+            onSave = { updated ->
+                dbSettings = null
+                viewModel.saveDatabaseSettings(updated, uiToast)
+            },
+            onDismiss = { dbSettings = null },
+        )
     }
     picker?.let { current ->
         ChoiceSheet(

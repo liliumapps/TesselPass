@@ -1486,4 +1486,29 @@ Từ trình duyệt: Trình quản lý mật khẩu › Cài đặt › Xuất m
     <string name="settings_reload_file_subtitle">Tải và gộp thay đổi từ bên ngoài qua Syncthing, Nextcloud hoặc KeePassXC</string>
     <string name="settings_reload_file_checked">Kiểm tra lần cuối lúc %1$s</string>
     <string name="settings_reload_merged">Đã đồng bộ: thêm %1$d, cập nhật %2$d, xóa %3$d</string>
+
+    <string name="folders_searchable">Bao gồm khi tìm kiếm</string>
+    <string name="item_edit_extra_url">Trang web bổ sung</string>
+    <string name="item_edit_add_url">Thêm trang web khác</string>
+    <string name="db_settings_title">Cài đặt cơ sở dữ liệu</string>
+    <string name="db_settings_subtitle">Mã hóa, KDF, nén, thùng rác và giới hạn lịch sử</string>
+    <string name="db_settings_cipher">Thuật toán mã hóa</string>
+    <string name="db_settings_kdf">Dẫn xuất khóa (KDF)</string>
+    <string name="db_settings_kdf_yubikey_note">Cài đặt KDF được giữ cố định khi YubiKey bảo vệ kho này.</string>
+    <string name="db_settings_aes_rounds">Vòng lặp AES</string>
+    <string name="db_settings_memory_mib">Bộ nhớ (MiB)</string>
+    <string name="db_settings_iterations">Số lần lặp</string>
+    <string name="db_settings_parallelism">Luồng</string>
+    <string name="db_settings_benchmark">Kiểm tra tốc độ</string>
+    <string name="db_settings_benchmarking">Đang kiểm tra…</string>
+    <string name="db_settings_benchmark_result">Mở khóa mất khoảng ~%1$d ms trên điện thoại này</string>
+    <string name="db_settings_compression">Nén GZip</string>
+    <string name="db_settings_compression_subtitle">Giữ tệp .kdbx nhỏ gọn hơn (khuyên dùng)</string>
+    <string name="db_settings_recycle_bin">Dùng thùng rác</string>
+    <string name="db_settings_recycle_bin_subtitle">Khi tắt, xóa một mục sẽ xóa vĩnh viễn</string>
+    <string name="db_settings_history_items">Số bản lịch sử tối đa</string>
+    <string name="db_settings_history_size_mb">Dung lượng tối đa (MB)</string>
+    <string name="db_settings_default_user">Tên đăng nhập mặc định cho mục mới</string>
+    <string name="db_settings_description">Mô tả cơ sở dữ liệu</string>
+    <string name="db_settings_saved">Đã lưu cài đặt cơ sở dữ liệu</string>
 </resources>
