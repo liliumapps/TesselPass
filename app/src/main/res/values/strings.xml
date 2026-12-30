@@ -1889,8 +1889,11 @@
     <string name="backup_import_dedup_skip">Skip duplicates</string>
     <string name="backup_import_dedup_merge">Merge missing details into existing entries</string>
     <string name="backup_import_dedup_keep_both">Import everything as new entries</string>
+    <string name="backup_import_attachments_missing">Attachments that can\'t be imported (too large or missing from the file): %1$d</string>
+    <string name="backup_import_passkeys_unreadable">Passkeys that can\'t be imported: %1$d</string>
     <string name="backup_cleanup_title">Delete your unencrypted export file</string>
     <string name="backup_cleanup_text">Your passwords are now safely encrypted in Tessel Pass. Remember to delete %1$s (and empty your file manager\'s trash) so your secrets aren\'t left unencrypted on your phone.</string>
+    <string name="backup_cleanup_text_incomplete">Not everything in %1$s could be imported. Check what\'s missing before you delete the file: until then, it stays unencrypted on your phone.</string>
     <string name="backup_csv_map_title">Match CSV columns</string>
     <string name="backup_csv_map_text">Pick which column in this CSV holds each field. Unmapped columns are kept as extra fields.</string>
     <string name="backup_csv_column_none">None</string>

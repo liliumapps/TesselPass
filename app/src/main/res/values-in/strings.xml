@@ -1400,8 +1400,11 @@
     <string name="backup_import_dedup_skip">Lewati duplikat</string>
     <string name="backup_import_dedup_merge">Gabungkan detail yang kurang ke entri yang ada</string>
     <string name="backup_import_dedup_keep_both">Impor semua sebagai entri baru</string>
+    <string name="backup_import_attachments_missing">Lampiran yang tidak dapat diimpor (terlalu besar atau tidak ada di file): %1$d</string>
+    <string name="backup_import_passkeys_unreadable">Kunci sandi yang tidak dapat diimpor: %1$d</string>
     <string name="backup_cleanup_title">Hapus file ekspor tidak terenkripsi Anda</string>
     <string name="backup_cleanup_text">Kata sandi Anda kini terenkripsi dengan aman di Tessel Pass. Ingat untuk menghapus %1$s (dan mengosongkan sampah) agar rahasia Anda tidak tertinggal tanpa enkripsi di ponsel.</string>
+    <string name="backup_cleanup_text_incomplete">Tidak semua isi %1$s dapat diimpor. Periksa apa yang kurang sebelum menghapus file: sampai saat itu, file tetap tidak terenkripsi di ponsel Anda.</string>
     <string name="backup_csv_map_title">Cocokkan kolom CSV</string>
     <string name="backup_csv_map_text">Pilih kolom di CSV ini yang berisi tiap bidang. Kolom yang tidak dipetakan disimpan sebagai bidang tambahan.</string>
     <string name="backup_csv_column_none">Tidak ada</string>

@@ -141,6 +141,8 @@ internal fun FileImportDialogs(
                         if (plan.mergedCount > 0) pluralStringResource(R.plurals.backup_import_will_merge, plan.mergedCount, plan.mergedCount) else null,
                         if (plan.attachments.isNotEmpty()) pluralStringResource(R.plurals.backup_import_attachments_count, plan.attachments.size, plan.attachments.size) else null,
                         if (plan.skippedDuplicates > 0) pluralStringResource(R.plurals.backup_transfer_already_here, plan.skippedDuplicates, plan.skippedDuplicates) else null,
+                        if (plan.lostAttachments > 0) stringResource(R.string.backup_import_attachments_missing, plan.lostAttachments) + "." else null,
+                        if (plan.unreadablePasskeys > 0) stringResource(R.string.backup_import_passkeys_unreadable, plan.unreadablePasskeys) + "." else null,
                         if (plan.skippedInvalid > 0) pluralStringResource(R.plurals.backup_transfer_skipped, plan.skippedInvalid, plan.skippedInvalid) else null,
                     ).joinToString(" ")
                     Text(summary)
@@ -181,11 +183,11 @@ internal fun FileImportDialogs(
         )
     }
 
-    state.plaintextCleanupReminder?.let { fileName ->
+    state.plaintextCleanupReminder?.let { reminder ->
         AlertDialog(
             onDismissRequest = viewModel::dismissCleanupReminder,
             title = { Text(stringResource(R.string.backup_cleanup_title)) },
-            text = { Text(stringResource(R.string.backup_cleanup_text, fileName)) },
+            text = { Text(stringResource(if (reminder.incomplete) R.string.backup_cleanup_text_incomplete else R.string.backup_cleanup_text, reminder.fileName)) },
             confirmButton = {
                 TextButton(onClick = viewModel::dismissCleanupReminder) { Text(stringResource(R.string.action_close)) }
             },

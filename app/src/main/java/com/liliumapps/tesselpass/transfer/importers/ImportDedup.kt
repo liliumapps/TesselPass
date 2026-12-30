@@ -27,7 +27,13 @@ data class DedupPlan(
     val skippedDuplicates: Int,
     val mergedCount: Int,
     val skippedInvalid: Int,
-)
+    /** Attachments left out: missing from the export, or more than the vault can hold. */
+    val lostAttachments: Int = 0,
+    val unreadablePasskeys: Int = 0,
+) {
+    /** True when something in the export won't be in the vault, so the file is still needed. */
+    val leavesSomethingOut: Boolean get() = skippedInvalid > 0 || lostAttachments > 0 || unreadablePasskeys > 0
+}
 
 /**
  * Matches imported items against existing vault items by UUID or content (registrable site/title +
@@ -112,6 +118,7 @@ object ImportDedup {
             val targetId = attachmentIdRemap[att.itemId] ?: return@mapNotNull null
             att.copy(itemId = targetId)
         }
+        val fittingAttachments = AttachmentBudget.fit(keptAttachments, existingItems.sumOf { item -> item.attachments.sumOf { it.size } })
         val newFoldersById = newFolders.associateBy { it.id }
         val usedNewFolderIds = mutableSetOf<String>()
         for (item in toAdd + toUpdateById.values) {
@@ -125,11 +132,13 @@ object ImportDedup {
             toAdd = toAdd,
             toUpdate = toUpdateById.values.toList(),
             foldersToAdd = foldersToAdd,
-            attachments = keptAttachments,
+            attachments = fittingAttachments,
             duplicateCount = duplicateCount,
             skippedDuplicates = skippedDuplicates,
             mergedCount = mergedCount,
             skippedInvalid = parsed.skipped,
+            lostAttachments = parsed.missingAttachments + keptAttachments.size - fittingAttachments.size,
+            unreadablePasskeys = parsed.unreadablePasskeys,
         )
     }
 

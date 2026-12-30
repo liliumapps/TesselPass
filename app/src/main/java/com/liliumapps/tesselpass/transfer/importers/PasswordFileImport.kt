@@ -1,6 +1,7 @@
 package com.liliumapps.tesselpass.transfer.importers
 
 import com.liliumapps.tesselpass.domain.Folder
+import com.liliumapps.tesselpass.domain.Limits
 import com.liliumapps.tesselpass.domain.VaultItem
 import com.liliumapps.tesselpass.security.Totp
 import com.liliumapps.tesselpass.transfer.CxfCodec
@@ -40,9 +41,25 @@ data class ParsedVaultImport(
     val folders: List<Folder>,
     val attachments: List<ImportedAttachment> = emptyList(),
     val skipped: Int = 0,
+    /** Attachments the export lists but doesn't hold, or holds too large to read. */
+    val missingAttachments: Int = 0,
     /** Passkeys left out because their key is damaged or of a kind Tessel Pass can't sign with. */
     val unreadablePasskeys: Int = 0,
 )
+
+/** What fits of an import's attachments: each up to [MAX_EACH], the vault's together up to [MAX_VAULT]. */
+object AttachmentBudget {
+    val MAX_EACH = Limits.Pro.attachmentBytes
+    const val MAX_VAULT = 64L * 1024 * 1024
+
+    fun fit(attachments: List<ImportedAttachment>, usedBytes: Long): List<ImportedAttachment> {
+        var total = usedBytes
+        return attachments.filter { att ->
+            // One that doesn't fit is left out; smaller ones after it may still fit.
+            (att.content.size <= MAX_EACH && total + att.content.size <= MAX_VAULT).also { if (it) total += att.content.size }
+        }
+    }
+}
 
 /** Column indexes chosen for a generic CSV file (-1 means unused). */
 data class CsvColumnMap(
@@ -196,7 +213,7 @@ object PasswordFileImport {
             val root = runCatching { JSONObject(json) }.getOrNull()
                 ?: throw ImportFormatException("Invalid Proton Pass data.json")
             if (ProtonPassImport.looksLikeProtonPass(root)) {
-                return FileImportState.Ready(ProtonPassImport.parse(root, nowMillis))
+                return FileImportState.Ready(ProtonPassImport.parse(root, nowMillis, entries))
             }
         }
         throw ImportFormatException("Unsupported archive format ($fileName)")

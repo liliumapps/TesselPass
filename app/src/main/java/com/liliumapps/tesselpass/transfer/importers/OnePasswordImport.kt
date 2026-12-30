@@ -44,6 +44,7 @@ object OnePasswordImport {
         val folders = folderCache()
         val items = mutableListOf<VaultItem>()
         val attachments = mutableListOf<ImportedAttachment>()
+        var missingAttachments = 0
         var skipped = 0
 
         val accounts = root.optJSONArray("accounts") ?: JSONArray()
@@ -64,6 +65,7 @@ object OnePasswordImport {
                     } else {
                         items += parsed.first
                         attachments += parsed.second
+                        missingAttachments += parsed.third
                     }
                 }
             }
@@ -75,6 +77,7 @@ object OnePasswordImport {
             folders = folders.values.toList(),
             attachments = attachments,
             skipped = skipped,
+            missingAttachments = missingAttachments,
         )
     }
 
@@ -83,7 +86,7 @@ object OnePasswordImport {
         folderId: String?,
         filesByDocId: Map<String, Pair<String, ByteArray>>,
         nowMillis: Long,
-    ): Pair<VaultItem, List<ImportedAttachment>>? {
+    ): Triple<VaultItem, List<ImportedAttachment>, Int>? {
         val overview = raw.optJSONObject("overview") ?: return null
         val details = raw.optJSONObject("details") ?: JSONObject()
         val category = raw.optText("categoryUuid")
@@ -109,6 +112,11 @@ object OnePasswordImport {
         val customFields = mutableListOf<CustomField>()
         var totp: Totp.Config? = null
         val itemAttachments = mutableListOf<Pair<String, ByteArray>>()
+        var missing = 0
+        fun attach(docId: String, fileName: String) {
+            val bytes = filesByDocId[docId]?.second
+            if (bytes != null) itemAttachments += fileName to bytes else missing++
+        }
 
         // Standard loginFields (username / password)
         details.optJSONArray("loginFields")?.let { arr ->
@@ -165,7 +173,7 @@ object OnePasswordImport {
                     if (fileObj != null) {
                         val docId = fileObj.optText("documentId")
                         val fileName = fileObj.optText("fileName").ifBlank { "attachment" }
-                        filesByDocId[docId]?.let { (_, bytes) -> itemAttachments += fileName to bytes }
+                        attach(docId, fileName)
                         continue
                     }
                     val extracted = extractTypedValue(valueObj) ?: continue
@@ -182,7 +190,7 @@ object OnePasswordImport {
         details.optJSONObject("documentAttributes")?.let { doc ->
             val docId = doc.optText("documentId")
             val fileName = doc.optText("fileName").ifBlank { title.ifBlank { "document" } }
-            filesByDocId[docId]?.let { (_, bytes) -> itemAttachments += fileName to bytes }
+            attach(docId, fileName)
         }
 
         if (itemType == ItemType.IDENTITY && "fullName" !in fields) {
@@ -216,7 +224,7 @@ object OnePasswordImport {
             updatedAt = updated,
             passwordUpdatedAt = updated,
         )
-        return item to itemAttachments.map { (name, bytes) -> ImportedAttachment(item.id, name, bytes) }
+        return Triple(item, itemAttachments.map { (name, bytes) -> ImportedAttachment(item.id, name, bytes) }, missing)
     }
 
     private fun extractTypedValue(valueObj: JSONObject): CustomField? {

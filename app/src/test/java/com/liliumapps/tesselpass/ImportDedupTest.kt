@@ -1,8 +1,10 @@
 package com.liliumapps.tesselpass
 
+import com.liliumapps.tesselpass.domain.Attachment
 import com.liliumapps.tesselpass.domain.Folder
 import com.liliumapps.tesselpass.domain.ItemType
 import com.liliumapps.tesselpass.domain.VaultItem
+import com.liliumapps.tesselpass.transfer.importers.AttachmentBudget
 import com.liliumapps.tesselpass.transfer.importers.DedupMode
 import com.liliumapps.tesselpass.transfer.importers.ImportDedup
 import com.liliumapps.tesselpass.transfer.importers.ImportFormat
@@ -103,5 +105,19 @@ class ImportDedupTest {
 
         val reused = ImportDedup.plan(import, emptyList(), listOf(workFolder, nestedWork), DedupMode.SKIP, 500L)
         assertEquals(listOf("imp-clients" to workFolder.id), reused.foldersToAdd.map { it.id to it.parentId })
+    }
+
+    @Test
+    fun attachmentsThatDontFitAreCountedAndLaterOnesStillImport() {
+        val note = VaultItem(id = "n", type = ItemType.NOTE, title = "N", notes = "x")
+        val full = VaultItem(id = "f", title = "Full", attachments = listOf(Attachment("a", AttachmentBudget.MAX_VAULT - 10L)))
+        val import = parsed(
+            listOf(note),
+            attachments = listOf(ImportedAttachment("n", "big", ByteArray(11)), ImportedAttachment("n", "small", ByteArray(10)), ImportedAttachment("n", "none left", ByteArray(1))),
+        ).copy(missingAttachments = 1)
+        val plan = ImportDedup.plan(import, listOf(full), emptyList(), DedupMode.SKIP, 500L)
+        assertEquals(listOf("small"), plan.attachments.map { it.name })
+        assertEquals(3, plan.lostAttachments)
+        assertEquals(true, plan.leavesSomethingOut)
     }
 }

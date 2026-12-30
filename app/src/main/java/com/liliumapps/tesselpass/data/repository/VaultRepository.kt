@@ -27,6 +27,7 @@ import com.liliumapps.tesselpass.domain.VaultLimits
 import com.liliumapps.tesselpass.domain.ItemTemplate
 import com.liliumapps.tesselpass.domain.VaultItem
 import com.liliumapps.tesselpass.security.VaultCrypto
+import com.liliumapps.tesselpass.transfer.importers.AttachmentBudget
 import com.liliumapps.tesselpass.ui.UiText
 import com.liliumapps.tesselpass.ui.uiText
 import java.time.Instant
@@ -322,7 +323,7 @@ class VaultRepository @Inject constructor(
         val current = crypto.currentDocument() ?: error("Vault is locked")
         val total = withContext(Dispatchers.Default) { VaultDocument.attachmentBytes(current) }
         if (total + content.size > MAX_VAULT_ATTACHMENT_BYTES) {
-            return@withLock AttachResult.TooLarge(uiText(R.string.vault_attachments_total_too_large, MAX_VAULT_ATTACHMENT_BYTES / MB))
+            return@withLock AttachResult.TooLarge(uiText(R.string.vault_attachments_total_too_large, (MAX_VAULT_ATTACHMENT_BYTES / MB).toInt()))
         }
         var used = name
         mutateLocked { database ->
@@ -361,12 +362,8 @@ class VaultRepository @Inject constructor(
         }
         if (attachments.isEmpty()) return@mutate withItems
         var current = withItems
-        var totalBytes = VaultDocument.attachmentBytes(current)
-        for (att in attachments) {
-            if (att.content.isEmpty() || att.content.size > Limits.Pro.attachmentBytes) continue
-            if (totalBytes + att.content.size > MAX_VAULT_ATTACHMENT_BYTES) break
+        for (att in AttachmentBudget.fit(attachments.filter { it.content.isNotEmpty() }, VaultDocument.attachmentBytes(current))) {
             current = VaultDocument.addAttachment(current, att.itemId, att.name, att.content, now).first
-            totalBytes += att.content.size
         }
         current
     }
@@ -485,7 +482,7 @@ class VaultRepository @Inject constructor(
 
     private companion object {
         const val MB = 1024 * 1024
-        const val MAX_VAULT_ATTACHMENT_BYTES = 64 * MB
+        const val MAX_VAULT_ATTACHMENT_BYTES = AttachmentBudget.MAX_VAULT
     }
 
     // ---- Bulk / danger --------------------------------------------------------------

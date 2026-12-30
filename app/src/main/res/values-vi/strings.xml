@@ -1400,8 +1400,11 @@
     <string name="backup_import_dedup_skip">Bỏ qua mục trùng lặp</string>
     <string name="backup_import_dedup_merge">Gộp thông tin còn thiếu vào mục hiện có</string>
     <string name="backup_import_dedup_keep_both">Nhập tất cả thành mục mới</string>
+    <string name="backup_import_attachments_missing">Tệp đính kèm không thể nhập (quá lớn hoặc không có trong tệp): %1$d</string>
+    <string name="backup_import_passkeys_unreadable">Khóa truy cập không thể nhập: %1$d</string>
     <string name="backup_cleanup_title">Xóa tệp xuất không mã hóa</string>
     <string name="backup_cleanup_text">Mật khẩu của bạn hiện đã được mã hóa an toàn trong Tessel Pass. Hãy nhớ xóa %1$s (và dọn thùng rác) để bí mật không còn ở dạng không mã hóa trên điện thoại.</string>
+    <string name="backup_cleanup_text_incomplete">Không phải mọi thứ trong %1$s đều nhập được. Hãy kiểm tra phần còn thiếu trước khi xóa tệp: cho đến lúc đó, tệp vẫn không được mã hóa trên điện thoại.</string>
     <string name="backup_csv_map_title">Ghép cột CSV</string>
     <string name="backup_csv_map_text">Chọn cột trong tệp CSV này tương ứng với từng trường. Các cột chưa ghép sẽ được giữ làm trường bổ sung.</string>
     <string name="backup_csv_column_none">Không có</string>

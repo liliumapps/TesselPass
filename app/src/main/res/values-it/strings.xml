@@ -1512,8 +1512,11 @@
     <string name="backup_import_dedup_skip">Salta i duplicati</string>
     <string name="backup_import_dedup_merge">Unisci i dettagli mancanti alle voci esistenti</string>
     <string name="backup_import_dedup_keep_both">Importa tutto come nuove voci</string>
+    <string name="backup_import_attachments_missing">Allegati che non si possono importare (troppo grandi o assenti dal file): %1$d</string>
+    <string name="backup_import_passkeys_unreadable">Passkey che non si possono importare: %1$d</string>
     <string name="backup_cleanup_title">Elimina il file esportato non crittografato</string>
     <string name="backup_cleanup_text">Le tue password sono ora crittografate al sicuro in Tessel Pass. Ricorda di eliminare %1$s (e svuotare il cestino) per non lasciare dati in chiaro sul telefono.</string>
+    <string name="backup_cleanup_text_incomplete">Non è stato possibile importare tutto il contenuto di %1$s. Controlla cosa manca prima di eliminare il file: fino ad allora resta in chiaro sul telefono.</string>
     <string name="backup_csv_map_title">Abbina colonne CSV</string>
     <string name="backup_csv_map_text">Scegli quale colonna di questo CSV contiene ciascun campo. Le colonne non mappate vengono salvate come campi extra.</string>
     <string name="backup_csv_column_none">Nessuna</string>

@@ -1456,8 +1456,11 @@
     <string name="backup_import_dedup_skip">Yinelenenleri atla</string>
     <string name="backup_import_dedup_merge">Eksik bilgileri mevcut öğelerle birleştir</string>
     <string name="backup_import_dedup_keep_both">Her şeyi yeni öğe olarak içe aktar</string>
+    <string name="backup_import_attachments_missing">İçe aktarılamayan ekler (çok büyük veya dosyada yok): %1$d</string>
+    <string name="backup_import_passkeys_unreadable">İçe aktarılamayan geçiş anahtarları: %1$d</string>
     <string name="backup_cleanup_title">Şifresiz dışa aktarım dosyasını silin</string>
     <string name="backup_cleanup_text">Parolalarınız artık Tessel Pass içinde güvenle şifrelendi. Gizli bilgilerinizin telefonunuzda şifresiz kalmaması için %1$s dosyasını silmeyi (ve çöp kutusunu boşaltmayı) unutmayın.</string>
+    <string name="backup_cleanup_text_incomplete">%1$s içindeki her şey içe aktarılamadı. Dosyayı silmeden önce nelerin eksik olduğunu kontrol edin: O zamana kadar telefonunuzda şifresiz kalır.</string>
     <string name="backup_csv_map_title">CSV sütunlarını eşleştir</string>
     <string name="backup_csv_map_text">Bu CSV dosyasındaki hangi sütunun hangi alana karşılık geldiğini seçin. Eşleştirilmeyen sütunlar ek alan olarak saklanır.</string>
     <string name="backup_csv_column_none">Yok</string>

@@ -1456,8 +1456,11 @@
     <string name="backup_import_dedup_skip">Duplikate überspringen</string>
     <string name="backup_import_dedup_merge">Fehlende Details in vorhandene Einträge übernehmen</string>
     <string name="backup_import_dedup_keep_both">Alles als neue Einträge importieren</string>
+    <string name="backup_import_attachments_missing">Anhänge, die nicht importiert werden können (zu groß oder nicht in der Datei): %1$d</string>
+    <string name="backup_import_passkeys_unreadable">Passkeys, die nicht importiert werden können: %1$d</string>
     <string name="backup_cleanup_title">Unverschlüsselte Exportdatei löschen</string>
     <string name="backup_cleanup_text">Deine Passwörter sind jetzt sicher in Tessel Pass verschlüsselt. Denke daran, %1$s zu löschen (und den Papierkorb zu leeren), damit nichts unverschlüsselt auf dem Gerät bleibt.</string>
+    <string name="backup_cleanup_text_incomplete">Nicht alles aus %1$s konnte importiert werden. Prüfe, was fehlt, bevor du die Datei löschst: Bis dahin liegt sie unverschlüsselt auf deinem Gerät.</string>
     <string name="backup_csv_map_title">CSV-Spalten zuordnen</string>
     <string name="backup_csv_map_text">Wähle aus, welche Spalte dieser CSV welches Feld enthält. Nicht zugeordnete Spalten bleiben als zusätzliche Felder erhalten.</string>
     <string name="backup_csv_column_none">Keine</string>

@@ -1568,8 +1568,11 @@
     <string name="backup_import_dedup_skip">Пропустить дубликаты</string>
     <string name="backup_import_dedup_merge">Дополнить существующие записи недостающими данными</string>
     <string name="backup_import_dedup_keep_both">Импортировать всё как новые записи</string>
+    <string name="backup_import_attachments_missing">Вложения, которые нельзя импортировать (слишком большие или отсутствуют в файле): %1$d</string>
+    <string name="backup_import_passkeys_unreadable">Ключи доступа, которые нельзя импортировать: %1$d</string>
     <string name="backup_cleanup_title">Удалите незашифрованный файл экспорта</string>
     <string name="backup_cleanup_text">Ваши пароли теперь надёжно зашифрованы в Tessel Pass. Не забудьте удалить %1$s (и очистить корзину), чтобы секреты не оставались в открытом виде на телефоне.</string>
+    <string name="backup_cleanup_text_incomplete">Не всё из %1$s удалось импортировать. Проверьте, чего не хватает, прежде чем удалять файл: до этого он остаётся незашифрованным на телефоне.</string>
     <string name="backup_csv_map_title">Сопоставить столбцы CSV</string>
     <string name="backup_csv_map_text">Выберите, какой столбец CSV соответствует каждому полю. Неназначенные столбцы сохранятся как дополнительные поля.</string>
     <string name="backup_csv_column_none">Нет</string>

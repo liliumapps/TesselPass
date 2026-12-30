@@ -634,6 +634,21 @@ class PasswordFileImportTest {
         assertEquals(null, keepassXc.items[1].folderId)
     }
 
+    @Test
+    fun attachmentsMissingFromAnArchiveAreCounted() {
+        val details = """"documentAttributes": {"documentId": "gone", "fileName": "a.pdf"}, "sections": [{"fields": [
+            {"id": "f", "title": "File", "value": {"file": {"documentId": "here", "fileName": "b.txt"}}}]}]"""
+        val onePassword = parseOnePassword(onePasswordItem("006", details), files = listOf("files/here__b.txt" to "x".toByteArray()))
+        assertEquals(listOf("b.txt"), onePassword.attachments.map { it.name })
+        assertEquals(1, onePassword.missingAttachments)
+
+        val data = protonLogin(""""urls": []""").replace(""""itemId": "i1",""", """"itemId": "i1", "files": ["files/b.txt", "files/gone.pdf"],""")
+        val zip = buildZip("Proton Pass/data.json" to data.toByteArray(), "Proton Pass/files/b.txt" to "x".toByteArray())
+        val proton = (PasswordFileImport.read(zip, "p.zip", 1_000L) as FileImportState.Ready).parsed
+        assertEquals(proton.items.single().id to "b.txt", proton.attachments.single().let { it.itemId to it.name })
+        assertEquals(1, proton.missingAttachments)
+    }
+
     private fun buildZip(vararg entries: Pair<String, ByteArray>): ByteArray {
         val out = ByteArrayOutputStream()
         ZipOutputStream(out).use { zos ->

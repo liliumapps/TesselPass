@@ -35,13 +35,16 @@ object ProtonPassImport {
     fun looksLikeProtonPass(root: JSONObject): Boolean =
         root.optJSONObject("vaults") != null && (root.has("version") || root.has("encrypted"))
 
-    fun parse(root: JSONObject, nowMillis: Long): ParsedVaultImport {
+    /** [zipEntries] are the export's other files, by path, when it came as a ZIP. */
+    fun parse(root: JSONObject, nowMillis: Long, zipEntries: Map<String, ByteArray> = emptyMap()): ParsedVaultImport {
         if (root.optBoolean("encrypted", false)) {
             throw ImportFormatException("PGP-encrypted Proton Pass exports aren't supported. Export as unencrypted JSON/ZIP from Proton Pass.")
         }
         val vaultsObj = root.optJSONObject("vaults") ?: throw ImportFormatException("Missing vaults in Proton Pass export")
         val folders = folderCache()
         val items = mutableListOf<VaultItem>()
+        val attachments = mutableListOf<ImportedAttachment>()
+        var missingAttachments = 0
         var skipped = 0
         var unreadablePasskeys = 0
 
@@ -63,6 +66,17 @@ object ProtonPassImport {
                     skipped++
                 } else {
                     items += parsed.items
+                    raw.optJSONArray("files")?.let { files ->
+                        for (f in 0 until files.length()) {
+                            val path = files.optString(f).trimStart('/')
+                            val content = zipEntries.entries.firstOrNull { (name, _) -> name == path || name.endsWith("/$path") }?.value
+                            if (path.isEmpty() || content == null) {
+                                missingAttachments++
+                            } else {
+                                attachments += ImportedAttachment(parsed.items.first().id, path.substringAfterLast('/'), content)
+                            }
+                        }
+                    }
                     unreadablePasskeys += parsed.unreadablePasskeys
                 }
             }
@@ -72,7 +86,9 @@ object ProtonPassImport {
             format = ImportFormat.PROTON_PASS,
             items = items,
             folders = folders.values.toList(),
+            attachments = attachments,
             skipped = skipped,
+            missingAttachments = missingAttachments,
             unreadablePasskeys = unreadablePasskeys,
         )
     }

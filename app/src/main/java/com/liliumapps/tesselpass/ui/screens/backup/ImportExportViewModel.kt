@@ -56,8 +56,11 @@ data class ImportExportUiState(
     /** Parsed file import ready to preview with deduplication options. */
     val filePreview: FileImportPreview? = null,
     /** Shown after importing an unencrypted export file, reminding the user to delete it. */
-    val plaintextCleanupReminder: String? = null,
+    val plaintextCleanupReminder: CleanupReminder? = null,
 )
+
+/** [incomplete] when some of the file wasn't imported, so it shouldn't be deleted unchecked. */
+data class CleanupReminder(val fileName: String, val incomplete: Boolean)
 
 data class TransferPreview(val source: String, val items: List<VaultItem>, val folders: List<Folder>, val alreadyHere: Int, val skipped: Int)
 
@@ -234,7 +237,7 @@ class ImportExportViewModel @Inject constructor(
                 clearPendingFileImport()
                 _state.value = ImportExportUiState(
                     message = uiPlural(R.plurals.backup_imported_from, total, total, preview.sourceLabel),
-                    plaintextCleanupReminder = if (!preview.wasEncrypted && preview.fileName.isNotBlank()) preview.fileName else null,
+                    plaintextCleanupReminder = if (!preview.wasEncrypted && preview.fileName.isNotBlank()) CleanupReminder(preview.fileName, plan.leavesSomethingOut) else null,
                 )
             } catch (e: Exception) {
                 _state.value = ImportExportUiState(error = e.userMessage(uiText(R.string.backup_import_failed)))
