@@ -182,6 +182,11 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { crypto.setVaultReadOnly(readOnly) }
     }
 
+    private val _databaseChanges = MutableStateFlow(0)
+
+    /** Changes whenever the database settings may have, for screens that show [databaseSettings]. */
+    val databaseChanges: StateFlow<Int> = _databaseChanges.asStateFlow()
+
     fun databaseSettings(): com.liliumapps.tesselpass.data.kdbx.DatabaseSettingsSnapshot? =
         repository.databaseSettings()
 
@@ -196,6 +201,7 @@ class SettingsViewModel @Inject constructor(
             } catch (e: Exception) {
                 e.userMessage(uiText(R.string.vault_error_save_failed))
             }
+            _databaseChanges.value++
             onResult(msg)
         }
     }
@@ -217,6 +223,7 @@ class SettingsViewModel @Inject constructor(
                 }
                 onResult(msg)
             } finally {
+                _databaseChanges.value++
                 _reloading.value = false
             }
         }

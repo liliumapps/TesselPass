@@ -277,7 +277,8 @@ fun SettingsScreen(
                     )
                 }
                 item {
-                    val currentDb = remember(vault, hasTrash) { viewModel.databaseSettings() }
+                    val databaseChanges by viewModel.databaseChanges.collectAsStateWithLifecycle()
+                    val currentDb = remember(vault, hasTrash, databaseChanges) { viewModel.databaseSettings() }
                     val summary = currentDb?.let {
                         val cipherName = if (it.cipher == com.liliumapps.tesselpass.data.kdbx.DatabaseCipher.CHACHA20) "ChaCha20" else "AES-256"
                         val kdfName = when (it.kdfKind) {
