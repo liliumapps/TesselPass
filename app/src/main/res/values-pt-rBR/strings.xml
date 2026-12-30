@@ -1696,4 +1696,13 @@ De um navegador: Gerenciador de senhas › Configurações › Exportar senhas (
     <string name="quick_copy_btn_dismiss">Limpar</string>
     <string name="quick_copy_pinned">Notificação pronta — puxe a barra para copiar</string>
     <string name="quick_copy_permission_denied">Permita notificações para fixar ações de cópia rápida</string>
+
+    <string name="generator_mode_pattern">Padrão</string>
+    <string name="generator_excluded_chars">Excluir caracteres</string>
+    <string name="generator_custom_symbols">Símbolos personalizados</string>
+    <string name="generator_custom_symbols_placeholder">Conjunto de símbolos padrão</string>
+    <string name="generator_pattern_label">Padrão</string>
+    <string name="generator_pattern_help">d = dígito · l = minúsc. · u = maiúsc. · a = alfanum. · s = símbolo · \ = literal</string>
+    <string name="generator_history_title">Recentes (esta sessão)</string>
+    <string name="generator_history_clear">Limpar</string>
 </resources>

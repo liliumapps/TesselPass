@@ -1660,4 +1660,13 @@ Da un browser: Gestore delle password › Impostazioni › Esporta password (.cs
     <string name="quick_copy_btn_dismiss">Rimuovi</string>
     <string name="quick_copy_pinned">Notifica pronta — abbassa la tendina per copiare</string>
     <string name="quick_copy_permission_denied">Consenti le notifiche per fissare le azioni di copia rapida</string>
+
+    <string name="generator_mode_pattern">Schema</string>
+    <string name="generator_excluded_chars">Escludi caratteri</string>
+    <string name="generator_custom_symbols">Simboli personalizzati</string>
+    <string name="generator_custom_symbols_placeholder">Simboli predefiniti</string>
+    <string name="generator_pattern_label">Schema</string>
+    <string name="generator_pattern_help">d = cifra · l = minusc. · u = maiusc. · a = alfanum. · s = simbolo · \ = letterale</string>
+    <string name="generator_history_title">Recenti (questa sessione)</string>
+    <string name="generator_history_clear">Cancella</string>
 </resources>

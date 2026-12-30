@@ -1604,4 +1604,13 @@ Per Browser-Export: Passwortmanager › Einstellungen › Passwörter exportiere
     <string name="quick_copy_btn_dismiss">Entfernen</string>
     <string name="quick_copy_pinned">Kopier-Benachrichtigung bereit — ziehe die Leiste herunter</string>
     <string name="quick_copy_permission_denied">Erlaube Benachrichtigungen für Schnellkopier-Aktionen</string>
+
+    <string name="generator_mode_pattern">Muster</string>
+    <string name="generator_excluded_chars">Zeichen ausschließen</string>
+    <string name="generator_custom_symbols">Eigene Sonderzeichen</string>
+    <string name="generator_custom_symbols_placeholder">Standard-Sonderzeichen</string>
+    <string name="generator_pattern_label">Muster</string>
+    <string name="generator_pattern_help">d = Ziffer · l = klein · u = groß · a = Buchst./Ziffer · s = Symbol · \ = Zeichen</string>
+    <string name="generator_history_title">Zuletzt erstellt (diese Sitzung)</string>
+    <string name="generator_history_clear">Leeren</string>
 </resources>

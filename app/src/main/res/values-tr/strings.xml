@@ -1604,4 +1604,13 @@ Tarayıcıdan: Parola Yöneticisi › Ayarlar › Parolaları dışa aktar (.csv
     <string name="quick_copy_btn_dismiss">Temizle</string>
     <string name="quick_copy_pinned">Kopyalama bildirimi hazır — kopyalamak için bildirim çubuğunu açın</string>
     <string name="quick_copy_permission_denied">Hızlı kopyalama eylemlerini sabitlemek için bildirimlere izin verin</string>
+
+    <string name="generator_mode_pattern">Desen</string>
+    <string name="generator_excluded_chars">Karakterleri hariç tut</string>
+    <string name="generator_custom_symbols">Özel semboller</string>
+    <string name="generator_custom_symbols_placeholder">Varsayılan sembol kümesi</string>
+    <string name="generator_pattern_label">Desen</string>
+    <string name="generator_pattern_help">d = rakam · l = küçük · u = büyük · a = alfanümerik · s = sembol · \ = düz karakter</string>
+    <string name="generator_history_title">Son üretilenler (bu oturum)</string>
+    <string name="generator_history_clear">Temizle</string>
 </resources>

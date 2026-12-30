@@ -1726,4 +1726,13 @@ Z przeglądarki: Menedżer haseł › Ustawienia › Eksportuj hasła (.csv), sk
     <string name="quick_copy_btn_dismiss">Wyczyść</string>
     <string name="quick_copy_pinned">Powiadomienie gotowe — rozwiń pasek, aby skopiować</string>
     <string name="quick_copy_permission_denied">Zezwól na powiadomienia, aby przypiąć szybkie kopiowanie</string>
+
+    <string name="generator_mode_pattern">Wzór</string>
+    <string name="generator_excluded_chars">Wyklucz znaki</string>
+    <string name="generator_custom_symbols">Własne symbole</string>
+    <string name="generator_custom_symbols_placeholder">Domyślny zestaw symboli</string>
+    <string name="generator_pattern_label">Wzór</string>
+    <string name="generator_pattern_help">d = cyfra · l = mała · u = wielka · a = alfanum. · s = symbol · \ = dosłownie</string>
+    <string name="generator_history_title">Ostatnie (ta sesja)</string>
+    <string name="generator_history_clear">Wyczyść</string>
 </resources>

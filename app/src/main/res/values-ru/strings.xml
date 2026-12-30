@@ -1726,4 +1726,13 @@
     <string name="quick_copy_btn_dismiss">Скрыть</string>
     <string name="quick_copy_pinned">Уведомление готово — откройте шторку, чтобы скопировать</string>
     <string name="quick_copy_permission_denied">Разрешите уведомления для закрепления быстрого копирования</string>
+
+    <string name="generator_mode_pattern">Шаблон</string>
+    <string name="generator_excluded_chars">Исключить символы</string>
+    <string name="generator_custom_symbols">Свои спецсимволы</string>
+    <string name="generator_custom_symbols_placeholder">Набор спецсимволов по умолчанию</string>
+    <string name="generator_pattern_label">Шаблон</string>
+    <string name="generator_pattern_help">d = цифра · l = строчная · u = заглавная · a = буква/цифра · s = символ · \ = буквально</string>
+    <string name="generator_history_title">Недавние (эта сессия)</string>
+    <string name="generator_history_clear">Очистить</string>
 </resources>

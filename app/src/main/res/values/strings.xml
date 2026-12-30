@@ -2037,4 +2037,13 @@ From a browser export: open Password Manager › Settings › Export passwords (
     <string name="quick_copy_btn_dismiss">Clear</string>
     <string name="quick_copy_pinned">Copy notification ready — pull down the shade to copy</string>
     <string name="quick_copy_permission_denied">Allow notifications to pin quick-copy actions</string>
+
+    <string name="generator_mode_pattern">Pattern</string>
+    <string name="generator_excluded_chars">Exclude characters</string>
+    <string name="generator_custom_symbols">Custom symbols</string>
+    <string name="generator_custom_symbols_placeholder">Default symbol set</string>
+    <string name="generator_pattern_label">Pattern</string>
+    <string name="generator_pattern_help">d = digit · l = lower · u = upper · a = letter/digit · s = symbol · \ = literal</string>
+    <string name="generator_history_title">Recent (this session)</string>
+    <string name="generator_history_clear">Clear</string>
 </resources>

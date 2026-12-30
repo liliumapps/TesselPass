@@ -1696,4 +1696,13 @@ Desde navegador: abre Gestor de contraseñas › Ajustes › Exportar contraseñ
     <string name="quick_copy_btn_dismiss">Quitar</string>
     <string name="quick_copy_pinned">Notificación lista — baja la barra para copiar</string>
     <string name="quick_copy_permission_denied">Permite notificaciones para fijar acciones de copia rápida</string>
+
+    <string name="generator_mode_pattern">Patrón</string>
+    <string name="generator_excluded_chars">Excluir caracteres</string>
+    <string name="generator_custom_symbols">Símbolos personalizados</string>
+    <string name="generator_custom_symbols_placeholder">Conjunto de símbolos predeterminado</string>
+    <string name="generator_pattern_label">Patrón</string>
+    <string name="generator_pattern_help">d = dígito · l = minúsc. · u = mayúsc. · a = alfanum. · s = símbolo · \ = literal</string>
+    <string name="generator_history_title">Recientes (esta sesión)</string>
+    <string name="generator_history_clear">Limpiar</string>
 </resources>

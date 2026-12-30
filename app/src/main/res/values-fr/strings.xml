@@ -1660,4 +1660,13 @@ Depuis un navigateur : Gestionnaire de mots de passe › Paramètres › Exporte
     <string name="quick_copy_btn_dismiss">Effacer</string>
     <string name="quick_copy_pinned">Notification prête — déroulez le volet pour copier</string>
     <string name="quick_copy_permission_denied">Autorisez les notifications pour épingler les actions de copie rapide</string>
+
+    <string name="generator_mode_pattern">Modèle</string>
+    <string name="generator_excluded_chars">Exclure des caractères</string>
+    <string name="generator_custom_symbols">Symboles personnalisés</string>
+    <string name="generator_custom_symbols_placeholder">Symboles par défaut</string>
+    <string name="generator_pattern_label">Modèle</string>
+    <string name="generator_pattern_help">d = chiffre · l = minusc. · u = majusc. · a = alphanum. · s = symbole · \ = littéral</string>
+    <string name="generator_history_title">Récents (cette session)</string>
+    <string name="generator_history_clear">Effacer</string>
 </resources>

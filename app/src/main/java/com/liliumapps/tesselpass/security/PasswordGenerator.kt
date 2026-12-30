@@ -13,9 +13,13 @@ object PasswordGenerator {
     private const val LOWER = "abcdefghijklmnopqrstuvwxyz"
     private const val UPPER = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
     private const val DIGITS = "0123456789"
+    private const val HEX_LOWER = "0123456789abcdef"
+    private const val HEX_UPPER = "0123456789ABCDEF"
     private const val SYMBOLS = "!@#$%^&*()-_=+[]{};:,.?/"
     // Characters that look alike; excluded when "avoid ambiguous" is on.
     private const val AMBIGUOUS = "Il1O0o|`'\";:.,{}[]()/\\"
+
+    const val DEFAULT_PATTERN = "aaaa-aaaa-aaaa-ss"
 
     data class Options(
         val length: Int = 20,
@@ -24,14 +28,20 @@ object PasswordGenerator {
         val useDigits: Boolean = true,
         val useSymbols: Boolean = true,
         val avoidAmbiguous: Boolean = false,
+        val excludedChars: String = "",
+        val customSymbols: String? = null,
     )
 
     fun generate(options: Options): String {
+        val symbolPool = options.customSymbols
+            ?.takeIf { it.isNotEmpty() }
+            ?.toList()?.distinct()?.joinToString("")
+            ?: SYMBOLS
         val pools = buildList {
-            if (options.useLower) add(filter(LOWER, options.avoidAmbiguous))
-            if (options.useUpper) add(filter(UPPER, options.avoidAmbiguous))
-            if (options.useDigits) add(filter(DIGITS, options.avoidAmbiguous))
-            if (options.useSymbols) add(filter(SYMBOLS, options.avoidAmbiguous))
+            if (options.useLower) add(filter(LOWER, options.avoidAmbiguous, options.excludedChars))
+            if (options.useUpper) add(filter(UPPER, options.avoidAmbiguous, options.excludedChars))
+            if (options.useDigits) add(filter(DIGITS, options.avoidAmbiguous, options.excludedChars))
+            if (options.useSymbols) add(filter(symbolPool, options.avoidAmbiguous, options.excludedChars))
         }.filter { it.isNotEmpty() }
 
         if (pools.isEmpty()) return ""
@@ -51,8 +61,51 @@ object PasswordGenerator {
         return String(chars)
     }
 
-    private fun filter(pool: String, avoidAmbiguous: Boolean): String =
-        if (avoidAmbiguous) pool.filter { it !in AMBIGUOUS } else pool
+    /**
+     * Generate a password matching [pattern]:
+     * - `d` = digit, `l` = lowercase, `u` = uppercase, `a` = alphanumeric,
+     * - `s` = symbol, `A` = any class, `h`/`H` = hex lower/upper,
+     * - `\<c>` = literal `<c>`, any other char = literal.
+     */
+    fun generatePattern(
+        pattern: String,
+        excludedChars: String = "",
+        customSymbols: String? = null,
+        avoidAmbiguous: Boolean = false,
+    ): String {
+        if (pattern.isEmpty()) return ""
+        val symBase = customSymbols?.takeIf { it.isNotEmpty() }?.toList()?.distinct()?.joinToString("") ?: SYMBOLS
+        fun pick(base: String): Char {
+            val pool = filter(base, avoidAmbiguous, excludedChars).ifEmpty { base }
+            return pool[random.nextInt(pool.length)]
+        }
+        val out = StringBuilder(pattern.length)
+        var i = 0
+        while (i < pattern.length) {
+            val ch = pattern[i++]
+            if (ch == '\\') {
+                if (i < pattern.length) out.append(pattern[i++])
+                continue
+            }
+            when (ch) {
+                'd' -> out.append(pick(DIGITS))
+                'l' -> out.append(pick(LOWER))
+                'u' -> out.append(pick(UPPER))
+                'a' -> out.append(pick(LOWER + UPPER + DIGITS))
+                's' -> out.append(pick(symBase))
+                'A' -> out.append(pick(LOWER + UPPER + DIGITS + symBase))
+                'h' -> out.append(pick(HEX_LOWER))
+                'H' -> out.append(pick(HEX_UPPER))
+                else -> out.append(ch)
+            }
+        }
+        return out.toString()
+    }
+
+    private fun filter(pool: String, avoidAmbiguous: Boolean, excludedChars: String = ""): String =
+        pool.filter { ch ->
+            (!avoidAmbiguous || ch !in AMBIGUOUS) && ch !in excludedChars
+        }
 
     // ---- Passphrase (diceware-style) ------------------------------------------------
     // Four words and a number (~60 bits) comfortably clear the 45-bit master-password minimum

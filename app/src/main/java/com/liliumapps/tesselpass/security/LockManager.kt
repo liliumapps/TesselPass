@@ -44,6 +44,7 @@ class LockManager @Inject constructor(
     private val settingsRepository: SettingsRepository,
     private val clipboard: SecureClipboard,
     private val quickCopy: QuickCopyNotification,
+    private val generatorHistory: GeneratorHistory,
     private val attachments: AttachmentCache,
     private val scanHandoff: ScanHandoff,
     private val singleTap: com.liliumapps.tesselpass.credentials.SingleTapUnlock,
@@ -161,6 +162,7 @@ class LockManager @Inject constructor(
         VaultDocument.clearSizeCache()
         clipboard.clearSensitive()
         quickCopy.clear()
+        generatorHistory.clear()
         attachments.clear()
         scanHandoff.clear()
         singleTap.clear()

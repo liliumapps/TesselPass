@@ -1726,4 +1726,13 @@
     <string name="quick_copy_btn_dismiss">Прибрати</string>
     <string name="quick_copy_pinned">Сповіщення готове — відкрийте шторку, щоб скопіювати</string>
     <string name="quick_copy_permission_denied">Дозвольте сповіщення для закріплення швидкого копіювання</string>
+
+    <string name="generator_mode_pattern">Шаблон</string>
+    <string name="generator_excluded_chars">Виключити символи</string>
+    <string name="generator_custom_symbols">Власні спецсимволи</string>
+    <string name="generator_custom_symbols_placeholder">Типовий набір спецсимволів</string>
+    <string name="generator_pattern_label">Шаблон</string>
+    <string name="generator_pattern_help">d = цифра · l = мала · u = велика · a = літера/цифра · s = символ · \ = буквально</string>
+    <string name="generator_history_title">Недавні (ця сесія)</string>
+    <string name="generator_history_clear">Очистити</string>
 </resources>

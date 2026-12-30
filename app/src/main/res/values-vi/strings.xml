@@ -1543,4 +1543,13 @@ Từ trình duyệt: Trình quản lý mật khẩu › Cài đặt › Xuất m
     <string name="quick_copy_btn_dismiss">Xóa</string>
     <string name="quick_copy_pinned">Thông báo sao chép đã sẵn sàng — kéo thanh thông báo xuống để sao chép</string>
     <string name="quick_copy_permission_denied">Hãy cấp quyền thông báo để ghim thao tác sao chép nhanh</string>
+
+    <string name="generator_mode_pattern">Mẫu</string>
+    <string name="generator_excluded_chars">Loại trừ ký tự</string>
+    <string name="generator_custom_symbols">Ký hiệu tùy chỉnh</string>
+    <string name="generator_custom_symbols_placeholder">Bộ ký hiệu mặc định</string>
+    <string name="generator_pattern_label">Mẫu</string>
+    <string name="generator_pattern_help">d = số · l = chữ thường · u = chữ hoa · a = chữ/số · s = ký hiệu · \ = ký tự gốc</string>
+    <string name="generator_history_title">Gần đây (phiên này)</string>
+    <string name="generator_history_clear">Xóa</string>
 </resources>

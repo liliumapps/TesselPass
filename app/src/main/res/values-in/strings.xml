@@ -1543,4 +1543,13 @@ Dari peramban: buka Pengelola Kata Sandi › Setelan › Ekspor kata sandi (.csv
     <string name="quick_copy_btn_dismiss">Hapus</string>
     <string name="quick_copy_pinned">Notifikasi salin siap — tarik panel notifikasi untuk menyalin</string>
     <string name="quick_copy_permission_denied">Izinkan notifikasi untuk menyematkan tindakan salin cepat</string>
+
+    <string name="generator_mode_pattern">Pola</string>
+    <string name="generator_excluded_chars">Kecualikan karakter</string>
+    <string name="generator_custom_symbols">Simbol khusus</string>
+    <string name="generator_custom_symbols_placeholder">Kumpulan simbol bawaan</string>
+    <string name="generator_pattern_label">Pola</string>
+    <string name="generator_pattern_help">d = angka · l = huruf kecil · u = huruf besar · a = alfanumerik · s = simbol · \ = literal</string>
+    <string name="generator_history_title">Terbaru (sesi ini)</string>
+    <string name="generator_history_clear">Hapus</string>
 </resources>
