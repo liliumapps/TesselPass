@@ -95,6 +95,14 @@
             </intent-filter>
         </activity>
 
+        <!-- Launcher shortcuts. Not exported, so only the shortcuts themselves reach it. -->
+        <activity
+            android:name=".util.ShortcutActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.NoDisplay" />
+
         <!-- Started by Android when a YubiKey is plugged in and Tessel Pass is chosen for it, which
              grants USB access to the key. Shows nothing and finishes at once. -->
         <activity

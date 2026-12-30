@@ -1,5 +1,6 @@
 package com.liliumapps.tesselpass.util
 
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import androidx.core.content.pm.ShortcutInfoCompat
@@ -81,7 +82,7 @@ object AppShortcuts {
         iconRes: Int,
         rank: Int,
     ): ShortcutInfoCompat {
-        val intent = Intent(context, MainActivity::class.java).apply {
+        val intent = Intent(context, ShortcutActivity::class.java).apply {
             this.action = action.intentAction
             flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
         }
@@ -90,6 +91,7 @@ object AppShortcuts {
             .setLongLabel(context.getString(longLabel))
             .setIcon(IconCompat.createWithResource(context, iconRes))
             .setIntent(intent)
+            .setActivity(ComponentName(context, MainActivity::class.java))
             .setRank(rank)
             .build()
     }

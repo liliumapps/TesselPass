@@ -17,7 +17,7 @@ import com.liliumapps.tesselpass.BuildConfig
 import com.liliumapps.tesselpass.ui.TesselPassApp
 import com.liliumapps.tesselpass.util.AppShortcuts
 import com.liliumapps.tesselpass.util.OverlayGuard
-import com.liliumapps.tesselpass.util.ShortcutAction
+import com.liliumapps.tesselpass.util.PendingShortcut
 import javax.inject.Inject
 
 /**
@@ -31,7 +31,6 @@ class MainActivity : FragmentActivity() {
     @Inject lateinit var proAccess: ProAccess
 
     private val incomingFileUri = MutableStateFlow<Uri?>(null)
-    private val shortcutAction = MutableStateFlow<ShortcutAction?>(null)
 
     // Before Android 13, the language chosen in Settings (Android applies it itself on 13 and later).
     override fun attachBaseContext(newBase: android.content.Context) {
@@ -52,7 +51,6 @@ class MainActivity : FragmentActivity() {
         window.decorView.importantForAutofill = android.view.View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
         if (savedInstanceState == null) {
             extractIncomingFile(intent)?.let { incomingFileUri.value = it }
-            handleShortcutIntent(intent)
         }
         AppShortcuts.publish(this)
         setContent {
@@ -65,8 +63,8 @@ class MainActivity : FragmentActivity() {
                 },
                 incomingFileUri = incomingFileUri,
                 onIncomingFileConsumed = { incomingFileUri.value = null },
-                shortcutAction = shortcutAction,
-                onShortcutConsumed = { shortcutAction.value = null },
+                shortcutAction = PendingShortcut.action,
+                onShortcutConsumed = PendingShortcut::consumed,
             )
         }
     }
@@ -75,18 +73,6 @@ class MainActivity : FragmentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         extractIncomingFile(intent)?.let { incomingFileUri.value = it }
-        handleShortcutIntent(intent)
-    }
-
-    private fun handleShortcutIntent(intent: Intent?) {
-        if (intent == null) return
-        if ((intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return
-        val action = ShortcutAction.fromIntentAction(intent.action) ?: return
-        if (action == ShortcutAction.LOCK) {
-            lockManager.lockNow()
-        } else {
-            shortcutAction.value = action
-        }
     }
 
     private fun extractIncomingFile(intent: Intent?): Uri? {
