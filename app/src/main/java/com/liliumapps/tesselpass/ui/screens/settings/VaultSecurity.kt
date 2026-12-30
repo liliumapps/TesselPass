@@ -119,13 +119,19 @@ fun VaultSecurityGroup(viewModel: SettingsViewModel, onChangeMaster: () -> Unit)
             modifier = Modifier.padding(start = 6.dp, end = 6.dp, bottom = 8.dp),
         )
     }
+    val vaultReadOnly = vault?.readOnly == true
     QpGroup {
         item {
             QpRow(
                 stringResource(R.string.settings_master_password),
                 subtitle = if (parts?.password == false) stringResource(R.string.yubikey_not_used) else null,
                 leading = { LeadingIcon(Icons.Filled.Password) },
-                trailing = { Text(stringResource(R.string.action_change), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary) },
+                enabled = !vaultReadOnly,
+                trailing = {
+                    if (!vaultReadOnly) {
+                        Text(stringResource(R.string.action_change), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                    }
+                },
                 onClick = onChangeMaster,
             )
         }
@@ -141,6 +147,7 @@ fun VaultSecurityGroup(viewModel: SettingsViewModel, onChangeMaster: () -> Unit)
                 clearSubtitle = stringResource(R.string.vault_security_remove_confirm_first),
                 note = stringResource(R.string.vault_security_old_copies),
                 onHelp = { keyFileHelp = true },
+                enabled = !vaultReadOnly,
             )
         }
         item {
@@ -148,6 +155,7 @@ fun VaultSecurityGroup(viewModel: SettingsViewModel, onChangeMaster: () -> Unit)
                 viewModel,
                 canRemove = parts?.canRemove(KeyPart.YUBIKEY) == true,
                 onRemove = { startRemoval(KeyPart.YUBIKEY) },
+                enabled = !vaultReadOnly,
             )
         }
         item {

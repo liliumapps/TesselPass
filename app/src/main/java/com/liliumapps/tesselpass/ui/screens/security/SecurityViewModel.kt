@@ -46,6 +46,9 @@ class SecurityViewModel @Inject constructor(
     /** False when the vault has no trash (its recycle bin is off): merged copies are then deleted for good. */
     val hasTrash: StateFlow<Boolean> = repository.hasTrash
 
+    val readOnly: StateFlow<Boolean> = repository.readOnly
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), repository.isReadOnly)
+
     private val _limitReached = MutableStateFlow<UiText?>(null)
 
     /** A free limit a merge ran into (the kept entry would gain a tag past it). */
@@ -55,11 +58,14 @@ class SecurityViewModel @Inject constructor(
 
     /** Keep [keepId], fill in what it lacks from [group]'s other entries, and trash those. */
     fun merge(keepId: String, group: List<String>, onDone: () -> Unit) {
+        if (repository.isReadOnly) return
         viewModelScope.launch {
             try {
                 if (repository.mergeInto(keepId, group - keepId, System.currentTimeMillis())) onDone()
             } catch (e: OverLimitException) {
                 _limitReached.value = e.text
+            } catch (_: Exception) {
+                // Ignore read-only or disk failure without crashing the Security Health screen.
             }
         }
     }

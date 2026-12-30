@@ -58,9 +58,9 @@ class QuickCopyNotificationTest {
         assertNull(state.resolveCopy(payload.token, QuickCopyState.CopyTarget.PASSWORD))
 
         // Clearing with mismatched token keeps active entry; matching token or clear() wipes it.
-        state.clearIfMatches("other")
+        assertFalse(state.clearIfMatches("other"))
         assertNotNull(state.current())
-        state.clearIfMatches(payload.token)
+        assertTrue(state.clearIfMatches(payload.token))
         assertNull(state.current())
         assertNull(state.resolveCopy(payload.token, QuickCopyState.CopyTarget.USERNAME))
     }

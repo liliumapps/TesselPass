@@ -25,20 +25,24 @@ class TemplatesViewModel @Inject constructor(
 
     val isPro: StateFlow<Boolean> = proAccess.isPro
 
+    val readOnly: StateFlow<Boolean> = repository.readOnly
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), repository.isReadOnly)
+
     /** How many items were made from each template, by template ID. */
     val usage: StateFlow<Map<String, Int>> = repository.items
         .map { items -> items.filter { !it.deleted && it.templateId != null }.groupingBy { it.templateId!! }.eachCount() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
 
-    fun canEdit(): Boolean = proAccess.has(ProFeature.ITEM_TEMPLATES)
+    fun canEdit(): Boolean = !repository.isReadOnly && proAccess.has(ProFeature.ITEM_TEMPLATES)
 
     fun save(template: ItemTemplate) {
         if (!canEdit() || template.name.isBlank()) return
-        viewModelScope.launch { repository.upsertTemplate(template) }
+        viewModelScope.launch { runCatching { repository.upsertTemplate(template) } }
     }
 
     /** Deleting is always allowed: it's the person's own data. Items made from it stay as they are. */
     fun delete(id: String) {
-        viewModelScope.launch { repository.deleteTemplate(id) }
+        if (repository.isReadOnly) return
+        viewModelScope.launch { runCatching { repository.deleteTemplate(id) } }
     }
 }

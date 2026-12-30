@@ -416,6 +416,14 @@ class AuthViewModel @Inject constructor(
 
     fun unlockWithQuickPasscode(code: String) {
         operate {
+            val remaining = appLockManager.remainingLockMs(System.currentTimeMillis())
+            if (remaining > 0L) {
+                _state.value = _state.value.copy(
+                    loading = false,
+                    error = lockoutMessage(remaining),
+                )
+                return@operate
+            }
             _state.value = _state.value.copy(loading = true, step = uiText(R.string.unlock_step_unlocking), error = null)
             val responder = crypto.activeVault.value?.yubiKeySlot?.let(yubiKey::responder)
             when (val result = crypto.unlockWithPasscodeQuick(code.toCharArray(), responder)) {

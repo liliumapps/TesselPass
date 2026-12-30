@@ -84,6 +84,10 @@ class ImportExportViewModel @Inject constructor(
     val exportEnabled: StateFlow<Boolean> = settingsRepository.settings.map { it.transferExportEnabled }
         .stateIn(viewModelScope, SharingStarted.Eagerly, true)
 
+    /** True when the active vault is in read-only mode (blocks imports). */
+    val readOnly: StateFlow<Boolean> = repository.readOnly
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), repository.isReadOnly)
+
     fun setExportEnabled(enabled: Boolean) {
         viewModelScope.launch {
             settingsRepository.setTransferExportEnabled(enabled)
@@ -126,8 +130,12 @@ class ImportExportViewModel @Inject constructor(
                     } ?: throw LocalizedException(uiText(R.string.backup_could_not_read_file), "Could not read file")
                 }
                 pendingImportFileName = fileName
-                val readState = withContext(Dispatchers.Default) {
-                    PasswordFileImport.read(bytes, fileName, System.currentTimeMillis())
+                val readState = try {
+                    withContext(Dispatchers.Default) {
+                        PasswordFileImport.read(bytes, fileName, System.currentTimeMillis())
+                    }
+                } finally {
+                    bytes.fill(0)
                 }
                 when (readState) {
                     is FileImportState.Ready -> showFilePreview(readState.parsed, wasEncrypted = false)
@@ -367,22 +375,22 @@ class ImportExportViewModel @Inject constructor(
                 } else {
                     profile.documentName ?: context.getString(R.string.settings_vault_file_folder)
                 }
-                val keyFileName = profile?.keyFileUri?.let { raw ->
-                    runCatching { com.liliumapps.tesselpass.ui.design.fileLabel(context, Uri.parse(raw)) }.getOrNull()
-                }
-                val html = com.liliumapps.tesselpass.data.backup.EmergencySheet.renderHtml(
-                    com.liliumapps.tesselpass.data.backup.EmergencySheet.Metadata(
-                        sheetTitle = context.getString(R.string.emergency_sheet_title),
-                        warningText = context.getString(R.string.emergency_sheet_warning),
-                        vaultName = profile?.name ?: "Tessel Pass",
-                        fileLocation = location,
-                        formatSummary = formatSummary,
-                        keyFileName = keyFileName,
-                        keyFileFingerprint = crypto.keyFileFingerprint(),
-                        yubiKeySlot = profile?.yubiKeySlot,
-                    ),
-                )
                 withContext(Dispatchers.IO) {
+                    val keyFileName = profile?.keyFileUri?.let { raw ->
+                        runCatching { com.liliumapps.tesselpass.ui.design.fileLabel(context, Uri.parse(raw)) }.getOrNull()
+                    }
+                    val html = com.liliumapps.tesselpass.data.backup.EmergencySheet.renderHtml(
+                        com.liliumapps.tesselpass.data.backup.EmergencySheet.Metadata(
+                            sheetTitle = context.getString(R.string.emergency_sheet_title),
+                            warningText = context.getString(R.string.emergency_sheet_warning),
+                            vaultName = profile?.name ?: "Tessel Pass",
+                            fileLocation = location,
+                            formatSummary = formatSummary,
+                            keyFileName = keyFileName,
+                            keyFileFingerprint = crypto.keyFileFingerprint(),
+                            yubiKeySlot = profile?.yubiKeySlot,
+                        ),
+                    )
                     context.contentResolver.openOutputStream(uri)?.use { out ->
                         out.write(html.toByteArray(Charsets.UTF_8))
                     } ?: throw LocalizedException(uiText(R.string.backup_could_not_open_file), "Could not open file")

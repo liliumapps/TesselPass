@@ -95,9 +95,13 @@ class QuickCopyState(
         }
     }
 
-    fun clearIfMatches(token: String?) {
+    fun clearIfMatches(token: String?): Boolean {
         synchronized(lock) {
-            if (token == null || active?.token == token) active = null
+            if (token == null || active?.token == token) {
+                active = null
+                return true
+            }
+            return false
         }
     }
 
@@ -201,10 +205,11 @@ class QuickCopyNotification @Inject constructor(
             ACTION_COPY_PASS -> copyTarget(token, QuickCopyState.CopyTarget.PASSWORD, R.string.quick_copy_btn_password)
             ACTION_COPY_CODE -> copyTarget(token, QuickCopyState.CopyTarget.CODE, R.string.quick_copy_btn_code)
             ACTION_DISMISS -> {
-                state.clearIfMatches(token)
-                timeoutJob?.cancel()
-                timeoutJob = null
-                runCatching { manager.cancel(NOTIFICATION_ID) }
+                if (state.clearIfMatches(token)) {
+                    timeoutJob?.cancel()
+                    timeoutJob = null
+                    runCatching { manager.cancel(NOTIFICATION_ID) }
+                }
             }
         }
     }

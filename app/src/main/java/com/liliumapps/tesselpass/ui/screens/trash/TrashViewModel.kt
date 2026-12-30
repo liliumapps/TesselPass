@@ -21,7 +21,21 @@ class TrashViewModel @Inject constructor(
         .map { items -> items.filter { it.deleted }.sortedByDescending { it.deletedAt ?: 0L } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    fun restore(id: String) = viewModelScope.launch { repository.restoreFromTrash(id) }
-    fun deleteForever(id: String) = viewModelScope.launch { repository.deleteForever(id) }
-    fun emptyTrash() = viewModelScope.launch { repository.emptyTrash() }
+    val readOnly: StateFlow<Boolean> = repository.readOnly
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), repository.isReadOnly)
+
+    fun restore(id: String) {
+        if (repository.isReadOnly) return
+        viewModelScope.launch { runCatching { repository.restoreFromTrash(id) } }
+    }
+
+    fun deleteForever(id: String) {
+        if (repository.isReadOnly) return
+        viewModelScope.launch { runCatching { repository.deleteForever(id) } }
+    }
+
+    fun emptyTrash() {
+        if (repository.isReadOnly) return
+        viewModelScope.launch { runCatching { repository.emptyTrash() } }
+    }
 }

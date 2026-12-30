@@ -108,7 +108,7 @@ object CxfCodec {
             else -> {}
         }
         if (item.type != ItemType.WIFI && BASIC_AUTH in types && (!f["username"].isNullOrEmpty() || !f["password"].isNullOrEmpty())) return true
-        if (TOTP in types && !item.totpSecret.isNullOrBlank() && !item.totpSteam) return true
+        if (TOTP in types && !item.totpSecret.isNullOrBlank() && !item.totpSteam && !item.isHotp) return true
         if (PASSKEY in types && passkeyCredential(item) != null) return true
         if (SSH_KEY in types && item.type == ItemType.SERVER && sshKey(f["privateKey"]) != null) return true
         if (NOTE in types && item.notes.isNotBlank()) return true
@@ -169,8 +169,8 @@ object CxfCodec {
             used += setOf("username", "password")
         }
         val secret = item.totpSecret
-        // CXF 1.0 TOTP has no Steam Guard flag; exporting Steam as 5-digit decimal TOTP would produce wrong codes.
-        if (want(TOTP) && !secret.isNullOrBlank() && !item.totpSteam) {
+        // CXF 1.0 TOTP has no Steam Guard or HOTP counter field; exporting either as TOTP would produce wrong codes.
+        if (want(TOTP) && !secret.isNullOrBlank() && !item.totpSteam && !item.isHotp) {
             out.put(
                 JSONObject().put("type", TOTP)
                     .put("secret", secret.uppercase(Locale.ROOT).filterNot(Char::isWhitespace))

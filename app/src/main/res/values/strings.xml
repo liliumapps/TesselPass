@@ -1928,28 +1928,42 @@
     <string name="onboarding_sync_subtitle">Use Syncthing, Nextcloud, Drive or KeePassXC on your computer</string>
     <string name="guide_migration_title">Switch from another app</string>
     <string name="guide_app_chrome">Chrome, Brave, Edge &amp; Firefox</string>
-    <string name="guide_app_chrome_steps">On this phone: use Import › From another password manager for Google Password Manager.
-From a browser export: open Password Manager › Settings › Export passwords (.csv), copy the file to this phone, then choose Import › From an export file.</string>
+    <string name="guide_app_chrome_steps">On this phone: tap Import › From another password manager for Google Password Manager.
+From a browser: open Password Manager › Settings › Export passwords (.csv).
+Copy the .csv file to this phone, then tap Import › From an export file.</string>
     <string name="guide_app_bitwarden">Bitwarden / Vaultwarden</string>
-    <string name="guide_app_bitwarden_steps">In Bitwarden, open Settings › Vault › Export vault and pick .json (unencrypted or password-protected). Both keep folders, 2FA codes, cards, identities and passkeys. Then choose Import › From an export file.</string>
+    <string name="guide_app_bitwarden_steps">In Bitwarden, open Settings › Vault › Export vault and pick .json (unencrypted or password-protected).
+Keeps folders, 2FA codes, cards, identities and passkeys.
+Copy the file to this phone, then tap Import › From an export file.</string>
     <string name="guide_app_1password">1Password</string>
-    <string name="guide_app_1password_steps">In the 1Password desktop app, choose File › Export and pick 1Password Unencrypted Export (.1pux). This keeps all item types, 2FA codes, tags and attachments. Copy the .1pux file here and choose Import › From an export file.</string>
+    <string name="guide_app_1password_steps">In the 1Password desktop app, choose File › Export and pick 1Password Unencrypted Export (.1pux).
+Keeps all item types, 2FA codes, tags and attachments.
+Copy the .1pux file to this phone, then tap Import › From an export file.</string>
     <string name="guide_app_apple">Apple Passwords / iCloud</string>
-    <string name="guide_app_apple_steps">On Mac, open the Passwords app › File › Export All Passwords to CSV (or Export in CXF format on newer macOS/iOS). Copy the file to this phone, then choose Import › From an export file.</string>
+    <string name="guide_app_apple_steps">On Mac, open Passwords › File › Export All Passwords to CSV (or export as CXF on newer macOS/iOS).
+Copy the file to this phone, then tap Import › From an export file.</string>
     <string name="guide_app_keepass">KeePass &amp; KeePassXC</string>
-    <string name="guide_app_keepass_steps">No export needed! Open your existing .kdbx file directly from the unlock screen (Add vault › Open an existing KeePass file), or merge another .kdbx file here under Import › Merge a .kdbx file.</string>
+    <string name="guide_app_keepass_steps">No export needed — Tessel Pass opens .kdbx files natively.
+Open directly from the unlock screen: Add vault › Open an existing KeePass file.
+Or combine into this vault via Import › Merge a .kdbx file.</string>
     <string name="guide_chrome_autofill_title">Tip: Autofill in Google Chrome</string>
-    <string name="guide_chrome_autofill_steps">If Chrome doesn\'t show Tessel Pass suggestions, open Chrome › Settings › Autofill services and choose \"Autofill using another service\", then restart Chrome.</string>
+    <string name="guide_chrome_autofill_steps">If Chrome doesn\'t show Tessel Pass suggestions, open Chrome › Settings › Autofill services.
+Choose \"Autofill using another service\".
+Close and reopen Chrome.</string>
     <string name="guide_sync_title">Sync your vault offline</string>
     <string name="guide_sync_offline_note">Tessel Pass has zero internet permission. Keep your .kdbx file in a shared folder and let your preferred sync app handle the network — your file stays encrypted end to end.</string>
     <string name="guide_sync_syncthing">Syncthing (peer-to-peer, no cloud)</string>
-    <string name="guide_sync_syncthing_steps">1. Open Settings › Vault file › Move to a folder and pick a Syncthing-synced folder.
-2. Share that folder with your computer in Syncthing.
-3. Open the same .kdbx file in KeePassXC. External edits are merged automatically.</string>
+    <string name="guide_sync_syncthing_steps">Open Settings › Vault file › Move to a folder and pick a Syncthing-synced folder.
+Share that folder with your computer in Syncthing.
+Open the same .kdbx file in KeePassXC — external edits merge automatically.</string>
     <string name="guide_sync_cloud">Nextcloud, Google Drive &amp; OneDrive</string>
-    <string name="guide_sync_cloud_steps">Store your .kdbx file in Nextcloud, Drive, or a folder synced by FolderSync / Round Sync, then link it via Open an existing KeePass file › Keep where it is (or Settings › Vault file › Link a file).</string>
+    <string name="guide_sync_cloud_steps">Save your .kdbx file in Nextcloud, Drive, or a folder synced by FolderSync / Round Sync.
+Link it via Add vault › Open an existing KeePass file › Keep where it is (or Settings › Vault file › Link a file).
+Tap Sync in the toolbar or Settings › Reload from file to pull external changes.</string>
     <string name="guide_sync_desktop">Desktop companion (KeePassXC)</string>
-    <string name="guide_sync_desktop_steps">Tessel Pass writes standard KeePass KDBX 4.1 databases — including YubiKey challenge-response, TOTP codes, attachments and passkeys — so you can open the same file in KeePassXC on Linux, macOS or Windows.</string>
+    <string name="guide_sync_desktop_steps">Uses standard KeePass KDBX 4.1 databases — open the same file on Linux, macOS or Windows.
+Supports YubiKey challenge-response, TOTP/HOTP codes, attachments and passkeys.
+Your vault stays encrypted with your master key at all times.</string>
 
     <string name="item_detail_linked_ref">Linked</string>
 

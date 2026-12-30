@@ -627,9 +627,11 @@ class CredentialActivity : FragmentActivity() {
         session.viewModelScope.launch {
             val json = runCatching {
                 val (linked, json) = PasskeyFlow.assert(plan, offer, System.currentTimeMillis(), userVerified = userVerified)
-                if (linked != null) {
-                    repository.upsert(linked)
-                    crypto.flush()
+                if (linked != null && !repository.isReadOnly) {
+                    runCatching {
+                        repository.upsert(linked)
+                        crypto.flush()
+                    }
                 }
                 json
             }.getOrNull()

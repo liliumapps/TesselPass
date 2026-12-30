@@ -61,6 +61,7 @@ internal fun EntryHistorySheet(
     onRestore: () -> Unit,
     onDelete: () -> Unit,
     onDismiss: () -> Unit,
+    readOnly: Boolean = false,
 ) {
     val snap = version.snapshot
     var revealed by remember(version.index) { mutableStateOf(false) }
@@ -142,18 +143,20 @@ internal fun EntryHistorySheet(
                 )
             }
 
-            Spacer(Modifier.height(4.dp))
-            PrimaryButton(
-                text = stringResource(R.string.item_detail_restore_version),
-                icon = Icons.Filled.Restore,
-                onClick = { confirmRestore = true },
-            )
-            TextButton(
-                onClick = { confirmDelete = true },
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Icon(Icons.Filled.Delete, contentDescription = null, tint = MaterialTheme.ext.danger)
-                Text("  " + stringResource(R.string.item_detail_delete_version), color = MaterialTheme.ext.danger)
+            if (!readOnly) {
+                Spacer(Modifier.height(4.dp))
+                PrimaryButton(
+                    text = stringResource(R.string.item_detail_restore_version),
+                    icon = Icons.Filled.Restore,
+                    onClick = { confirmRestore = true },
+                )
+                TextButton(
+                    onClick = { confirmDelete = true },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Icon(Icons.Filled.Delete, contentDescription = null, tint = MaterialTheme.ext.danger)
+                    Text("  " + stringResource(R.string.item_detail_delete_version), color = MaterialTheme.ext.danger)
+                }
             }
         }
     }

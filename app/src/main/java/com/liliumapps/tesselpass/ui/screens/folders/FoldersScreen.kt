@@ -69,6 +69,7 @@ fun FoldersScreen(onBack: () -> Unit, viewModel: FoldersViewModel = hiltViewMode
     val folders by viewModel.folders.collectAsStateWithLifecycle()
     val counts by viewModel.folderCounts.collectAsStateWithLifecycle()
     val readOnly by viewModel.readOnlyIds.collectAsStateWithLifecycle()
+    val vaultReadOnly by viewModel.vaultReadOnly.collectAsStateWithLifecycle()
     val limitReached by viewModel.limitReached.collectAsStateWithLifecycle()
     var editing by remember { mutableStateOf<Folder?>(null) }
     var creating by remember { mutableStateOf(false) }
@@ -78,7 +79,9 @@ fun FoldersScreen(onBack: () -> Unit, viewModel: FoldersViewModel = hiltViewMode
         containerColor = androidx.compose.ui.graphics.Color.Transparent,
         topBar = {
             QpTopBar(title = stringResource(R.string.folders_title), onBack = onBack) {
-                IconButton(onClick = { if (viewModel.canCreate()) creating = true }) { Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.folders_new)) }
+                if (!vaultReadOnly) {
+                    IconButton(onClick = { if (viewModel.canCreate()) creating = true }) { Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.folders_new)) }
+                }
             }
         },
     ) { padding ->
@@ -104,10 +107,12 @@ fun FoldersScreen(onBack: () -> Unit, viewModel: FoldersViewModel = hiltViewMode
                                     trailing = {
                                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                             if (folder.id in readOnly) ReadOnlyMark()
-                                            IconButton(onClick = { deleting = folder }) { Icon(Icons.Filled.DeleteOutline, contentDescription = stringResource(R.string.folders_delete_named, folder.name), tint = MaterialTheme.ext.textMed) }
+                                            if (!vaultReadOnly) {
+                                                IconButton(onClick = { deleting = folder }) { Icon(Icons.Filled.DeleteOutline, contentDescription = stringResource(R.string.folders_delete_named, folder.name), tint = MaterialTheme.ext.textMed) }
+                                            }
                                         }
                                     },
-                                    onClick = { if (viewModel.canEdit(folder)) editing = folder },
+                                    onClick = if (vaultReadOnly) null else ({ if (viewModel.canEdit(folder)) editing = folder }),
                                 )
                             }
                         }

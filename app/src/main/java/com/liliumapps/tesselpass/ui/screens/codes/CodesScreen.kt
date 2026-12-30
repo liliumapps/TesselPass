@@ -79,6 +79,7 @@ fun CodesScreen(
     viewModel: AuthenticatorViewModel = hiltViewModel(),
 ) {
     val items by viewModel.totpItems.collectAsStateWithLifecycle()
+    val readOnly by viewModel.readOnly.collectAsStateWithLifecycle()
     val toast = LocalToast.current
     val codeCopied = stringResource(R.string.codes_copied)
     val now = rememberTicker()
@@ -98,7 +99,7 @@ fun CodesScreen(
                 title = stringResource(R.string.codes_empty_title),
                 body = stringResource(R.string.codes_empty_body),
                 modifier = Modifier.padding(padding),
-                action = { TextButton(onClick = onAddCode) { Text(stringResource(R.string.codes_scan_qr)) } },
+                action = if (readOnly) null else ({ TextButton(onClick = onAddCode) { Text(stringResource(R.string.codes_scan_qr)) } }),
             )
             return@Scaffold
         }
@@ -149,8 +150,10 @@ fun CodesScreen(
                         }
                     }
                     if (item.isHotp) {
-                        IconButton(onClick = { viewModel.advanceHotp(item.id) }) {
-                            Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.codes_hotp_next), tint = MaterialTheme.colorScheme.primary)
+                        if (!readOnly) {
+                            IconButton(onClick = { viewModel.advanceHotp(item.id) }) {
+                                Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.codes_hotp_next), tint = MaterialTheme.colorScheme.primary)
+                            }
                         }
                     } else {
                         CountdownRing(fraction = Totp.progress(config, now), secondsLeft = seconds, size = 36.dp)

@@ -1,13 +1,18 @@
 package com.liliumapps.tesselpass.ui.screens.vault
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.HelpOutline
@@ -15,7 +20,6 @@ import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.Password
 import androidx.compose.material.icons.filled.Sync
-import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -24,16 +28,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.liliumapps.tesselpass.R
 import com.liliumapps.tesselpass.autofill.AutofillSettingsActivity
 import com.liliumapps.tesselpass.ui.design.BadgeTone
-import com.liliumapps.tesselpass.ui.design.EmptyState
 import com.liliumapps.tesselpass.ui.design.InfoNote
 import com.liliumapps.tesselpass.ui.design.LeadingIcon
 import com.liliumapps.tesselpass.ui.design.PrimaryButton
@@ -62,13 +68,25 @@ fun EmptyVaultChecklist(
 
     Column(
         modifier.fillMaxWidth().padding(bottom = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        EmptyState(
-            icon = Icons.Outlined.Inventory2,
-            title = stringResource(R.string.vault_empty_title),
-            body = stringResource(R.string.vault_empty_body),
-        )
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(
+                stringResource(R.string.vault_empty_title),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.ext.textHigh,
+                textAlign = TextAlign.Center,
+            )
+            Text(
+                stringResource(R.string.vault_empty_body),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.ext.textMed,
+                textAlign = TextAlign.Center,
+            )
+        }
         QpGroup(title = stringResource(R.string.onboarding_checklist_title)) {
             item {
                 QpRow(
@@ -137,7 +155,6 @@ fun MigrationGuideSheet(
                 .navigationBarsPadding()
                 .padding(bottom = 16.dp)
                 .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
                 stringResource(R.string.guide_migration_title),
@@ -151,7 +168,7 @@ fun MigrationGuideSheet(
             GuideSection(stringResource(R.string.guide_app_keepass), stringResource(R.string.guide_app_keepass_steps))
             GuideSection(stringResource(R.string.guide_chrome_autofill_title), stringResource(R.string.guide_chrome_autofill_steps))
             if (onOpenImport != null) {
-                Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(16.dp))
                 PrimaryButton(text = stringResource(R.string.onboarding_import_title), onClick = onOpenImport)
             }
         }
@@ -169,13 +186,13 @@ fun SyncGuideSheet(onDismiss: () -> Unit) {
                 .navigationBarsPadding()
                 .padding(bottom = 16.dp)
                 .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
                 stringResource(R.string.guide_sync_title),
                 style = MaterialTheme.typography.headlineSmall,
                 modifier = Modifier.padding(horizontal = 6.dp),
             )
+            Spacer(Modifier.height(12.dp))
             InfoNote(stringResource(R.string.guide_sync_offline_note), icon = Icons.Filled.CloudOff)
             GuideSection(stringResource(R.string.guide_sync_syncthing), stringResource(R.string.guide_sync_syncthing_steps))
             GuideSection(stringResource(R.string.guide_sync_cloud), stringResource(R.string.guide_sync_cloud_steps))
@@ -184,16 +201,44 @@ fun SyncGuideSheet(onDismiss: () -> Unit) {
     }
 }
 
+private val LEADING_BULLET_REGEX = Regex("^(?:\\d+[.)]|[-•])\\s+")
+
 @Composable
 private fun GuideSection(title: String, body: String) {
+    val points = remember(body) {
+        body.lineSequence()
+            .map { it.trim().replaceFirst(LEADING_BULLET_REGEX, "") }
+            .filter { it.isNotEmpty() }
+            .toList()
+    }
     QpGroup(title = title) {
         item {
-            Text(
-                body,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.ext.textHigh,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-            )
+            Column(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                points.forEach { point ->
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.Top,
+                    ) {
+                        Box(
+                            Modifier
+                                .padding(top = 7.dp)
+                                .size(6.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.primary),
+                        )
+                        Text(
+                            point,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.ext.textHigh,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+            }
         }
     }
 }

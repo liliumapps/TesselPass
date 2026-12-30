@@ -1495,28 +1495,42 @@
     <string name="onboarding_sync_subtitle">Bilgisayarınızda Syncthing, Nextcloud, Drive veya KeePassXC kullanın</string>
     <string name="guide_migration_title">Başka bir uygulamadan geç</string>
     <string name="guide_app_chrome">Chrome, Brave, Edge ve Firefox</string>
-    <string name="guide_app_chrome_steps">Bu telefonda: Google Şifre Yöneticisi için İçe aktar › Başka bir parola yöneticisinden yolunu kullanın.
-Tarayıcıdan: Parola Yöneticisi › Ayarlar › Parolaları dışa aktar (.csv), dosyayı telefona kopyalayın ve İçe aktar › Bir dışa aktarım dosyasından seçin.</string>
+    <string name="guide_app_chrome_steps">Bu telefonda: Google Şifre Yöneticisi için İçe aktar › Başka bir parola yöneticisinden yoluna dokunun.
+Tarayıcıdan: Parola Yöneticisi › Ayarlar › Parolaları dışa aktar (.csv) seçeneğini açın.
+.csv dosyasını bu telefona kopyalayın, sonra İçe aktar › Bir dışa aktarım dosyasından seçin.</string>
     <string name="guide_app_bitwarden">Bitwarden / Vaultwarden</string>
-    <string name="guide_app_bitwarden_steps">Bitwarden\'da Ayarlar › Kasa › Kasayı dışa aktar yolunu açın ve .json seçin (şifresiz veya parola korumalı). Klasörler, 2FA kodları, kartlar, kimlikler ve geçiş anahtarları korunur. Sonra İçe aktar › Bir dışa aktarım dosyasından seçin.</string>
+    <string name="guide_app_bitwarden_steps">Bitwarden\'da Ayarlar › Kasa › Kasayı dışa aktar yolunu açıp .json seçin (şifresiz veya parola korumalı).
+Klasörler, 2FA kodları, kartlar, kimlikler ve geçiş anahtarları korunur.
+Dosyayı bu telefona kopyalayın, sonra İçe aktar › Bir dışa aktarım dosyasından seçin.</string>
     <string name="guide_app_1password">1Password</string>
-    <string name="guide_app_1password_steps">1Password masaüstü uygulamasında Dosya › Dışa Aktar ile .1pux biçimini seçin. Tüm öğe türleri, 2FA kodları, etiketler ve ekler korunur. .1pux dosyasını buraya kopyalayın ve İçe aktar › Bir dışa aktarım dosyasından seçin.</string>
+    <string name="guide_app_1password_steps">1Password masaüstü uygulamasında Dosya › Dışa Aktar ile .1pux biçimini seçin.
+Tüm öğe türleri, 2FA kodları, etiketler ve ekler korunur.
+.1pux dosyasını bu telefona kopyalayın, sonra İçe aktar › Bir dışa aktarım dosyasından seçin.</string>
     <string name="guide_app_apple">Apple Passwords / iCloud</string>
-    <string name="guide_app_apple_steps">Mac\'te Parolalar uygulaması › Dosya › Tüm Parolaları CSV olarak dışa aktar (veya yeni macOS/iOS\'ta CXF) seçeneğini kullanın. Dosyayı bu telefona kopyalayıp İçe aktar › Bir dışa aktarım dosyasından seçin.</string>
+    <string name="guide_app_apple_steps">Mac\'te Parolalar › Dosya › Tüm Parolaları CSV olarak dışa aktar (veya yeni macOS/iOS\'ta CXF) seçeneğini kullanın.
+Dosyayı bu telefona kopyalayın, sonra İçe aktar › Bir dışa aktarım dosyasından seçin.</string>
     <string name="guide_app_keepass">KeePass ve KeePassXC</string>
-    <string name="guide_app_keepass_steps">Dışa aktarma gerekmez! Mevcut .kdbx dosyanızı doğrudan kilit açma ekranından açın (Kasa ekle › Mevcut KeePass dosyasını aç) veya İçe aktar › .kdbx dosyası birleştir seçeneğini kullanın.</string>
+    <string name="guide_app_keepass_steps">Dışa aktarma gerekmez — Tessel Pass .kdbx dosyalarını doğrudan açar.
+Kilit açma ekranından: Kasa ekle › Mevcut KeePass dosyasını aç.
+Veya bu kasayla birleştirmek için: İçe aktar › .kdbx dosyası birleştir.</string>
     <string name="guide_chrome_autofill_title">İpucu: Google Chrome\'da Otomatik Doldurma</string>
-    <string name="guide_chrome_autofill_steps">Chrome Tessel Pass önerilerini göstermiyorsa Chrome › Ayarlar › Otomatik doldurma hizmetleri bölümünden \"Başka bir hizmet kullanarak otomatik doldur\" seçeneğini seçip Chrome\'u yeniden başlatın.</string>
+    <string name="guide_chrome_autofill_steps">Chrome Tessel Pass önerilerini göstermiyorsa Chrome › Ayarlar › Otomatik doldurma hizmetleri bölümünü açın.
+\"Başka bir hizmet kullanarak otomatik doldur\" seçeneğini seçin.
+Chrome\'u kapatıp yeniden açın.</string>
     <string name="guide_sync_title">Kasanızı çevrimdışı eşitleyin</string>
     <string name="guide_sync_offline_note">Tessel Pass\'in internet izni yoktur. .kdbx dosyanızı paylaşılan bir klasörde tutun ve ağı tercih ettiğiniz eşitleme uygulamasına bırakın — dosyanız uçtan uca şifreli kalır.</string>
     <string name="guide_sync_syncthing">Syncthing (eşler arası, bulutsuz)</string>
-    <string name="guide_sync_syncthing_steps">1. Ayarlar › Kasa dosyası › Bir klasöre taşı yolundan Syncthing klasörü seçin.
-2. Bu klasörü Syncthing ile bilgisayarınızla paylaşın.
-3. Aynı .kdbx dosyasını KeePassXC\'de açın. Dış değişiklikler otomatik birleştirilir.</string>
+    <string name="guide_sync_syncthing_steps">Ayarlar › Kasa dosyası › Bir klasöre taşı yolundan Syncthing klasörü seçin.
+Bu klasörü Syncthing ile bilgisayarınızla paylaşın.
+Aynı .kdbx dosyasını KeePassXC\'de açın — dış değişiklikler otomatik birleştirilir.</string>
     <string name="guide_sync_cloud">Nextcloud, Google Drive ve OneDrive</string>
-    <string name="guide_sync_cloud_steps">.kdbx dosyanızı Nextcloud, Drive veya FolderSync / Round Sync ile eşitlenen bir klasörde saklayın ve Mevcut KeePass dosyasını aç › Yerinde bırak (veya Ayarlar › Kasa dosyası › Dosya bağla) ile bağlayın.</string>
+    <string name="guide_sync_cloud_steps">.kdbx dosyanızı Nextcloud, Drive veya FolderSync / Round Sync ile eşitlenen bir klasörde saklayın.
+Mevcut KeePass dosyasını aç › Yerinde bırak (veya Ayarlar › Kasa dosyası › Dosya bağla) ile bağlayın.
+Dış değişiklikleri almak için araç çubuğundaki Eşitle simgesine veya Ayarlar › Dosyadan yeniden yükle seçeneğine dokunun.</string>
     <string name="guide_sync_desktop">Masaüstü eşlikçisi (KeePassXC)</string>
-    <string name="guide_sync_desktop_steps">Tessel Pass standart KeePass KDBX 4.1 veritabanları yazar — YubiKey, TOTP kodları, ekler ve geçiş anahtarları dahil — böylece aynı dosyayı Linux, macOS veya Windows\'ta KeePassXC ile açabilirsiniz.</string>
+    <string name="guide_sync_desktop_steps">Standart KeePass KDBX 4.1 biçimi — aynı dosyayı Linux, macOS veya Windows\'ta açın.
+YubiKey, TOTP/HOTP kodları, ekler ve geçiş anahtarları tam desteklenir.
+Kasanız her zaman ana anahtarınızla şifreli kalır.</string>
 
     <string name="item_detail_linked_ref">Bağlı</string>
 

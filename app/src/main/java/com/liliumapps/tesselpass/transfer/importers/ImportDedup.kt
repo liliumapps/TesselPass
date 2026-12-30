@@ -49,12 +49,16 @@ object ImportDedup {
             matchKey(item)?.let { key -> existingByKey.putIfAbsent(key, item) }
         }
 
-        // Reuse existing folders by case-insensitive name so imports don't duplicate "Work", etc.
-        val existingFolderByName = existingFolders.associateBy { it.name.trim().lowercase() }
+        // Reuse existing folders by case-insensitive path first, then unique leaf name so imports don't duplicate "Work", etc.
+        val existingFolderByPath = existingFolders.associateBy { it.path.trim().lowercase() }
+        val existingFolderByName = existingFolders
+            .groupBy { it.name.trim().lowercase() }
+            .mapValues { (_, matches) -> matches.firstOrNull { !it.isNested } ?: matches.first() }
         val folderIdRemap = mutableMapOf<String, String>()
         val newFolders = mutableListOf<Folder>()
         for (folder in parsed.folders) {
-            val match = existingFolderByName[folder.name.trim().lowercase()]
+            val match = existingFolderByPath[folder.path.trim().lowercase()]
+                ?: existingFolderByName[folder.name.trim().lowercase()]
             if (match != null) {
                 folderIdRemap[folder.id] = match.id
             } else {

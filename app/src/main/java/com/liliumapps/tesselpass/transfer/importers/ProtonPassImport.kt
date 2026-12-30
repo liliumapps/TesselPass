@@ -87,6 +87,7 @@ object ProtonPassImport {
                     val keyB64 = pk.optText("key").trim()
                     if (rpId.isNotEmpty() && credId.isNotEmpty() && keyB64.isNotEmpty()) {
                         val der = runCatching { Base64.getDecoder().decode(keyB64) }.getOrNull()
+                            ?: runCatching { Base64.getUrlDecoder().decode(keyB64.trimEnd('=')) }.getOrNull()
                         if (der != null && der.isNotEmpty()) {
                             val pem = "-----BEGIN PRIVATE KEY-----\n" +
                                 Base64.getMimeEncoder(64, "\n".toByteArray()).encodeToString(der) +
@@ -159,6 +160,7 @@ object ProtonPassImport {
             totpPeriod = totp?.periodSeconds ?: 30,
             totpAlgorithm = totp?.algorithm ?: "SHA1",
             totpSteam = totp?.steam == true,
+            totpCounter = totp?.counter,
             notes = notes,
             createdAt = created,
             updatedAt = updated,

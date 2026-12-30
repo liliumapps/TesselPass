@@ -53,6 +53,9 @@ class FoldersViewModel @Inject constructor(
         return block == null
     }
 
+    val vaultReadOnly: StateFlow<Boolean> = repository.readOnly
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), repository.isReadOnly)
+
     fun saveFolder(
         existing: Folder?,
         name: String,
@@ -60,6 +63,7 @@ class FoldersViewModel @Inject constructor(
         parentId: String? = existing?.parentId,
         searchable: Boolean = existing?.searchable ?: true,
     ) {
+        if (repository.isReadOnly) return
         viewModelScope.launch {
             val folder = existing?.copy(name = name, colorIndex = colorIndex, parentId = parentId, searchable = searchable)
                 ?: Folder(name = name, colorIndex = colorIndex, sortOrder = folders.value.size, parentId = parentId, searchable = searchable)
@@ -67,6 +71,7 @@ class FoldersViewModel @Inject constructor(
                 repository.upsertFolder(folder)
             } catch (e: OverLimitException) {
                 _limitReached.value = e.text
+            } catch (_: Exception) {
             }
         }
     }
@@ -87,6 +92,7 @@ class FoldersViewModel @Inject constructor(
     }
 
     fun deleteFolder(id: String) {
-        viewModelScope.launch { repository.deleteFolder(id) }
+        if (repository.isReadOnly) return
+        viewModelScope.launch { runCatching { repository.deleteFolder(id) } }
     }
 }

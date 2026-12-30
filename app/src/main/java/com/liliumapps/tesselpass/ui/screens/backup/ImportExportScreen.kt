@@ -72,6 +72,7 @@ fun ImportExportScreen(onBack: () -> Unit, viewModel: ImportExportViewModel = hi
     val otpImport: AuthenticatorImportViewModel = hiltViewModel()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val exportEnabled by viewModel.exportEnabled.collectAsStateWithLifecycle()
+    val readOnly by viewModel.readOnly.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val toast = rememberUiToast()
     var exporting by rememberSaveable { mutableStateOf(false) }
@@ -146,13 +147,20 @@ fun ImportExportScreen(onBack: () -> Unit, viewModel: ImportExportViewModel = hi
                     )
                 }
             }
+            if (readOnly) {
+                InfoNote(
+                    stringResource(R.string.vault_read_only_banner),
+                    tone = com.liliumapps.tesselpass.ui.design.BadgeTone.Warn,
+                    modifier = Modifier.padding(top = 12.dp),
+                )
+            }
             QpGroup(title = stringResource(R.string.action_import), footer = stringResource(R.string.backup_import_footer_keys)) {
                 item {
                     QpRow(
                         title = stringResource(R.string.backup_from_app),
                         subtitle = stringResource(R.string.backup_from_app_subtitle),
                         leading = { LeadingIcon(Icons.Filled.SwapHoriz, tint = MaterialTheme.colorScheme.primary, background = MaterialTheme.ext.accentSoft) },
-                        enabled = !state.busy,
+                        enabled = !state.busy && !readOnly,
                         showChevron = true,
                         onClick = { viewModel.importFromApp(context) },
                     )
@@ -162,7 +170,7 @@ fun ImportExportScreen(onBack: () -> Unit, viewModel: ImportExportViewModel = hi
                         title = stringResource(R.string.backup_import_file),
                         subtitle = stringResource(R.string.backup_import_file_subtitle),
                         leading = { LeadingIcon(Icons.Filled.FileUpload, tint = MaterialTheme.colorScheme.primary, background = MaterialTheme.ext.accentSoft) },
-                        enabled = !state.busy,
+                        enabled = !state.busy && !readOnly,
                         showChevron = true,
                         onClick = { pickFileImport.launch(arrayOf("*/*")) },
                     )
@@ -172,7 +180,7 @@ fun ImportExportScreen(onBack: () -> Unit, viewModel: ImportExportViewModel = hi
                         title = stringResource(R.string.otp_import_row),
                         subtitle = stringResource(R.string.otp_import_row_subtitle),
                         leading = { LeadingIcon(Icons.Filled.QrCodeScanner) },
-                        enabled = !state.busy,
+                        enabled = !state.busy && !readOnly,
                         showChevron = true,
                         onClick = otpImport::chooseSource,
                     )
@@ -182,7 +190,7 @@ fun ImportExportScreen(onBack: () -> Unit, viewModel: ImportExportViewModel = hi
                         title = stringResource(R.string.backup_merge_kdbx),
                         subtitle = stringResource(R.string.backup_merge_kdbx_subtitle),
                         leading = { LeadingIcon(Icons.Filled.FileUpload) },
-                        enabled = !state.busy,
+                        enabled = !state.busy && !readOnly,
                         showChevron = true,
                         onClick = { pickImport.launch(arrayOf("*/*")) },
                     )

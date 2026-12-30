@@ -53,6 +53,7 @@ fun KeyFileRow(
     clearSubtitle: String = stringResource(R.string.key_file_clear_subtitle),
     note: String? = null,
     onHelp: (() -> Unit)? = null,
+    enabled: Boolean = true,
 ) {
     var sheet by remember { mutableStateOf(false) }
     val pickExisting = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -72,8 +73,9 @@ fun KeyFileRow(
             subtitle = selectedName ?: emptyLabel,
             leading = { LeadingIcon(Icons.Filled.Key) },
             trailing = onHelp?.let { help -> { KeyHelpButton(KeyHelp.KEY_FILE, help) } },
-            showChevron = true,
-            onClick = { sheet = true },
+            showChevron = enabled,
+            enabled = enabled,
+            onClick = { if (enabled) sheet = true },
         )
         if (justCreated && selectedName != null) {
             Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp)) {

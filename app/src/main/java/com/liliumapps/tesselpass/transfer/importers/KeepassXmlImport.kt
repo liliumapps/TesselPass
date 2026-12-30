@@ -23,7 +23,7 @@ object KeepassXmlImport {
     private const val SOURCE = "KeePass XML"
 
     fun parse(xmlText: String, nowMillis: Long): ParsedVaultImport {
-        if ("<!DOCTYPE" in xmlText.uppercase() || "<!ENTITY" in xmlText.uppercase()) {
+        if (xmlText.contains("<!DOCTYPE", ignoreCase = true) || xmlText.contains("<!ENTITY", ignoreCase = true)) {
             throw ImportFormatException("XML DTD declarations are not allowed")
         }
         val factory = DocumentBuilderFactory.newInstance().apply {
@@ -99,11 +99,16 @@ object KeepassXmlImport {
         val url = stringMap[KdbxField.URL]?.first.orEmpty()
         val notes = stringMap[KdbxField.NOTES]?.first.orEmpty()
 
-        val totpRaw = stringMap["otp"]?.first?.takeIf { it.isNotBlank() }
-            ?: stringMap["TOTP Seed"]?.first?.takeIf { it.isNotBlank() }
-            ?: stringMap["TimeOtp-Secret-Base32"]?.first?.takeIf { it.isNotBlank() }
-        val totp = parseTotp(totpRaw)
-        val totpConsumed = if (totp != null) setOf("otp", "TOTP Seed", "TOTP Settings", "TimeOtp-Secret-Base32", "TimeOtp-Period", "TimeOtp-Length", "TimeOtp-Algorithm") else emptySet()
+        val totp = parseKeepassOtp(stringMap)
+        val totpConsumed = if (totp != null) {
+            setOf(
+                "otp", "TOTP Seed", "TOTP Settings",
+                "TimeOtp-Secret-Base32", "TimeOtp-Period", "TimeOtp-Length", "TimeOtp-Algorithm",
+                "HmacOtp-Secret-Base32", "HmacOtp-Counter", "HmacOtp-Length", "HmacOtp-Algorithm",
+            )
+        } else {
+            emptySet()
+        }
 
         val fields = linkedMapOf<String, String>()
         if (username.isNotEmpty()) fields["username"] = username
@@ -137,6 +142,7 @@ object KeepassXmlImport {
             totpPeriod = totp?.periodSeconds ?: 30,
             totpAlgorithm = totp?.algorithm ?: "SHA1",
             totpSteam = totp?.steam == true,
+            totpCounter = totp?.counter,
             tags = tags,
             notes = notes,
             createdAt = created,
@@ -144,6 +150,35 @@ object KeepassXmlImport {
             passwordUpdatedAt = modified,
             expiresAt = expiryAt,
         )
+    }
+
+    private fun parseKeepassOtp(stringMap: Map<String, Pair<String, Boolean>>): com.liliumapps.tesselpass.security.Totp.Config? {
+        stringMap["otp"]?.first?.takeIf { it.isNotBlank() }?.let { return parseTotp(it) }
+        stringMap["TOTP Seed"]?.first?.takeIf { it.isNotBlank() }?.let { seed ->
+            val base = parseTotp(seed) ?: return null
+            val settings = stringMap["TOTP Settings"]?.first?.trim().orEmpty()
+            val parts = settings.split(';')
+            val period = parts.getOrNull(0)?.toIntOrNull()?.coerceAtLeast(1) ?: base.periodSeconds
+            val digitsRaw = parts.getOrNull(1)?.trim()
+            val steam = digitsRaw.equals("S", ignoreCase = true)
+            val digits = if (steam) com.liliumapps.tesselpass.security.Totp.STEAM_DIGITS else digitsRaw?.toIntOrNull() ?: base.digits
+            return base.copy(periodSeconds = period, digits = digits, steam = steam)
+        }
+        stringMap["TimeOtp-Secret-Base32"]?.first?.takeIf { it.isNotBlank() }?.let { secret ->
+            val base = parseTotp(secret) ?: return null
+            val period = stringMap["TimeOtp-Period"]?.first?.trim()?.toIntOrNull()?.coerceAtLeast(1) ?: 30
+            val digits = stringMap["TimeOtp-Length"]?.first?.trim()?.toIntOrNull() ?: 6
+            val algo = com.liliumapps.tesselpass.security.Totp.normalizeAlgorithm(stringMap["TimeOtp-Algorithm"]?.first)
+            return base.copy(periodSeconds = period, digits = digits, algorithm = algo)
+        }
+        stringMap["HmacOtp-Secret-Base32"]?.first?.takeIf { it.isNotBlank() }?.let { secret ->
+            val base = parseTotp(secret) ?: return null
+            val counter = stringMap["HmacOtp-Counter"]?.first?.trim()?.toLongOrNull()?.coerceAtLeast(0L) ?: 0L
+            val digits = stringMap["HmacOtp-Length"]?.first?.trim()?.toIntOrNull() ?: 6
+            val algo = com.liliumapps.tesselpass.security.Totp.normalizeAlgorithm(stringMap["HmacOtp-Algorithm"]?.first)
+            return base.copy(digits = digits, algorithm = algo, counter = counter)
+        }
+        return null
     }
 
     private fun parseIsoTime(raw: String): Long? =

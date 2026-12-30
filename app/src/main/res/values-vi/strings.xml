@@ -1436,28 +1436,42 @@
     <string name="onboarding_sync_subtitle">Dùng Syncthing, Nextcloud, Drive hoặc KeePassXC trên máy tính</string>
     <string name="guide_migration_title">Chuyển từ ứng dụng khác</string>
     <string name="guide_app_chrome">Chrome, Brave, Edge &amp; Firefox</string>
-    <string name="guide_app_chrome_steps">Trên điện thoại này: dùng Nhập › Từ trình quản lý mật khẩu khác cho Google Password Manager.
-Từ trình duyệt: Trình quản lý mật khẩu › Cài đặt › Xuất mật khẩu (.csv), chép tệp vào điện thoại rồi chọn Nhập › Từ tệp đã xuất.</string>
+    <string name="guide_app_chrome_steps">Trên điện thoại này: nhấn Nhập › Từ trình quản lý mật khẩu khác cho Google Password Manager.
+Từ trình duyệt: mở Trình quản lý mật khẩu › Cài đặt › Xuất mật khẩu (.csv).
+Chép tệp .csv vào điện thoại này rồi nhấn Nhập › Từ tệp đã xuất.</string>
     <string name="guide_app_bitwarden">Bitwarden / Vaultwarden</string>
-    <string name="guide_app_bitwarden_steps">Trong Bitwarden, mở Cài đặt › Kho › Xuất kho và chọn .json (không mã hóa hoặc có mật khẩu bảo vệ). Cả hai đều giữ thư mục, mã 2FA, thẻ, danh tính và khóa truy cập. Sau đó chọn Nhập › Từ tệp đã xuất.</string>
+    <string name="guide_app_bitwarden_steps">Trong Bitwarden, mở Cài đặt › Kho › Xuất kho và chọn .json (không mã hóa hoặc có mật khẩu bảo vệ).
+Giữ nguyên thư mục, mã 2FA, thẻ, danh tính và khóa truy cập.
+Chép tệp vào điện thoại này rồi nhấn Nhập › Từ tệp đã xuất.</string>
     <string name="guide_app_1password">1Password</string>
-    <string name="guide_app_1password_steps">Trong ứng dụng 1Password trên máy tính, chọn Tệp › Xuất ở định dạng .1pux. Định dạng này giữ mọi loại mục, mã 2FA, thẻ và tệp đính kèm. Chép tệp .1pux vào đây rồi chọn Nhập › Từ tệp đã xuất.</string>
+    <string name="guide_app_1password_steps">Trong ứng dụng 1Password trên máy tính, chọn Tệp › Xuất ở định dạng .1pux.
+Giữ nguyên mọi loại mục, mã 2FA, thẻ và tệp đính kèm.
+Chép tệp .1pux vào điện thoại này rồi nhấn Nhập › Từ tệp đã xuất.</string>
     <string name="guide_app_apple">Apple Passwords / iCloud</string>
-    <string name="guide_app_apple_steps">Trên Mac, mở ứng dụng Mật khẩu › Tệp › Xuất tất cả mật khẩu sang CSV (hoặc định dạng CXF trên macOS/iOS mới). Chép tệp vào điện thoại này rồi chọn Nhập › Từ tệp đã xuất.</string>
+    <string name="guide_app_apple_steps">Trên Mac, mở Mật khẩu › Tệp › Xuất tất cả mật khẩu sang CSV (hoặc định dạng CXF trên macOS/iOS mới).
+Chép tệp vào điện thoại này rồi nhấn Nhập › Từ tệp đã xuất.</string>
     <string name="guide_app_keepass">KeePass &amp; KeePassXC</string>
-    <string name="guide_app_keepass_steps">Không cần xuất! Mở trực tiếp tệp .kdbx hiện có từ màn hình mở khóa (Thêm kho › Mở tệp KeePass hiện có) hoặc gộp tại Nhập › Gộp tệp .kdbx.</string>
+    <string name="guide_app_keepass_steps">Không cần xuất — Tessel Pass mở tệp .kdbx trực tiếp.
+Từ màn hình mở khóa: Thêm kho › Mở tệp KeePass hiện có.
+Hoặc gộp vào kho này qua Nhập › Gộp tệp .kdbx.</string>
     <string name="guide_chrome_autofill_title">Mẹo: Tự động điền trong Google Chrome</string>
-    <string name="guide_chrome_autofill_steps">Nếu Chrome không hiện gợi ý Tessel Pass, hãy mở Chrome › Cài đặt › Dịch vụ tự động điền, chọn \"Tự động điền bằng dịch vụ khác\" rồi khởi động lại Chrome.</string>
+    <string name="guide_chrome_autofill_steps">Nếu Chrome không hiện gợi ý Tessel Pass, hãy mở Chrome › Cài đặt › Dịch vụ tự động điền.
+Chọn \"Tự động điền bằng dịch vụ khác\".
+Đóng rồi mở lại Chrome.</string>
     <string name="guide_sync_title">Đồng bộ kho ngoại tuyến</string>
     <string name="guide_sync_offline_note">Tessel Pass không có quyền internet. Hãy lưu tệp .kdbx trong thư mục dùng chung để ứng dụng đồng bộ của bạn lo phần mạng — tệp luôn được mã hóa đầu cuối.</string>
     <string name="guide_sync_syncthing">Syncthing (ngang hàng, không đám mây)</string>
-    <string name="guide_sync_syncthing_steps">1. Mở Cài đặt › Tệp kho › Chuyển vào thư mục và chọn thư mục đồng bộ của Syncthing.
-2. Chia sẻ thư mục đó với máy tính qua Syncthing.
-3. Mở cùng tệp .kdbx trong KeePassXC. Thay đổi từ bên ngoài sẽ tự động được gộp.</string>
+    <string name="guide_sync_syncthing_steps">Mở Cài đặt › Tệp kho › Chuyển vào thư mục và chọn thư mục đồng bộ của Syncthing.
+Chia sẻ thư mục đó với máy tính qua Syncthing.
+Mở cùng tệp .kdbx trong KeePassXC — thay đổi từ bên ngoài tự động được gộp.</string>
     <string name="guide_sync_cloud">Nextcloud, Google Drive &amp; OneDrive</string>
-    <string name="guide_sync_cloud_steps">Lưu tệp .kdbx trên Nextcloud, Drive hoặc thư mục đồng bộ bằng FolderSync / Round Sync, rồi liên kết qua Mở tệp KeePass hiện có › Giữ tại chỗ (hoặc Cài đặt › Tệp kho › Liên kết tệp).</string>
+    <string name="guide_sync_cloud_steps">Lưu tệp .kdbx trên Nextcloud, Drive hoặc thư mục đồng bộ bằng FolderSync / Round Sync.
+Liên kết qua Mở tệp KeePass hiện có › Giữ tại chỗ (hoặc Cài đặt › Tệp kho › Liên kết tệp).
+Nhấn biểu tượng Đồng bộ hoặc Cài đặt › Tải lại từ tệp để cập nhật thay đổi bên ngoài.</string>
     <string name="guide_sync_desktop">Trên máy tính (KeePassXC)</string>
-    <string name="guide_sync_desktop_steps">Tessel Pass ghi cơ sở dữ liệu KeePass KDBX 4.1 chuẩn — gồm YubiKey, mã TOTP, tệp đính kèm và khóa truy cập — nên bạn có thể mở cùng tệp trong KeePassXC trên Linux, macOS hoặc Windows.</string>
+    <string name="guide_sync_desktop_steps">Định dạng KeePass KDBX 4.1 chuẩn — mở cùng tệp trên Linux, macOS hoặc Windows.
+Hỗ trợ đầy đủ YubiKey, mã TOTP/HOTP, tệp đính kèm và khóa truy cập.
+Kho của bạn luôn được mã hóa bằng khóa chính mọi lúc.</string>
 
     <string name="item_detail_linked_ref">Đã liên kết</string>
 

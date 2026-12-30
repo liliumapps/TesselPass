@@ -1495,28 +1495,42 @@
     <string name="onboarding_sync_subtitle">Mit Syncthing, Nextcloud, Drive oder KeePassXC auf dem Computer</string>
     <string name="guide_migration_title">Von einer anderen App wechseln</string>
     <string name="guide_app_chrome">Chrome, Brave, Edge &amp; Firefox</string>
-    <string name="guide_app_chrome_steps">Auf diesem Gerät: Importieren › Aus einem anderen Passwortmanager für Google Passwortmanager.
-Per Browser-Export: Passwortmanager › Einstellungen › Passwörter exportieren (.csv), Datei aufs Handy kopieren und Importieren › Aus einer Exportdatei wählen.</string>
+    <string name="guide_app_chrome_steps">Auf diesem Gerät: Tippe auf Importieren › Aus einem anderen Passwortmanager für Google Passwortmanager.
+Aus dem Browser: Öffne Passwortmanager › Einstellungen › Passwörter exportieren (.csv).
+Kopiere die .csv-Datei aufs Handy und tippe auf Importieren › Aus einer Exportdatei.</string>
     <string name="guide_app_bitwarden">Bitwarden / Vaultwarden</string>
-    <string name="guide_app_bitwarden_steps">Öffne in Bitwarden Einstellungen › Tresor › Tresor exportieren und wähle .json (unverschlüsselt oder passwortgeschützt). Beide behalten Ordner, 2FA-Codes, Karten, Identitäten und Passkeys. Wähle dann Importieren › Aus einer Exportdatei.</string>
+    <string name="guide_app_bitwarden_steps">Öffne in Bitwarden Einstellungen › Tresor › Tresor exportieren und wähle .json (unverschlüsselt oder passwortgeschützt).
+Behält Ordner, 2FA-Codes, Karten, Identitäten und Passkeys.
+Kopiere die Datei aufs Handy und tippe auf Importieren › Aus einer Exportdatei.</string>
     <string name="guide_app_1password">1Password</string>
-    <string name="guide_app_1password_steps">Wähle in der 1Password-Desktop-App Datei › Exportieren und 1Password-Export (.1pux). Dabei bleiben alle Typen, 2FA-Codes, Tags und Anhänge erhalten. Kopiere die .1pux-Datei hierher und wähle Importieren › Aus einer Exportdatei.</string>
+    <string name="guide_app_1password_steps">Wähle in der 1Password-Desktop-App Datei › Exportieren und 1Password-Export (.1pux).
+Behält alle Typen, 2FA-Codes, Tags und Anhänge.
+Kopiere die .1pux-Datei aufs Handy und tippe auf Importieren › Aus einer Exportdatei.</string>
     <string name="guide_app_apple">Apple Passwords / iCloud</string>
-    <string name="guide_app_apple_steps">Öffne auf dem Mac die Passwörter-App › Ablage › Alle Passwörter als CSV exportieren (oder als CXF auf neuerem macOS/iOS). Kopiere die Datei hierher und wähle Importieren › Aus einer Exportdatei.</string>
+    <string name="guide_app_apple_steps">Öffne auf dem Mac die Passwörter-App › Ablage › Alle Passwörter als CSV exportieren (oder als CXF auf neuerem macOS/iOS).
+Kopiere die Datei aufs Handy und tippe auf Importieren › Aus einer Exportdatei.</string>
     <string name="guide_app_keepass">KeePass &amp; KeePassXC</string>
-    <string name="guide_app_keepass_steps">Kein Export nötig! Öffne deine .kdbx-Datei direkt über den Entsperrbildschirm (Tresor hinzufügen › Bestehende KeePass-Datei öffnen) oder führe sie unter Importieren › .kdbx-Datei zusammenführen zusammen.</string>
+    <string name="guide_app_keepass_steps">Kein Export nötig — Tessel Pass öffnet .kdbx-Dateien direkt.
+Vom Entsperrbildschirm: Tresor hinzufügen › Bestehende KeePass-Datei öffnen.
+Oder zusammenführen über Importieren › .kdbx-Datei zusammenführen.</string>
     <string name="guide_chrome_autofill_title">Tipp: AutoFill in Google Chrome</string>
-    <string name="guide_chrome_autofill_steps">Wenn Chrome keine Tessel-Pass-Vorschläge zeigt, öffne Chrome › Einstellungen › AutoFill-Dienste, wähle „AutoFill über einen anderen Dienst“ und starte Chrome neu.</string>
+    <string name="guide_chrome_autofill_steps">Wenn Chrome keine Tessel-Pass-Vorschläge zeigt, öffne Chrome › Einstellungen › AutoFill-Dienste.
+Wähle „AutoFill über einen anderen Dienst“.
+Schließe Chrome und öffne es neu.</string>
     <string name="guide_sync_title">Tresor offline synchronisieren</string>
     <string name="guide_sync_offline_note">Tessel Pass hat keine Internetberechtigung. Lege deine .kdbx-Datei in einem geteilten Ordner ab und überlasse das Netzwerk deiner Sync-App — deine Datei bleibt durchgehend verschlüsselt.</string>
     <string name="guide_sync_syncthing">Syncthing (Peer-to-Peer, ohne Cloud)</string>
-    <string name="guide_sync_syncthing_steps">1. Öffne Einstellungen › Tresordatei › In Ordner verschieben und wähle einen Syncthing-Ordner.
-2. Teile diesen Ordner in Syncthing mit deinem Computer.
-3. Öffne dieselbe .kdbx-Datei in KeePassXC. Externe Änderungen werden automatisch zusammengeführt.</string>
+    <string name="guide_sync_syncthing_steps">Öffne Einstellungen › Tresordatei › In Ordner verschieben und wähle einen Syncthing-Ordner.
+Teile diesen Ordner in Syncthing mit deinem Computer.
+Öffne dieselbe .kdbx-Datei in KeePassXC — externe Änderungen werden automatisch zusammengeführt.</string>
     <string name="guide_sync_cloud">Nextcloud, Google Drive &amp; OneDrive</string>
-    <string name="guide_sync_cloud_steps">Speichere deine .kdbx-Datei in Nextcloud, Drive oder einem mit FolderSync / Round Sync synchronisierten Ordner und verknüpfe sie über Bestehende KeePass-Datei öffnen › Am aktuellen Ort behalten (oder Einstellungen › Tresordatei › Datei verknüpfen).</string>
+    <string name="guide_sync_cloud_steps">Speichere deine .kdbx-Datei in Nextcloud, Drive oder einem mit FolderSync / Round Sync synchronisierten Ordner.
+Verknüpfe sie über Bestehende KeePass-Datei öffnen › Am aktuellen Ort behalten (oder Einstellungen › Tresordatei › Datei verknüpfen).
+Tippe auf das Sync-Symbol oder Einstellungen › Aus Datei neu laden, um externe Änderungen abzurufen.</string>
     <string name="guide_sync_desktop">Desktop-Begleiter (KeePassXC)</string>
-    <string name="guide_sync_desktop_steps">Tessel Pass schreibt standardmäßige KeePass-KDBX-4.1-Datenbanken — inklusive YubiKey, TOTP-Codes, Anhängen und Passkeys — sodass du dieselbe Datei in KeePassXC unter Linux, macOS oder Windows öffnen kannst.</string>
+    <string name="guide_sync_desktop_steps">Standardmäßiges KeePass-KDBX-4.1-Format — öffne dieselbe Datei unter Linux, macOS oder Windows.
+Volle Unterstützung für YubiKey, TOTP/HOTP-Codes, Anhänge und Passkeys.
+Dein Tresor bleibt jederzeit mit deinem Master-Schlüssel verschlüsselt.</string>
 
     <string name="item_detail_linked_ref">Verknüpft</string>
 

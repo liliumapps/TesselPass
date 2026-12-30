@@ -242,7 +242,7 @@ fun VaultScreen(
                     viewModel.setFilter(VaultFilter.Favorites)
                 }
             },
-            onLongPressFolder = { editingFolder = it },
+            onLongPressFolder = { if (!readOnly) editingFolder = it },
         )
     }
     Scaffold(
@@ -323,7 +323,7 @@ fun VaultScreen(
                 modifier = Modifier.padding(horizontal = 16.dp),
             )
             if (state.folders.isNotEmpty() && !sideFolderRail) {
-                FolderTabs(state, selected = pager.currentPage, onTab = viewModel::setTab, onNewFolder = { newFolder = true })
+                FolderTabs(state, selected = pager.currentPage, onTab = viewModel::setTab, onNewFolder = if (readOnly) null else ({ newFolder = true }))
             }
             AnimatedVisibility(visible = searching) {
                 LazyRow(
@@ -391,6 +391,7 @@ fun VaultScreen(
                     onCopy = { item, copied, value, sensitive -> viewModel.copyForItem(item, value, sensitive); if (!systemConfirmsCopy) toast(uiText(copied)) },
                     onFavorite = { viewModel.toggleFavorite(it, System.currentTimeMillis()) },
                     onImportExport = onImportExport,
+                    readOnly = readOnly,
                     trashLabel = if (hasTrash) R.string.vault_move_to_trash else R.string.action_delete,
                     onTrash = {
                         if (hasTrash) {
@@ -551,6 +552,7 @@ private fun PageList(
     onCopy: (item: VaultItem, copiedRes: Int, value: String, sensitive: Boolean) -> Unit,
     onFavorite: (String) -> Unit,
     onImportExport: () -> Unit = {},
+    readOnly: Boolean = false,
     trashLabel: Int,
     onTrash: (String) -> Unit,
 ) {
@@ -615,6 +617,7 @@ private fun PageList(
                                     onSelect = { onSelect(vaultItem.id) },
                                     onCopy = onCopy,
                                     onFavorite = { onFavorite(vaultItem.id) },
+                                    readOnly = readOnly,
                                     trashLabel = trashLabel,
                                     onTrash = { onTrash(vaultItem.id) },
                                 )
@@ -837,7 +840,7 @@ private fun FolderHeader(title: String, count: Int, folded: Boolean, noFolder: B
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun FolderTabs(state: VaultListUiState, selected: Int, onTab: (FolderTab) -> Unit, onNewFolder: () -> Unit) {
+private fun FolderTabs(state: VaultListUiState, selected: Int, onTab: (FolderTab) -> Unit, onNewFolder: (() -> Unit)?) {
     val tabs = state.tabs
     val page = MaterialTheme.ext.appBackground
     // The "+" floats over the strip's right end; tabs scroll underneath it behind a short fade.
@@ -881,18 +884,22 @@ private fun FolderTabs(state: VaultListUiState, selected: Int, onTab: (FolderTab
                 }
             }
             // Room so the last tab can scroll out from under the "+".
-            Tab(selected = false, onClick = {}, enabled = false) { Spacer(Modifier.width(40.dp).height(44.dp)) }
+            if (onNewFolder != null) {
+                Tab(selected = false, onClick = {}, enabled = false) { Spacer(Modifier.width(40.dp).height(44.dp)) }
+            }
         }
-        Row(Modifier.align(Alignment.CenterEnd).padding(bottom = 1.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier
-                    .width(28.dp)
-                    .height(44.dp)
-                    .background(Brush.horizontalGradient(listOf(page.copy(alpha = 0f), page))),
-            )
-            Box(Modifier.height(44.dp).background(page).padding(end = 8.dp), contentAlignment = Alignment.Center) {
-                IconButton(onClick = onNewFolder, modifier = Modifier.size(40.dp)) {
-                    Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.vault_new_folder), tint = MaterialTheme.colorScheme.primary)
+        if (onNewFolder != null) {
+            Row(Modifier.align(Alignment.CenterEnd).padding(bottom = 1.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier
+                        .width(28.dp)
+                        .height(44.dp)
+                        .background(Brush.horizontalGradient(listOf(page.copy(alpha = 0f), page))),
+                )
+                Box(Modifier.height(44.dp).background(page).padding(end = 8.dp), contentAlignment = Alignment.Center) {
+                    IconButton(onClick = onNewFolder, modifier = Modifier.size(40.dp)) {
+                        Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.vault_new_folder), tint = MaterialTheme.colorScheme.primary)
+                    }
                 }
             }
         }
@@ -1021,6 +1028,7 @@ private fun VaultRow(
     onSelect: () -> Unit,
     onCopy: (item: VaultItem, copiedRes: Int, value: String, sensitive: Boolean) -> Unit,
     onFavorite: () -> Unit,
+    readOnly: Boolean = false,
     /** "Move to trash", or "Delete" in a vault without one. */
     trashLabel: Int,
     onTrash: () -> Unit,
@@ -1091,19 +1099,23 @@ private fun VaultRow(
             }
         }
         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.vault_select)) },
-                leadingIcon = { Icon(Icons.Filled.CheckCircleOutline, contentDescription = null) },
-                onClick = { menu = false; onSelect() },
-            )
+            if (!readOnly) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.vault_select)) },
+                    leadingIcon = { Icon(Icons.Filled.CheckCircleOutline, contentDescription = null) },
+                    onClick = { menu = false; onSelect() },
+                )
+            }
             item.fields["username"]?.takeIf { it.isNotBlank() }?.let { username ->
                 DropdownMenuItem(text = { Text(stringResource(R.string.vault_copy_username)) }, onClick = { menu = false; onCopy(item, R.string.vault_username_copied, username, false) })
             }
             item.primarySecret?.takeIf { it.isNotBlank() }?.let { secret ->
                 DropdownMenuItem(text = { Text(stringResource(R.string.vault_copy_password)) }, onClick = { menu = false; onCopy(item, R.string.vault_password_copied, secret, true) })
             }
-            DropdownMenuItem(text = { Text(if (item.favorite) stringResource(R.string.vault_remove_favourite) else stringResource(R.string.vault_add_favourite)) }, onClick = { menu = false; onFavorite() })
-            DropdownMenuItem(text = { Text(stringResource(trashLabel), color = MaterialTheme.ext.danger) }, onClick = { menu = false; onTrash() })
+            if (!readOnly) {
+                DropdownMenuItem(text = { Text(if (item.favorite) stringResource(R.string.vault_remove_favourite) else stringResource(R.string.vault_add_favourite)) }, onClick = { menu = false; onFavorite() })
+                DropdownMenuItem(text = { Text(stringResource(trashLabel), color = MaterialTheme.ext.danger) }, onClick = { menu = false; onTrash() })
+            }
         }
     }
 }

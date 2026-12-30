@@ -84,6 +84,7 @@ import com.liliumapps.tesselpass.domain.ItemType
 import com.liliumapps.tesselpass.domain.ProFeature
 import com.liliumapps.tesselpass.security.Totp
 import com.liliumapps.tesselpass.ui.LocalToast
+import com.liliumapps.tesselpass.ui.rememberUiToast
 import com.liliumapps.tesselpass.ui.design.LeadingIcon
 import com.liliumapps.tesselpass.ui.design.LimitReachedDialog
 import com.liliumapps.tesselpass.ui.design.Monogram
@@ -125,6 +126,10 @@ fun ItemEditScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(state.saved, state.missing) { if (state.saved || state.missing) onClose() }
     val toast = LocalToast.current
+    val uiToast = rememberUiToast()
+    LaunchedEffect(state.saveError) {
+        state.saveError?.let { uiToast(it); viewModel.clearSaveError() }
+    }
     val copied = stringResource(R.string.action_copied)
     val otpAdded = stringResource(R.string.item_edit_otp_added)
     // Field names from this vault first, then common ones in the phone's language.

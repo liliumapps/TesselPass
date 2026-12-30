@@ -293,8 +293,10 @@ fun ItemDetailScreen(
                                     Text(groupCode(code), style = CodeStyle.copy(color = MaterialTheme.ext.textHigh), modifier = Modifier.sensitiveData())
                                 }
                                 if (item.isHotp) {
-                                    IconButton(onClick = { viewModel.advanceHotp(System.currentTimeMillis()) }) {
-                                        Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.codes_hotp_next), tint = MaterialTheme.colorScheme.primary)
+                                    if (!readOnly) {
+                                        IconButton(onClick = { viewModel.advanceHotp(System.currentTimeMillis()) }) {
+                                            Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.codes_hotp_next), tint = MaterialTheme.colorScheme.primary)
+                                        }
                                     }
                                 } else {
                                     CountdownRing(Totp.progress(config, now), Totp.secondsRemaining(config, now), size = 36.dp)
@@ -306,7 +308,7 @@ fun ItemDetailScreen(
             }
 
             // Passkey (KeePassXC's fields), then the other custom fields
-            passkey?.let { PasskeySection(it, onDelete = viewModel::deletePasskey) }
+            passkey?.let { PasskeySection(it, onDelete = viewModel::deletePasskey, readOnly = readOnly) }
             if (custom.isNotEmpty()) {
                 val templateKinds = viewModel.templateKinds(item.templateId)
                 QpGroup(title = stringResource(R.string.item_detail_more_fields)) {
@@ -350,25 +352,29 @@ fun ItemDetailScreen(
             }
 
             // Attachments
-            QpGroup(title = stringResource(R.string.item_detail_attachments)) {
-                item.attachments.forEach { attachment ->
-                    item {
-                        AttachmentRow(
-                            attachment,
-                            onOpen = { onOpenAttachment(attachment.name) },
-                            onSave = { saving = attachment.name; saveAttachment.launch(attachment.name) },
-                            onRemove = { removing = attachment.name },
-                        )
+            if (item.attachments.isNotEmpty() || !readOnly) {
+                QpGroup(title = stringResource(R.string.item_detail_attachments)) {
+                    item.attachments.forEach { attachment ->
+                        item {
+                            AttachmentRow(
+                                attachment,
+                                onOpen = { onOpenAttachment(attachment.name) },
+                                onSave = { saving = attachment.name; saveAttachment.launch(attachment.name) },
+                                onRemove = if (readOnly) null else ({ removing = attachment.name }),
+                            )
+                        }
                     }
-                }
-                item {
-                    QpRow(
-                        title = stringResource(if (state.busy) R.string.item_detail_attaching else R.string.item_detail_add_attachment),
-                        titleColor = MaterialTheme.colorScheme.primary,
-                        leading = { LeadingIcon(Icons.Filled.Add, tint = MaterialTheme.colorScheme.primary, background = MaterialTheme.ext.accentSoft) },
-                        enabled = !state.busy,
-                        onClick = { if (viewModel.canAttach()) pickAttachment.launch(arrayOf("*/*")) },
-                    )
+                    if (!readOnly) {
+                        item {
+                            QpRow(
+                                title = stringResource(if (state.busy) R.string.item_detail_attaching else R.string.item_detail_add_attachment),
+                                titleColor = MaterialTheme.colorScheme.primary,
+                                leading = { LeadingIcon(Icons.Filled.Add, tint = MaterialTheme.colorScheme.primary, background = MaterialTheme.ext.accentSoft) },
+                                enabled = !state.busy,
+                                onClick = { if (viewModel.canAttach()) pickAttachment.launch(arrayOf("*/*")) },
+                            )
+                        }
+                    }
                 }
             }
 
@@ -397,6 +403,7 @@ fun ItemDetailScreen(
                 item,
                 state.history,
                 state.versions,
+                readOnly = readOnly,
                 onCopyOld = { copy(context.getString(R.string.item_detail_old_password), it, true) },
                 onCopyField = copy,
                 onRestore = viewModel::restorePassword,
@@ -616,7 +623,7 @@ private fun attachmentIcon(name: String): ImageVector = when (AttachmentKind.of(
 }
 
 @Composable
-private fun AttachmentRow(attachment: Attachment, onOpen: () -> Unit, onSave: () -> Unit, onRemove: () -> Unit) {
+private fun AttachmentRow(attachment: Attachment, onOpen: () -> Unit, onSave: () -> Unit, onRemove: (() -> Unit)?) {
     var menu by remember { mutableStateOf(false) }
     QpRow(
         title = attachment.name,
@@ -628,11 +635,13 @@ private fun AttachmentRow(attachment: Attachment, onOpen: () -> Unit, onSave: ()
                 IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.item_detail_attachment_options), tint = MaterialTheme.ext.textMed) }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     DropdownMenuItem(text = { Text(stringResource(R.string.item_detail_save_to_device)) }, leadingIcon = { Icon(Icons.Filled.Download, null) }, onClick = { menu = false; onSave() })
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.action_remove), color = MaterialTheme.ext.danger) },
-                        leadingIcon = { Icon(Icons.Filled.Delete, null, tint = MaterialTheme.ext.danger) },
-                        onClick = { menu = false; onRemove() },
-                    )
+                    if (onRemove != null) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.action_remove), color = MaterialTheme.ext.danger) },
+                            leadingIcon = { Icon(Icons.Filled.Delete, null, tint = MaterialTheme.ext.danger) },
+                            onClick = { menu = false; onRemove() },
+                        )
+                    }
                 }
             }
         },
@@ -644,6 +653,7 @@ private fun DetailsGroup(
     item: VaultItem,
     history: List<Pair<String, Long>>,
     versions: List<com.liliumapps.tesselpass.data.kdbx.VaultDocument.EntryHistoryVersion>,
+    readOnly: Boolean,
     onCopyOld: (String) -> Unit,
     onCopyField: (label: String, value: String, sensitive: Boolean) -> Unit,
     onRestore: (String) -> Unit,
@@ -689,7 +699,7 @@ private fun DetailsGroup(
                             mono = true,
                             onCopy = { onCopyOld(secret) },
                             // Show and copy stay on the row; restore and delete live in the menu at its end.
-                            extra = {
+                            extra = if (readOnly) null else ({
                                 var menu by remember { mutableStateOf(false) }
                                 Box {
                                     IconButton(onClick = { menu = true }) {
@@ -710,11 +720,11 @@ private fun DetailsGroup(
                                         )
                                     }
                                 }
-                            },
+                            }),
                         )
                     }
                 }
-                if (history.size > 1) {
+                if (!readOnly && history.size > 1) {
                     item {
                         QpRow(
                             title = stringResource(R.string.item_detail_clear_history),
@@ -763,6 +773,7 @@ private fun DetailsGroup(
             onRestore = { inspectingVersion = null; onRestoreVersion(version.index) },
             onDelete = { inspectingVersion = null; onDeleteVersion(version.index) },
             onDismiss = { inspectingVersion = null },
+            readOnly = readOnly,
         )
     }
     restoring?.let { (secret, replacedAt) ->

@@ -103,6 +103,7 @@ object FieldReferences {
                             periodSeconds = owner.totpPeriod,
                             algorithm = owner.totpAlgorithm,
                             steam = owner.totpSteam,
+                            counter = owner.totpCounter,
                         )
                         runCatching { Totp.generate(cfg, nowMillis) }.getOrDefault(match.value)
                     } else {

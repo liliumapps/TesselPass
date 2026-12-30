@@ -127,7 +127,7 @@ fun TemplatesRow(isPro: Boolean, onClick: () -> Unit) {
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun VaultColorRow(chosen: AccentPalette?, isPro: Boolean, onPick: (AccentPalette?) -> Unit) {
+fun VaultColorRow(chosen: AccentPalette?, isPro: Boolean, onPick: (AccentPalette?) -> Unit, enabled: Boolean = true) {
     var picking by remember { mutableStateOf(false) }
     var explaining by remember { mutableStateOf(false) }
     val dark = MaterialTheme.ext.isDark
@@ -151,8 +151,9 @@ fun VaultColorRow(chosen: AccentPalette?, isPro: Boolean, onPick: (AccentPalette
                 Box(Modifier.size(16.dp).clip(CircleShape).background(dotColor))
             }
         },
-        showChevron = true,
-        onClick = { if (isPro) picking = true else explaining = true },
+        showChevron = enabled,
+        enabled = enabled,
+        onClick = { if (enabled) { if (isPro) picking = true else explaining = true } },
     )
 
     if (picking) {

@@ -89,6 +89,7 @@ fun CheckScreen(
 ) {
     val report by viewModel.report.collectAsStateWithLifecycle()
     val hasTrash by viewModel.hasTrash.collectAsStateWithLifecycle()
+    val readOnly by viewModel.readOnly.collectAsStateWithLifecycle()
     val limitReached by viewModel.limitReached.collectAsStateWithLifecycle()
     // The duplicate group open in the merge sheet, by key.
     var merging by rememberSaveable { mutableStateOf<String?>(null) }
@@ -181,6 +182,7 @@ fun CheckScreen(
                 group = group,
                 item = viewModel::item,
                 hasTrash = hasTrash,
+                readOnly = readOnly,
                 onOpen = { merging = null; onItem(it) },
                 onMerge = { keepId ->
                     viewModel.merge(keepId, group.items.map { it.itemId }) {
@@ -204,6 +206,7 @@ private fun MergeSheet(
     group: DuplicateGroup,
     item: (String) -> VaultItem?,
     hasTrash: Boolean,
+    readOnly: Boolean,
     onOpen: (String) -> Unit,
     onMerge: (keepId: String) -> Unit,
     onDismiss: () -> Unit,
@@ -244,9 +247,11 @@ private fun MergeSheet(
                     }
                 }
             }
-            Spacer(Modifier.height(16.dp))
-            Button(onClick = { confirming = true }, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.check_merge_keep_selected))
+            if (!readOnly) {
+                Spacer(Modifier.height(16.dp))
+                Button(onClick = { confirming = true }, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.check_merge_keep_selected))
+                }
             }
         }
     }

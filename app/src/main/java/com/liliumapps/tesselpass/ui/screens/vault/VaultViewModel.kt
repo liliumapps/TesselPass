@@ -230,7 +230,8 @@ class VaultViewModel @Inject constructor(
     }
 
     fun toggleFavorite(id: String, now: Long) {
-        viewModelScope.launch { repository.toggleFavorite(id, now) }
+        if (repository.isReadOnly) return
+        viewModelScope.launch { runCatching { repository.toggleFavorite(id, now) } }
     }
 
     /** False when the vault has no trash (its recycle bin is off): deleting is then for good. */
@@ -260,19 +261,22 @@ class VaultViewModel @Inject constructor(
     fun itemTitle(id: String): String? = repository.getById(id)?.title
 
     fun moveToTrash(id: String, now: Long) {
-        viewModelScope.launch { repository.moveToTrash(id, now) }
+        if (repository.isReadOnly) return
+        viewModelScope.launch { runCatching { repository.moveToTrash(id, now) } }
     }
 
     // ---- Several items at once (selection mode) --------------------------------------
 
     /** Runs [block], showing the Pro dialog if it ran into a free limit; [onDone] only on success. */
     private fun many(onDone: () -> Unit = {}, block: suspend () -> Unit) {
+        if (repository.isReadOnly) return
         viewModelScope.launch {
             try {
                 block()
                 onDone()
             } catch (e: OverLimitException) {
                 _limitReached.value = e.text
+            } catch (_: Exception) {
             }
         }
     }

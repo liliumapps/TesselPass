@@ -69,10 +69,11 @@ fun TemplatesScreen(onBack: () -> Unit, viewModel: TemplatesViewModel = hiltView
     val templates by viewModel.templates.collectAsStateWithLifecycle()
     val usage by viewModel.usage.collectAsStateWithLifecycle()
     val isPro by viewModel.isPro.collectAsStateWithLifecycle()
+    val readOnly by viewModel.readOnly.collectAsStateWithLifecycle()
     var editing by remember { mutableStateOf<ItemTemplate?>(null) }
     var deleting by remember { mutableStateOf<ItemTemplate?>(null) }
     var explaining by remember { mutableStateOf(false) }
-    val open: (ItemTemplate) -> Unit = { if (viewModel.canEdit()) editing = it else explaining = true }
+    val open: (ItemTemplate) -> Unit = { if (readOnly) Unit else if (viewModel.canEdit()) editing = it else explaining = true }
 
     editing?.let { template ->
         TemplateEditor(
@@ -89,7 +90,9 @@ fun TemplatesScreen(onBack: () -> Unit, viewModel: TemplatesViewModel = hiltView
         topBar = {
             QpTopBar(title = stringResource(R.string.templates_title), onBack = onBack) {
                 if (!isPro) Box(Modifier.padding(end = 4.dp)) { ProBadge() }
-                IconButton(onClick = { open(ItemTemplate(name = "")) }) { Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.templates_new)) }
+                if (!readOnly) {
+                    IconButton(onClick = { open(ItemTemplate(name = "")) }) { Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.templates_new)) }
+                }
             }
         },
     ) { padding ->
@@ -99,7 +102,9 @@ fun TemplatesScreen(onBack: () -> Unit, viewModel: TemplatesViewModel = hiltView
                     Icons.Outlined.DashboardCustomize,
                     stringResource(R.string.templates_empty_title),
                     stringResource(R.string.templates_empty_text),
-                    action = { TextButton(onClick = { open(ItemTemplate(name = "")) }) { Text(stringResource(R.string.templates_new)) } },
+                    action = if (!readOnly) {
+                        { TextButton(onClick = { open(ItemTemplate(name = "")) }) { Text(stringResource(R.string.templates_new)) } }
+                    } else null,
                 )
             } else {
                 QpGroup(footer = stringResource(R.string.templates_footer)) {
@@ -111,12 +116,14 @@ fun TemplatesScreen(onBack: () -> Unit, viewModel: TemplatesViewModel = hiltView
                                 title = template.name,
                                 subtitle = if (used == 0) fields else "$fields · ${pluralStringResource(R.plurals.templates_item_count, used, used)}",
                                 leading = { ItemMark(template.name, ItemType.NOTE, template.icon, size = 34.dp) },
-                                trailing = {
-                                    IconButton(onClick = { deleting = template }) {
-                                        Icon(Icons.Filled.DeleteOutline, contentDescription = stringResource(R.string.templates_delete_named, template.name), tint = MaterialTheme.ext.textMed)
+                                trailing = if (!readOnly) {
+                                    {
+                                        IconButton(onClick = { deleting = template }) {
+                                            Icon(Icons.Filled.DeleteOutline, contentDescription = stringResource(R.string.templates_delete_named, template.name), tint = MaterialTheme.ext.textMed)
+                                        }
                                     }
-                                },
-                                onClick = { open(template) },
+                                } else null,
+                                onClick = if (!readOnly) { { open(template) } } else null,
                             )
                         }
                     }

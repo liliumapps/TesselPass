@@ -1436,28 +1436,42 @@
     <string name="onboarding_sync_subtitle">Gunakan Syncthing, Nextcloud, Drive, atau KeePassXC di komputer Anda</string>
     <string name="guide_migration_title">Pindah dari aplikasi lain</string>
     <string name="guide_app_chrome">Chrome, Brave, Edge &amp; Firefox</string>
-    <string name="guide_app_chrome_steps">Di ponsel ini: gunakan Impor › Dari pengelola kata sandi lain untuk Pengelola Kata Sandi Google.
-Dari peramban: buka Pengelola Kata Sandi › Setelan › Ekspor kata sandi (.csv), salin file ke ponsel, lalu pilih Impor › Dari file ekspor.</string>
+    <string name="guide_app_chrome_steps">Di ponsel ini: ketuk Impor › Dari pengelola kata sandi lain untuk Pengelola Kata Sandi Google.
+Dari peramban: buka Pengelola Kata Sandi › Setelan › Ekspor kata sandi (.csv).
+Salin file .csv ke ponsel ini, lalu ketuk Impor › Dari file ekspor.</string>
     <string name="guide_app_bitwarden">Bitwarden / Vaultwarden</string>
-    <string name="guide_app_bitwarden_steps">Di Bitwarden, buka Setelan › Brankas › Ekspor brankas lalu pilih .json (tidak terenkripsi atau dilindungi kata sandi). Keduanya mempertahankan folder, kode 2FA, kartu, identitas, dan kunci sandi. Lalu pilih Impor › Dari file ekspor.</string>
+    <string name="guide_app_bitwarden_steps">Di Bitwarden, buka Setelan › Brankas › Ekspor brankas lalu pilih .json (tidak terenkripsi atau dilindungi kata sandi).
+Mempertahankan folder, kode 2FA, kartu, identitas, dan kunci sandi.
+Salin file ke ponsel ini, lalu ketuk Impor › Dari file ekspor.</string>
     <string name="guide_app_1password">1Password</string>
-    <string name="guide_app_1password_steps">Di aplikasi desktop 1Password, pilih File › Ekspor dan pilih format .1pux. Semua jenis item, kode 2FA, tag, dan lampiran dipertahankan. Salin file .1pux ke ponsel ini lalu pilih Impor › Dari file ekspor.</string>
+    <string name="guide_app_1password_steps">Di aplikasi desktop 1Password, pilih File › Ekspor lalu pilih format .1pux.
+Mempertahankan semua jenis item, kode 2FA, tag, dan lampiran.
+Salin file .1pux ke ponsel ini, lalu ketuk Impor › Dari file ekspor.</string>
     <string name="guide_app_apple">Apple Passwords / iCloud</string>
-    <string name="guide_app_apple_steps">Di Mac, buka aplikasi Passwords › File › Ekspor Semua Kata Sandi ke CSV (atau format CXF di macOS/iOS terbaru). Salin file ke ponsel ini lalu pilih Impor › Dari file ekspor.</string>
+    <string name="guide_app_apple_steps">Di Mac, buka aplikasi Passwords › File › Ekspor Semua Kata Sandi ke CSV (atau format CXF di macOS/iOS terbaru).
+Salin file ke ponsel ini, lalu ketuk Impor › Dari file ekspor.</string>
     <string name="guide_app_keepass">KeePass &amp; KeePassXC</string>
-    <string name="guide_app_keepass_steps">Tidak perlu ekspor! Buka file .kdbx Anda langsung dari layar buka kunci (Tambah brankas › Buka file KeePass yang ada) atau gabungkan melalui Impor › Gabungkan file .kdbx.</string>
+    <string name="guide_app_keepass_steps">Tidak perlu ekspor — Tessel Pass membuka file .kdbx secara langsung.
+Dari layar buka kunci: Tambah brankas › Buka file KeePass yang ada.
+Atau gabungkan ke brankas ini melalui Impor › Gabungkan file .kdbx.</string>
     <string name="guide_chrome_autofill_title">Tips: Isi Otomatis di Google Chrome</string>
-    <string name="guide_chrome_autofill_steps">Jika Chrome tidak menampilkan saran Tessel Pass, buka Chrome › Setelan › Layanan isi otomatis, pilih \"Isi otomatis menggunakan layanan lain\", lalu mulai ulang Chrome.</string>
+    <string name="guide_chrome_autofill_steps">Jika Chrome tidak menampilkan saran Tessel Pass, buka Chrome › Setelan › Layanan isi otomatis.
+Pilih \"Isi otomatis menggunakan layanan lain\".
+Tutup lalu buka kembali Chrome.</string>
     <string name="guide_sync_title">Sinkronkan brankas secara luring</string>
     <string name="guide_sync_offline_note">Tessel Pass tidak memiliki izin internet. Simpan file .kdbx di folder bersama dan biarkan aplikasi sinkronisasi pilihan Anda menangani jaringan — file tetap terenkripsi penuh.</string>
     <string name="guide_sync_syncthing">Syncthing (peer-to-peer, tanpa cloud)</string>
-    <string name="guide_sync_syncthing_steps">1. Buka Setelan › File brankas › Pindahkan ke folder lalu pilih folder yang disinkronkan Syncthing.
-2. Bagikan folder itu ke komputer Anda di Syncthing.
-3. Buka file .kdbx yang sama di KeePassXC. Perubahan dari luar digabungkan otomatis.</string>
+    <string name="guide_sync_syncthing_steps">Buka Setelan › File brankas › Pindahkan ke folder lalu pilih folder yang disinkronkan Syncthing.
+Bagikan folder itu ke komputer Anda di Syncthing.
+Buka file .kdbx yang sama di KeePassXC — perubahan dari luar digabungkan otomatis.</string>
     <string name="guide_sync_cloud">Nextcloud, Google Drive &amp; OneDrive</string>
-    <string name="guide_sync_cloud_steps">Simpan file .kdbx di Nextcloud, Drive, atau folder yang disinkronkan FolderSync / Round Sync, lalu tautkan melalui Buka file KeePass › Biarkan di tempatnya (atau Setelan › File brankas › Tautkan file).</string>
+    <string name="guide_sync_cloud_steps">Simpan file .kdbx di Nextcloud, Drive, atau folder yang disinkronkan FolderSync / Round Sync.
+Tautkan melalui Buka file KeePass › Biarkan di tempatnya (atau Setelan › File brankas › Tautkan file).
+Ketuk ikon Sinkronisasi atau Setelan › Muat ulang dari file untuk mengambil perubahan dari luar.</string>
     <string name="guide_sync_desktop">Pendamping desktop (KeePassXC)</string>
-    <string name="guide_sync_desktop_steps">Tessel Pass menulis basis data KeePass KDBX 4.1 standar — termasuk YubiKey, kode TOTP, lampiran, dan kunci sandi — sehingga file yang sama bisa dibuka di KeePassXC di Linux, macOS, atau Windows.</string>
+    <string name="guide_sync_desktop_steps">Menggunakan format standar KeePass KDBX 4.1 — buka file yang sama di Linux, macOS, atau Windows.
+Mendukung YubiKey, kode TOTP/HOTP, lampiran, dan kunci sandi.
+Brankas Anda tetap terenkripsi dengan kunci utama setiap saat.</string>
 
     <string name="item_detail_linked_ref">Tertaut</string>
 

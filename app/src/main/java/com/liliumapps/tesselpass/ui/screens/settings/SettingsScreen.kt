@@ -239,6 +239,7 @@ fun SettingsScreen(
                         chosen = com.liliumapps.tesselpass.ui.theme.AccentPalette.fromKdbxColor(vault?.color),
                         isPro = isPro,
                         onPick = viewModel::setVaultColor,
+                        enabled = vault?.readOnly != true,
                     )
                 }
                 item {

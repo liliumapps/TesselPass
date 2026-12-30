@@ -1551,28 +1551,42 @@
     <string name="onboarding_sync_subtitle">Usa Syncthing, Nextcloud, Drive o KeePassXC sul computer</string>
     <string name="guide_migration_title">Passa da un\'altra app</string>
     <string name="guide_app_chrome">Chrome, Brave, Edge e Firefox</string>
-    <string name="guide_app_chrome_steps">Su questo telefono: usa Importa › Da un altro gestore per Google Password Manager.
-Da un browser: Gestore delle password › Impostazioni › Esporta password (.csv), copia il file sul telefono e scegli Importa › Da un file esportato.</string>
+    <string name="guide_app_chrome_steps">Su questo telefono: tocca Importa › Da un altro gestore per Google Password Manager.
+Da un browser: apri Gestore delle password › Impostazioni › Esporta password (.csv).
+Copia il file .csv sul telefono, poi tocca Importa › Da un file esportato.</string>
     <string name="guide_app_bitwarden">Bitwarden / Vaultwarden</string>
-    <string name="guide_app_bitwarden_steps">In Bitwarden, apri Impostazioni › Cassaforte › Esporta cassaforte e scegli .json (non crittografato o protetto da password). Entrambi mantengono cartelle, codici 2FA, carte, identità e passkey. Poi scegli Importa › Da un file esportato.</string>
+    <string name="guide_app_bitwarden_steps">In Bitwarden, apri Impostazioni › Cassaforte › Esporta cassaforte e scegli .json (non crittografato o protetto da password).
+Mantiene cartelle, codici 2FA, carte, identità e passkey.
+Copia il file sul telefono, poi tocca Importa › Da un file esportato.</string>
     <string name="guide_app_1password">1Password</string>
-    <string name="guide_app_1password_steps">Nell\'app desktop di 1Password scegli File › Esporta e seleziona .1pux. Mantiene tutti i tipi di elementi, codici 2FA, tag e allegati. Copia il file .1pux qui e scegli Importa › Da un file esportato.</string>
+    <string name="guide_app_1password_steps">Nell\'app desktop di 1Password scegli File › Esporta in formato .1pux.
+Mantiene tutti i tipi di elementi, codici 2FA, tag e allegati.
+Copia il file .1pux sul telefono, poi tocca Importa › Da un file esportato.</string>
     <string name="guide_app_apple">Apple Passwords / iCloud</string>
-    <string name="guide_app_apple_steps">Su Mac apri l\'app Password › File › Esporta tutte le password in CSV (o in formato CXF su macOS/iOS recenti). Copia il file qui e scegli Importa › Da un file esportato.</string>
+    <string name="guide_app_apple_steps">Su Mac apri Password › File › Esporta tutte le password in CSV (o in formato CXF su macOS/iOS recenti).
+Copia il file sul telefono, poi tocca Importa › Da un file esportato.</string>
     <string name="guide_app_keepass">KeePass e KeePassXC</string>
-    <string name="guide_app_keepass_steps">Nessuna esportazione necessaria! Apri il tuo file .kdbx direttamente dalla schermata di sblocco (Aggiungi archivio › Apri un file KeePass esistente) oppure uniscilo da Importa › Unisci un file .kdbx.</string>
+    <string name="guide_app_keepass_steps">Nessuna esportazione necessaria: Tessel Pass apre nativamente i file .kdbx.
+Dalla schermata di sblocco: Aggiungi archivio › Apri un file KeePass esistente.
+Oppure unisci in questo archivio tramite Importa › Unisci un file .kdbx.</string>
     <string name="guide_chrome_autofill_title">Suggerimento: Compilazione in Google Chrome</string>
-    <string name="guide_chrome_autofill_steps">Se Chrome non mostra i suggerimenti di Tessel Pass, apri Chrome › Impostazioni › Servizi di compilazione automatica, scegli «Compilazione con un altro servizio» e riavvia Chrome.</string>
+    <string name="guide_chrome_autofill_steps">Se Chrome non mostra i suggerimenti di Tessel Pass, apri Chrome › Impostazioni › Servizi di compilazione automatica.
+Scegli «Compilazione con un altro servizio».
+Chiudi e riapri Chrome.</string>
     <string name="guide_sync_title">Sincronizza il tuo archivio offline</string>
     <string name="guide_sync_offline_note">Tessel Pass non ha alcun permesso di rete. Tieni il file .kdbx in una cartella condivisa e lascia che la tua app di sincronizzazione gestisca la rete: il file resta sempre crittografato.</string>
     <string name="guide_sync_syncthing">Syncthing (peer-to-peer, senza cloud)</string>
-    <string name="guide_sync_syncthing_steps">1. Apri Impostazioni › File dell\'archivio › Sposta in una cartella e scegli una cartella Syncthing.
-2. Condividi la cartella con il computer in Syncthing.
-3. Apri lo stesso file .kdbx in KeePassXC. Le modifiche esterne vengono unite automaticamente.</string>
+    <string name="guide_sync_syncthing_steps">Apri Impostazioni › File dell\'archivio › Sposta in una cartella e scegli una cartella Syncthing.
+Condividi la cartella con il computer in Syncthing.
+Apri lo stesso file .kdbx in KeePassXC: le modifiche esterne si uniscono automaticamente.</string>
     <string name="guide_sync_cloud">Nextcloud, Google Drive e OneDrive</string>
-    <string name="guide_sync_cloud_steps">Salva il file .kdbx su Nextcloud, Drive o una cartella sincronizzata da FolderSync / Round Sync, poi collegalo tramite Apri un file KeePass › Mantieni dov\'è (o Impostazioni › File dell\'archivio › Collega un file).</string>
+    <string name="guide_sync_cloud_steps">Salva il file .kdbx su Nextcloud, Drive o una cartella sincronizzata da FolderSync / Round Sync.
+Collegalo tramite Apri un file KeePass › Mantieni dov\'è (o Impostazioni › File dell\'archivio › Collega un file).
+Tocca Sincronizza o Impostazioni › Ricarica dal file per importare le modifiche esterne.</string>
     <string name="guide_sync_desktop">Sul computer (KeePassXC)</string>
-    <string name="guide_sync_desktop_steps">Tessel Pass scrive database KeePass KDBX 4.1 standard — inclusi YubiKey, codici TOTP, allegati e passkey — così puoi aprire lo stesso file in KeePassXC su Linux, macOS o Windows.</string>
+    <string name="guide_sync_desktop_steps">Formato standard KeePass KDBX 4.1: apri lo stesso file su Linux, macOS o Windows.
+Supporta YubiKey, codici TOTP/HOTP, allegati e passkey.
+L\'archivio rimane sempre crittografato con la tua chiave principale.</string>
 
     <string name="item_detail_linked_ref">Collegato</string>
 

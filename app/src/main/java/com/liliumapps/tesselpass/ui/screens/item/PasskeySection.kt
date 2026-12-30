@@ -31,7 +31,7 @@ import com.liliumapps.tesselpass.ui.theme.ext
 
 /** An item's passkey (stored as KeePassXC's `KPEX_PASSKEY_*` fields): its site and username, and "Delete passkey". */
 @Composable
-fun PasskeySection(passkey: Passkey, onDelete: () -> Unit) {
+fun PasskeySection(passkey: Passkey, onDelete: () -> Unit, readOnly: Boolean = false) {
     var confirm by remember { mutableStateOf(false) }
     QpGroup(title = stringResource(R.string.passkeys_detail_title), footer = stringResource(R.string.passkey_explainer)) {
         item {
@@ -48,13 +48,15 @@ fun PasskeySection(passkey: Passkey, onDelete: () -> Unit) {
                 },
             )
         }
-        item {
-            QpRow(
-                title = stringResource(R.string.passkey_delete),
-                titleColor = MaterialTheme.ext.danger,
-                leading = { LeadingIcon(Icons.Filled.Delete, tint = MaterialTheme.ext.danger, background = MaterialTheme.ext.dangerSoft) },
-                onClick = { confirm = true },
-            )
+        if (!readOnly) {
+            item {
+                QpRow(
+                    title = stringResource(R.string.passkey_delete),
+                    titleColor = MaterialTheme.ext.danger,
+                    leading = { LeadingIcon(Icons.Filled.Delete, tint = MaterialTheme.ext.danger, background = MaterialTheme.ext.dangerSoft) },
+                    onClick = { confirm = true },
+                )
+            }
         }
     }
     if (confirm) {

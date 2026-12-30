@@ -2,6 +2,35 @@
 
 All notable changes to Tessel Pass are documented in this file.
 
+## [2.2.0] (versionCode 6) — 2026-12-30
+
+### Added
+- **Offline password & passkey migration:** Added completely offline file importers for **Bitwarden** (plain & password-encrypted JSON, including passkeys), **1Password** (`.1pux` with attachments), **Proton Pass** (ZIP/JSON with passkeys), **KeePass XML 2.x** (with `otp`, `TOTP Seed`, `TimeOtp-*`, and `HmacOtp-*`), and **CSV** (Chrome, Firefox, Edge, Safari, Bitwarden, 1Password, KeePass, LastPass, Dashlane, Proton Pass, plus an interactive column mapper). Added smart deduplication (skip, update, or keep both) and a plaintext export cleanup reminder.
+- **CXF passkey export & file-based CXF transfer:** Export passkeys (FIDO2 EC P-256 credentials) alongside logins via FIDO CXF, plus file-based `.cxf.json` import/export.
+- **Enhanced 2FA authenticator import & HOTP:** Added RFC 4226 **HOTP** counter-based OTP generation, KDBX mapping (`HmacOtp-*`), manual counter advance, and import support; added **Ente Auth**, **FreeOTP+**, **Authenticator Pro / Stratum**, and **QR screenshot / photo** imports; added automatic matching to attach imported 2FA codes onto existing logins.
+- **Nested folders & KeePass field references:** Full KDBX nested group hierarchy with breadcrumbs, subgroup creation, and per-group search overrides; live resolution of KeePass field references (`{REF:...}`) and placeholders (`{TITLE}`, `{USERNAME}`, `{TOTP}`, `{S:...}`) across item detail, copy, autofill, and Credential Manager.
+- **Full KDBX entry version history & database settings:** Inspect every historical KDBX entry snapshot with non-destructive restore and deletion; configure KDBX cipher (AES-256 / ChaCha20), Argon2id / Argon2d / AES-KDF parameters, recycle bin, history limits, default username, and extra URLs directly in-app.
+- **Per-vault read-only mode & manual SAF reload:** Toggle read-only mode per vault to safely inspect shared/synced vaults without accidental edits, and manually reload/merge external `.kdbx` updates on SAF-backed vaults.
+- **Full-field search & query operators:** Search across all custom fields, URLs, notes, and attachments with operators (`tag:`, `folder:`, `type:`, `has:totp`, `has:passkey`, `has:attachment`, `is:favorite`, `is:expired`, and `-` exclusions).
+- **Memory-only Quick Unlock & Quick-Copy notification:** Optional memory-only **PIN** or **last-N-characters** Quick Unlock for fast re-entry during an active session, and a temporary **Quick-Copy notification** bar for autofill fallback on apps that block Android Autofill.
+- **Generator upgrades & vault conveniences:** Added excluded characters, custom symbol sets, pattern mode, and session generation history; added item duplication, scannable **Wi-Fi** & **2FA QR** sheets, offline installed-app icons, and an offline printable **HTML Emergency Recovery Sheet**.
+- **System integrations & hardware keys:** Added Android launcher shortcuts (Search, New Item, Codes, Generator), a **Quick Settings Tile** for instant vault lock, and USB HID support for **Nitrokey** and **OnlyKey** challenge-response hardware keys.
+- **Onboarding & offline guides:** Added an empty-vault **Get started** checklist, compact empty-vault header, and bulleted offline **Switch from another app** and **Sync your vault offline** guides across all 12 languages.
+
+### Security
+- **Argon2id import DoS protection:** Enforced strict memory, iteration, and parallelism bounds (validated via `KdbxKdf.checkSupported`) before deriving keys from password-encrypted Bitwarden JSON exports.
+- **Read-only vault enforcement:** Blocked `VaultCrypto.rekeyAndWrite()` on read-only vaults so master password, key file, and YubiKey changes cannot overwrite read-only databases; gated read-only write actions across UI screens and ViewModels; ensured passkey authentication skips optional app-link writes on read-only vaults.
+- **Quick Unlock brute-force parity:** Enforced `AppLockManager` lockout checks inside `unlockWithQuickPasscode()` as defense-in-depth.
+- **Plaintext import memory hygiene:** Zeroed raw plaintext file import buffers immediately after parsing in `ImportExportViewModel`.
+
+### Fixed
+- Preserved RFC 4226 HOTP counters across CSV, Bitwarden, 1Password, Proton Pass, and KeePass XML imports, resolved `{TOTP}` placeholders using the HOTP counter in `FieldReferences`, and skipped HOTP entries during FIDO CXF 1.0 export (which lacks a counter field).
+- Added Base64 / Base64URL cross-fallback for Bitwarden and Proton Pass passkey key decoding.
+- Matched existing nested folders by full path first (then top-level leaf name) during import deduplication, and avoided full-file uppercase allocation during KeePass XML DTD checks.
+- Prevented stale Quick-Copy notification dismiss intents from cancelling a newly pinned notification.
+- Moved Emergency Sheet SAF display-name lookup and HTML rendering off the main thread onto `Dispatchers.IO`.
+- Prevented unhandled `LocalizedException` crashes when attempting mutations from read-only vaults across Vault, Item Detail, Item Edit, Codes, Folders, Trash, Templates, Security Health, Import/Export, and Settings screens.
+
 ## [2.1.0] (versionCode 5) — 2026-12-25
 
 ### Added

@@ -56,7 +56,7 @@ import com.liliumapps.tesselpass.ui.theme.ext
  * Authenticator / YubiKey Manager).
  */
 @Composable
-fun YubiKeySettingsRow(viewModel: SettingsViewModel, canRemove: Boolean, onRemove: () -> Unit) {
+fun YubiKeySettingsRow(viewModel: SettingsViewModel, canRemove: Boolean, onRemove: () -> Unit, enabled: Boolean = true) {
     val vault by viewModel.vault.collectAsStateWithLifecycle()
     val slot = vault?.yubiKeySlot
     var sheet by remember { mutableStateOf(false) }
@@ -71,8 +71,9 @@ fun YubiKeySettingsRow(viewModel: SettingsViewModel, canRemove: Boolean, onRemov
                 KeyHelpButton(KeyHelp.YUBIKEY) { help = true }
             }
         },
-        showChevron = true,
-        onClick = { sheet = true },
+        showChevron = enabled,
+        enabled = enabled,
+        onClick = { if (enabled) sheet = true },
     )
 
     if (sheet) {

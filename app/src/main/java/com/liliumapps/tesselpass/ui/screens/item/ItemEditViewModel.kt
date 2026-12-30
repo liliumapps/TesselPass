@@ -3,6 +3,7 @@ package com.liliumapps.tesselpass.ui.screens.item
 import com.liliumapps.tesselpass.R
 import com.liliumapps.tesselpass.ui.UiText
 import com.liliumapps.tesselpass.ui.uiText
+import com.liliumapps.tesselpass.ui.userMessage
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -73,6 +74,7 @@ data class ItemEditUiState(
     val readOnlyTagKeys: Set<String> = emptySet(),
     /** A free limit the last action ran into, shown with the Pro dialog. */
     val limitReached: UiText? = null,
+    val saveError: UiText? = null,
 ) {
     val canSave: Boolean get() = title.isNotBlank() && totpError == null
 }
@@ -449,7 +451,13 @@ class ItemEditViewModel @Inject constructor(
                 _state.value = _state.value.copy(saved = true)
             } catch (e: OverLimitException) {
                 _state.value = _state.value.copy(limitReached = e.text)
+            } catch (e: Exception) {
+                _state.value = _state.value.copy(saveError = e.userMessage(uiText(R.string.vault_error_save_failed)))
             }
         }
+    }
+
+    fun clearSaveError() {
+        _state.value = _state.value.copy(saveError = null)
     }
 }

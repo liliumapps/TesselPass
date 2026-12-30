@@ -42,13 +42,14 @@ import com.liliumapps.tesselpass.ui.theme.ext
 @Composable
 fun TrashScreen(onBack: () -> Unit, viewModel: TrashViewModel = hiltViewModel()) {
     val items by viewModel.trashItems.collectAsStateWithLifecycle()
+    val readOnly by viewModel.readOnly.collectAsStateWithLifecycle()
     var confirmEmpty by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<VaultItem?>(null) }
     Scaffold(
         containerColor = androidx.compose.ui.graphics.Color.Transparent,
         topBar = {
             QpTopBar(title = stringResource(R.string.settings_trash), onBack = onBack) {
-                if (items.isNotEmpty()) TextButton(onClick = { confirmEmpty = true }) { Text(stringResource(R.string.trash_action_empty), color = MaterialTheme.ext.danger) }
+                if (items.isNotEmpty() && !readOnly) TextButton(onClick = { confirmEmpty = true }) { Text(stringResource(R.string.trash_action_empty), color = MaterialTheme.ext.danger) }
             }
         },
     ) { padding ->
@@ -63,10 +64,12 @@ fun TrashScreen(onBack: () -> Unit, viewModel: TrashViewModel = hiltViewModel())
                                 title = item.title.ifBlank { stringResource(R.string.trash_untitled) },
                                 subtitle = item.deletedAt?.let { stringResource(R.string.trash_deleted_on, formatDate(it)) } ?: item.type.label(),
                                 leading = { ItemMark(item) },
-                                trailing = {
-                                    IconButton(onClick = { viewModel.restore(item.id) }) { Icon(Icons.Filled.RestoreFromTrash, contentDescription = stringResource(R.string.action_restore), tint = MaterialTheme.colorScheme.primary) }
-                                    IconButton(onClick = { deleting = item }) { Icon(Icons.Filled.DeleteForever, contentDescription = stringResource(R.string.trash_delete_forever), tint = MaterialTheme.ext.danger) }
-                                },
+                                trailing = if (!readOnly) {
+                                    {
+                                        IconButton(onClick = { viewModel.restore(item.id) }) { Icon(Icons.Filled.RestoreFromTrash, contentDescription = stringResource(R.string.action_restore), tint = MaterialTheme.colorScheme.primary) }
+                                        IconButton(onClick = { deleting = item }) { Icon(Icons.Filled.DeleteForever, contentDescription = stringResource(R.string.trash_delete_forever), tint = MaterialTheme.ext.danger) }
+                                    }
+                                } else null,
                             )
                         }
                     }

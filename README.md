@@ -47,21 +47,22 @@ Most importantly: **Tessel Pass has zero internet permission.** It literally can
 ### 🛡️ Security you actually own
 - **Standard KeePass KDBX 4.1 vaults** — Encrypted with AES-256 and Argon2id, fully compatible with KeePassXC and other KeePass apps.
 - **Multiple vaults** — Keep Personal, Work, or shared vaults completely separate, each with its own key and settings.
-- **YubiKey hardware protection** — Challenge-response (HMAC-SHA1) over **USB-C / OTG and NFC**, compatible with KeePassXC. *(100% free!)*
-- **Key files & Biometrics** — Combine your master password with a KeePass key file, and unlock quickly with hardware-backed fingerprint/biometrics.
+- **Hardware key protection** — Challenge-response (HMAC-SHA1) over **USB-C / OTG and NFC** with **YubiKey**, **Nitrokey**, and **OnlyKey**, compatible with KeePassXC. *(100% free!)*
+- **Key files, Biometrics & Quick Unlock** — Combine your master password with a KeePass key file, unlock with hardware-backed biometrics, or use optional memory-only PIN / last-characters Quick Unlock while your session is active.
+- **KDBX database controls & Read-Only mode** — Inspect and tune KDBX cipher (AES-256 / ChaCha20), Argon2id / Argon2d / AES-KDF parameters, recycle bin, and history limits; enable per-vault read-only mode and manually reload externally synced SAF vaults.
 - **Brute-force protection** — Escalating unlock cooldowns that persist across restarts, plus an optional self-destruct kill-switch after N failed attempts.
-- **Screen capture protection** — `FLAG_SECURE` enabled on release builds, auto-lock on background/timeout, and automatic clipboard clearing.
+- **Screen capture protection & Quick Lock** — `FLAG_SECURE` enabled on release builds, auto-lock on background/timeout, a Quick Settings Lock tile, and automatic clipboard clearing.
 
 ### 🗂️ Built for more than just logins
-- **10 tailored item types** — Logins, Payment Cards, Identities, Bank Accounts, Wi-Fi Networks, Crypto Wallets, Servers / SSH Keys, Databases, API Keys, and Secure Notes.
-- **Built-in 2FA Authenticator** — RFC 6238 TOTP codes (plus Steam Guard) with a live countdown ring, an aggregated **Codes** tab, and automatic TOTP copy on autofill.
-- **Easy migration** — Import and merge `.kdbx` databases (KDBX 3.1 / 4.x), transfer credentials between password managers on-device via **FIDO CXF**, and import 2FA tokens from **Google Authenticator**, **Aegis**, and **2FAS**.
-- **Android Autofill, Passkeys & Credential Manager** — Fill saved logins, payment cards, and passkeys across apps and browsers (including unlocking on demand), with Android 14+ Credential Manager and WebAuthn Signal API support.
-- **Security Health Dashboard** — Spot weak, reused, short, or aging passwords with an A–E vault health score and jump straight to fixing them.
-- **Password & Passphrase Generator** — Generate strong random passwords or memorable EFF-wordlist passphrases, backed by offline `zxcvbn` strength estimation.
+- **10 tailored item types** — Logins (with extra URLs and KeePass `{REF:...}` field references), Payment Cards, Identities, Bank Accounts, Wi-Fi Networks (with shareable Wi-Fi QR codes), Crypto Wallets, Servers / SSH Keys, Databases, API Keys, and Secure Notes.
+- **Built-in 2FA Authenticator** — RFC 6238 **TOTP**, RFC 4226 **HOTP** counter codes, and **Steam Guard** with a live countdown ring, an aggregated **Codes** tab, scannable 2FA QR codes, and automatic TOTP copy on autofill.
+- **Easy offline migration** — Import and merge `.kdbx` databases (KDBX 3.1 / 4.x); import offline from **Bitwarden** (plain & encrypted JSON), **1Password** (`.1pux` with attachments), **Proton Pass**, **KeePass XML**, and **CSV** (with interactive column mapping & deduplication); transfer credentials & passkeys via **FIDO CXF** (on-device or file); and import 2FA tokens from **Google Authenticator**, **Aegis**, **2FAS**, **Ente Auth**, **FreeOTP+**, **Authenticator Pro / Stratum**, or **QR screenshots** (auto-attaching codes to matching logins).
+- **Android Autofill, Passkeys & Credential Manager** — Fill saved logins, payment cards, and passkeys across apps and browsers (including unlocking on demand), with Android 14+ Credential Manager, WebAuthn Signal API support, and a temporary **Quick-Copy notification** fallback for apps that restrict autofill.
+- **Security Health Dashboard & Emergency Recovery** — Spot weak, reused, short, expired, or duplicate passwords with an A–E vault health score, and export a printable offline **HTML Emergency Recovery Sheet**.
+- **Password & Passphrase Generator** — Generate strong random passwords (with excluded characters & custom symbols), memorable EFF-wordlist passphrases, or custom pattern passwords with session history and offline `zxcvbn` strength estimation.
 
 ### 🎨 Designed to feel good every day
-- Material 3 dark-first design with AMOLED mode, folders, tags, favorites, fast search, entry password history, and a KeePass-compatible recycle bin (trash).
+- Material 3 dark-first design with AMOLED mode, nested folders with breadcrumbs, tags, favorites, full-field search with query operators (`tag:`, `folder:`, `type:`, `has:totp`, `has:passkey`, `-exclude`), item duplication, full KDBX entry version history with non-destructive restore, offline app icons, launcher shortcuts, and a KeePass-compatible recycle bin (trash).
 - Available in **12 languages**: English, Deutsch, Español, Français, Bahasa Indonesia, Italiano, Polski, Português (Brasil), Русский, Türkçe, Українська, and Tiếng Việt.
 
 ---
@@ -128,18 +129,22 @@ Single-activity Jetpack Compose app (`:app`) plus a zero-dependency offline unlo
 ```text
 app/src/main/java/com/liliumapps/tesselpass/
 ├── security/     VaultCrypto (KDBX session, atomic saves), VaultKeyStore (biometric wrap + lockout),
-│                 BiometricKeystore/Auth, Totp, PasswordGenerator, PasswordStrength, AppLockManager
-├── domain/       Pure models — ItemType schema, VaultItem, Folder, AppSettings, SecurityAnalyzer, Pro
-├── data/kdbx/    KDBX codec + KDF limits (Kdbx, KdbxKdf), entry/group mapping (KdbxMapper),
-│                 vault operations (VaultDocument), KeePassXC-style merge (KdbxMerge)
-├── data/backup/  Automatic rotating backups (AutoBackup, BackupStore, BackupRules)
+│                 PasscodeQuickUnlock, BiometricKeystore/Auth, Totp (TOTP/HOTP/Steam),
+│                 PasswordGenerator, PasswordStrength, AppLockManager, YubiKey/Nitrokey/OnlyKey USB+NFC
+├── domain/       Pure models — ItemType schema, VaultItem, Folder, SearchQuery, FieldReferences,
+│                 AppSettings, SecurityAnalyzer, Pro
+├── data/kdbx/    KDBX codec + KDF/cipher settings (Kdbx, KdbxKdf, DatabaseSettings),
+│                 entry/group mapping & history (KdbxMapper), VaultDocument, KdbxMerge
+├── data/backup/  Automatic rotating backups (AutoBackup, BackupStore, BackupRules), EmergencySheet
 ├── data/         VaultRepository, SettingsRepository, ProAccess, ProUnlocker
 ├── di/           Hilt dependency injection modules
 ├── ui/           Material 3 theme, design system, screens (auth, vault, item, generator,
 │                 authenticator, security, settings, folders, trash, backup, about), navigation
 ├── autofill/     Android Autofill Framework service, parser, matcher, KeePassDX-compatible app links
 ├── credentials/  Android 14+ Credential Manager service, Passkeys/WebAuthn, Signal API events service
-└── transfer/     FIDO CXF credential transfer & authenticator imports (Google, Aegis, 2FAS)
+├── system/       Launcher shortcuts, Quick Settings Lock tile
+└── transfer/     FIDO CXF credential/passkey transfer, offline importers (Bitwarden, 1Password,
+                  Proton Pass, KeePass XML, CSV) & 2FA imports (Google, Aegis, 2FAS, Ente, FreeOTP+, Stratum)
 
 pro/              Zero-permission, zero-dependency offline Pro unlocker app
 ```

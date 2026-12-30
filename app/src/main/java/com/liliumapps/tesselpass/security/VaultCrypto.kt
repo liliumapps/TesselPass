@@ -1301,6 +1301,7 @@ class VaultCrypto @Inject constructor(
         onCommitted: suspend (String) -> Unit = {},
         transform: (KeePassDatabase) -> KeePassDatabase,
     ): Boolean = fileLock.withLock {
+        if (isReadOnly) throw LocalizedException(uiText(R.string.vault_read_only_error), "Vault is read-only")
         val initial = synchronized(sessionLock) {
             check(sessionVaultId == expectedVaultId) { "Vault switched while re-keying" }
             document ?: error("Vault is locked")

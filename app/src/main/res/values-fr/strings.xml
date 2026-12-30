@@ -1551,28 +1551,42 @@
     <string name="onboarding_sync_subtitle">Utilisez Syncthing, Nextcloud, Drive ou KeePassXC sur votre ordinateur</string>
     <string name="guide_migration_title">Migrer depuis une autre app</string>
     <string name="guide_app_chrome">Chrome, Brave, Edge et Firefox</string>
-    <string name="guide_app_chrome_steps">Sur ce téléphone : utilisez Importer › Depuis un autre gestionnaire pour Google Password Manager.
-Depuis un navigateur : Gestionnaire de mots de passe › Paramètres › Exporter (.csv), copiez le fichier puis choisissez Importer › Depuis un fichier d\'export.</string>
+    <string name="guide_app_chrome_steps">Sur ce téléphone : appuyez sur Importer › Depuis un autre gestionnaire pour Google Password Manager.
+Depuis un navigateur : ouvrez Gestionnaire de mots de passe › Paramètres › Exporter (.csv).
+Copiez le fichier .csv sur ce téléphone puis appuyez sur Importer › Depuis un fichier d\'export.</string>
     <string name="guide_app_bitwarden">Bitwarden / Vaultwarden</string>
-    <string name="guide_app_bitwarden_steps">Dans Bitwarden, ouvrez Paramètres › Coffre › Exporter le coffre et choisissez .json (non chiffré ou protégé par mot de passe). Dossiers, codes 2FA, cartes, identités et clés d\'accès sont conservés. Choisissez ensuite Importer › Depuis un fichier d\'export.</string>
+    <string name="guide_app_bitwarden_steps">Dans Bitwarden, ouvrez Paramètres › Coffre › Exporter le coffre et choisissez .json (non chiffré ou protégé par mot de passe).
+Conserve dossiers, codes 2FA, cartes, identités et clés d\'accès.
+Copiez le fichier sur ce téléphone puis appuyez sur Importer › Depuis un fichier d\'export.</string>
     <string name="guide_app_1password">1Password</string>
-    <string name="guide_app_1password_steps">Dans l\'application de bureau 1Password, choisissez Fichier › Exporter au format .1pux. Tous les types d\'éléments, codes 2FA, étiquettes et pièces jointes sont conservés. Copiez le fichier .1pux ici puis choisissez Importer › Depuis un fichier d\'export.</string>
+    <string name="guide_app_1password_steps">Dans l\'app de bureau 1Password, choisissez Fichier › Exporter au format .1pux.
+Conserve tous les types d\'éléments, codes 2FA, étiquettes et pièces jointes.
+Copiez le fichier .1pux sur ce téléphone puis appuyez sur Importer › Depuis un fichier d\'export.</string>
     <string name="guide_app_apple">Apple Passwords / iCloud</string>
-    <string name="guide_app_apple_steps">Sur Mac, ouvrez l\'app Mots de passe › Fichier › Exporter tous les mots de passe en CSV (ou en CXF sur les versions récentes). Copiez le fichier ici puis choisissez Importer › Depuis un fichier d\'export.</string>
+    <string name="guide_app_apple_steps">Sur Mac, ouvrez Mots de passe › Fichier › Exporter tous les mots de passe en CSV (ou en CXF sur les versions récentes).
+Copiez le fichier sur ce téléphone puis appuyez sur Importer › Depuis un fichier d\'export.</string>
     <string name="guide_app_keepass">KeePass et KeePassXC</string>
-    <string name="guide_app_keepass_steps">Aucun export nécessaire ! Ouvrez directement votre fichier .kdbx depuis l\'écran de déverrouillage (Ajouter un coffre › Ouvrir un fichier KeePass) ou fusionnez-le via Importer › Fusionner un fichier .kdbx.</string>
+    <string name="guide_app_keepass_steps">Aucun export nécessaire : Tessel Pass ouvre nativement les fichiers .kdbx.
+Depuis l\'écran de déverrouillage : Ajouter un coffre › Ouvrir un fichier KeePass.
+Ou fusionnez dans ce coffre via Importer › Fusionner un fichier .kdbx.</string>
     <string name="guide_chrome_autofill_title">Astuce : remplissage dans Google Chrome</string>
-    <string name="guide_chrome_autofill_steps">Si Chrome n\'affiche pas les suggestions de Tessel Pass, ouvrez Chrome › Paramètres › Services de saisie automatique, choisissez « Utiliser un autre service » puis redémarrez Chrome.</string>
+    <string name="guide_chrome_autofill_steps">Si Chrome n\'affiche pas les suggestions de Tessel Pass, ouvrez Chrome › Paramètres › Services de saisie automatique.
+Choisissez « Utiliser un autre service ».
+Fermez et rouvrez Chrome.</string>
     <string name="guide_sync_title">Synchroniser votre coffre hors ligne</string>
     <string name="guide_sync_offline_note">Tessel Pass n\'a aucune autorisation réseau. Placez votre fichier .kdbx dans un dossier partagé et laissez votre app de synchronisation gérer le réseau : le fichier reste toujours chiffré.</string>
     <string name="guide_sync_syncthing">Syncthing (pair-à-pair, sans cloud)</string>
-    <string name="guide_sync_syncthing_steps">1. Ouvrez Paramètres › Fichier du coffre › Déplacer dans un dossier et choisissez un dossier Syncthing.
-2. Partagez ce dossier avec votre ordinateur dans Syncthing.
-3. Ouvrez le même fichier .kdbx dans KeePassXC. Les modifications externes sont fusionnées automatiquement.</string>
+    <string name="guide_sync_syncthing_steps">Ouvrez Paramètres › Fichier du coffre › Déplacer dans un dossier et choisissez un dossier Syncthing.
+Partagez ce dossier avec votre ordinateur dans Syncthing.
+Ouvrez le même fichier .kdbx dans KeePassXC : les modifications externes fusionnent automatiquement.</string>
     <string name="guide_sync_cloud">Nextcloud, Google Drive et OneDrive</string>
-    <string name="guide_sync_cloud_steps">Stockez votre fichier .kdbx dans Nextcloud, Drive ou un dossier synchronisé par FolderSync / Round Sync, puis liez-le via Ouvrir un fichier KeePass › Laisser sur place (ou Paramètres › Fichier du coffre › Lier un fichier).</string>
+    <string name="guide_sync_cloud_steps">Stockez votre fichier .kdbx dans Nextcloud, Drive ou un dossier synchronisé par FolderSync / Round Sync.
+Liez-le via Ouvrir un fichier KeePass › Laisser sur place (ou Paramètres › Fichier du coffre › Lier un fichier).
+Appuyez sur Synchroniser ou Paramètres › Recharger depuis le fichier pour récupérer les modifications externes.</string>
     <string name="guide_sync_desktop">Sur ordinateur (KeePassXC)</string>
-    <string name="guide_sync_desktop_steps">Tessel Pass utilise le format standard KeePass KDBX 4.1 — avec YubiKey, codes TOTP, pièces jointes et clés d\'accès — pour ouvrir le même fichier dans KeePassXC sur Linux, macOS ou Windows.</string>
+    <string name="guide_sync_desktop_steps">Format standard KeePass KDBX 4.1 : ouvrez le même fichier sur Linux, macOS ou Windows.
+Compatible avec YubiKey, codes TOTP/HOTP, pièces jointes et clés d\'accès.
+Votre coffre reste chiffré à tout moment avec votre clé principale.</string>
 
     <string name="item_detail_linked_ref">Lié</string>
 

@@ -74,6 +74,19 @@ class FieldReferencesTest {
     }
 
     @Test
+    fun resolvesTotpPlaceholderForHotpItemsUsingCounter() {
+        // RFC 4226 Appendix D test vector: secret "12345678901234567890" (Base32: GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ), counter 1 -> 287082
+        val item = VaultItem(
+            title = "Hardware Token",
+            fields = mapOf("password" to "pin-{TOTP}"),
+            totpSecret = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+            totpCounter = 1L,
+        )
+        val resolved = FieldReferences.resolve(item.fields["password"]!!, item, listOf(item), nowMillis = 59_000L)
+        assertEquals("pin-287082", resolved)
+    }
+
+    @Test
     fun securityAnalyzerSkipsPureReferencePasswords() {
         val child1 = VaultItem(title = "App 1", fields = mapOf("password" to "{REF:P@I:0102030405060708090A0B0C0D0E0F10}"))
         val child2 = VaultItem(title = "App 2", fields = mapOf("password" to "{REF:P@I:0102030405060708090A0B0C0D0E0F10}"))

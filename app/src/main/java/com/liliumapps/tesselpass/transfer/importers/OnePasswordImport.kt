@@ -198,6 +198,7 @@ object OnePasswordImport {
             totpPeriod = totp?.periodSeconds ?: 30,
             totpAlgorithm = totp?.algorithm ?: "SHA1",
             totpSteam = totp?.steam == true,
+            totpCounter = totp?.counter,
             tags = tags,
             notes = notes,
             createdAt = created,

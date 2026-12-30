@@ -224,8 +224,8 @@ class SettingsViewModel @Inject constructor(
 
     /** Set or clear the vault's KDBX color (Pro); shifts the app accent while this vault is active. */
     fun setVaultColor(accent: AccentPalette?) {
-        if (!proAccess.has(ProFeature.EXTRA_THEMES)) return
-        viewModelScope.launch { crypto.setVaultColor(accent?.kdbxHex) }
+        if (!proAccess.has(ProFeature.EXTRA_THEMES) || repository.isReadOnly) return
+        viewModelScope.launch { runCatching { crypto.setVaultColor(accent?.kdbxHex) } }
     }
 
     /** Remove this vault from Tessel Pass (deleting it only if it lives on this phone). */

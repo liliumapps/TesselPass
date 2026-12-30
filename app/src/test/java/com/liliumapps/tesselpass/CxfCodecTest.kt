@@ -153,12 +153,13 @@ class CxfCodecTest {
     }
 
     @Test
-    fun exportStripsAppLinkAndLegacyPasskeyFieldsAndSkipsSteamTotp() {
-        val item = login.copy(
+    fun exportStripsAppLinkAndLegacyPasskeyFieldsAndSkipsSteamAndHotp() {
+        val steamItem = login.copy(
             totpSteam = true,
             customFields = login.customFields + CustomField("KPXC_PASSKEY_USERNAME", "alice"),
         )
-        val plan = CxfCodec.export(listOf(item), emptyList(), "v1", "Personal", CxfCodec.SUPPORTED_TYPES, 1)
+        val hotpItem = login.copy(id = "hotp-1", title = "Counter", totpCounter = 5L)
+        val plan = CxfCodec.export(listOf(steamItem, hotpItem), emptyList(), "v1", "Personal", CxfCodec.SUPPORTED_TYPES, 1)
         assertFalse("KPXC_PASSKEY_USERNAME" in plan.json)
         assertFalse("AndroidApp Signature" in plan.json)
         assertFalse("\"type\":\"totp\"" in plan.json)

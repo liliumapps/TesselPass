@@ -315,6 +315,73 @@ class PasswordFileImportTest {
         }
     }
 
+    @Test
+    fun bitwardenRejectsUnboundedArgon2Parameters() {
+        val bad = """
+            {
+              "encrypted": true,
+              "passwordProtected": true,
+              "salt": "salty",
+              "kdfType": 1,
+              "kdfIterations": 1000000,
+              "kdfMemory": 999999,
+              "kdfParallelism": 4,
+              "data": "2.AAAA|AAAA|AAAA"
+            }
+        """.trimIndent()
+        try {
+            PasswordFileImport.read(bad.toByteArray(), "bad-bw.json", 1_000L)
+            fail("Expected ImportFormatException on unbounded Argon2 params")
+        } catch (_: ImportFormatException) {
+            // expected
+        }
+    }
+
+    @Test
+    fun fileImportersPreserveHotpCounter() {
+        val csv = "name,url,username,password,totp\nToken,https://tok.example,alice,pw,otpauth://hotp/Token:alice?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ&counter=7\n"
+        val parsed = (PasswordFileImport.read(csv.toByteArray(), "hotp.csv", 1_000L) as FileImportState.Ready).parsed
+        val item = parsed.items.single()
+        assertTrue(item.isHotp)
+        assertEquals(7L, item.totpCounter)
+    }
+
+    @Test
+    fun keepassXmlImportsTimeOtpAndHmacOtpAttributes() {
+        val xml = """
+            <?xml version="1.0" encoding="utf-8"?>
+            <KeePassFile>
+              <Root>
+                <Group>
+                  <Name>Root</Name>
+                  <Entry>
+                    <String><Key>Title</Key><Value>TimeEntry</Value></String>
+                    <String><Key>TimeOtp-Secret-Base32</Key><Value>JBSWY3DPEHPK3PXP</Value></String>
+                    <String><Key>TimeOtp-Period</Key><Value>60</Value></String>
+                    <String><Key>TimeOtp-Length</Key><Value>8</Value></String>
+                  </Entry>
+                  <Entry>
+                    <String><Key>Title</Key><Value>HmacEntry</Value></String>
+                    <String><Key>HmacOtp-Secret-Base32</Key><Value>GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ</Value></String>
+                    <String><Key>HmacOtp-Counter</Key><Value>4</Value></String>
+                  </Entry>
+                </Group>
+              </Root>
+            </KeePassFile>
+        """.trimIndent()
+        val parsed = (PasswordFileImport.read(xml.toByteArray(), "otp.xml", 1_000L) as FileImportState.Ready).parsed
+        assertEquals(2, parsed.items.size)
+        val totp = parsed.items.first { it.title == "TimeEntry" }
+        assertEquals("JBSWY3DPEHPK3PXP", totp.totpSecret)
+        assertEquals(60, totp.totpPeriod)
+        assertEquals(8, totp.totpDigits)
+        assertEquals(null, totp.totpCounter)
+
+        val hotp = parsed.items.first { it.title == "HmacEntry" }
+        assertEquals("GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ", hotp.totpSecret)
+        assertEquals(4L, hotp.totpCounter)
+    }
+
     private fun buildZip(vararg entries: Pair<String, ByteArray>): ByteArray {
         val out = ByteArrayOutputStream()
         ZipOutputStream(out).use { zos ->

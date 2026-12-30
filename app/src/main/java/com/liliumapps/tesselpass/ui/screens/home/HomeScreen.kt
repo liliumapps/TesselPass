@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -79,10 +80,14 @@ import kotlinx.coroutines.flow.stateIn
 class HomeViewModel @Inject constructor(
     private val scanHandoff: ScanHandoff,
     settingsRepository: SettingsRepository,
+    repository: com.liliumapps.tesselpass.data.repository.VaultRepository,
 ) : ViewModel() {
     val sideFolderRail: StateFlow<Boolean> = settingsRepository.settings
         .map { it.sideFolderRail }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    val readOnly: StateFlow<Boolean> = repository.readOnly
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), repository.isReadOnly)
 
     fun handOffOtp(uri: String) = scanHandoff.putOtp(uri)
 }
@@ -138,6 +143,7 @@ fun HomeScreen(
     // While items are selected in the vault, its own action bar replaces this one.
     var selecting by remember { mutableStateOf(false) }
     val sideFolderRail by viewModel.sideFolderRail.collectAsStateWithLifecycle()
+    val readOnly by viewModel.readOnly.collectAsStateWithLifecycle()
     val useSideRail = tab == HomeTab.VAULT && sideFolderRail
     val toast = LocalToast.current
     val codeRead = stringResource(R.string.home_scan_code_read)
@@ -186,7 +192,7 @@ fun HomeScreen(
                 UnifiedHomeBar(
                     tab = tab,
                     onTab = { tab = it },
-                    onNewItem = { newItem = true },
+                    onNewItem = if (readOnly) null else ({ newItem = true }),
                     onLockNow = onLockNow,
                 )
             }
@@ -200,9 +206,13 @@ fun HomeScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                when (tab) {
-                    HomeTab.VAULT -> ActionCircle(Icons.Filled.Add, stringResource(R.string.home_new_item), tint = barColors().accent) { newItem = true }
-                    HomeTab.CODES -> ActionCircle(Icons.Filled.QrCodeScanner, stringResource(R.string.home_scan_code), tint = barColors().accent) { scanningCode = true }
+                if (readOnly) {
+                    Spacer(Modifier.size(BarHeight))
+                } else {
+                    when (tab) {
+                        HomeTab.VAULT -> ActionCircle(Icons.Filled.Add, stringResource(R.string.home_new_item), tint = barColors().accent) { newItem = true }
+                        HomeTab.CODES -> ActionCircle(Icons.Filled.QrCodeScanner, stringResource(R.string.home_scan_code), tint = barColors().accent) { scanningCode = true }
+                    }
                 }
                 TabPill(tab = tab, onTab = { tab = it })
                 ActionCircle(
@@ -276,7 +286,7 @@ private fun ActionCircle(icon: ImageVector, label: String, tint: Color, backgrou
 private fun UnifiedHomeBar(
     tab: HomeTab,
     onTab: (HomeTab) -> Unit,
-    onNewItem: () -> Unit,
+    onNewItem: (() -> Unit)?,
     onLockNow: () -> Unit,
 ) {
     val colors = barColors()
@@ -289,14 +299,16 @@ private fun UnifiedHomeBar(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Box(
-            Modifier
-                .size(46.dp)
-                .clip(CircleShape)
-                .clickable(role = Role.Button, onClickLabel = stringResource(R.string.home_new_item), onClick = onNewItem),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.home_new_item), tint = colors.accent)
+        if (onNewItem != null) {
+            Box(
+                Modifier
+                    .size(46.dp)
+                    .clip(CircleShape)
+                    .clickable(role = Role.Button, onClickLabel = stringResource(R.string.home_new_item), onClick = onNewItem),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.home_new_item), tint = colors.accent)
+            }
         }
         HomeTab.entries.forEach { entry ->
             val selected = entry == tab

@@ -143,12 +143,18 @@ class ItemDetailViewModel @Inject constructor(
 
     fun toggleFavorite(now: Long) {
         val id = itemId ?: return
-        viewModelScope.launch { repository.toggleFavorite(id, now) }
+        viewModelScope.launch {
+            runCatching { repository.toggleFavorite(id, now) }
+                .onFailure { e -> _state.value = _state.value.copy(message = e.userMessage(uiText(R.string.vault_error_save_failed))) }
+        }
     }
 
     fun advanceHotp(now: Long) {
         val id = itemId ?: return
-        viewModelScope.launch { repository.advanceHotp(id, now) }
+        viewModelScope.launch {
+            runCatching { repository.advanceHotp(id, now) }
+                .onFailure { e -> _state.value = _state.value.copy(message = e.userMessage(uiText(R.string.vault_error_save_failed))) }
+        }
     }
 
     /** Create a duplicate of the current item (including attachments, excluding passkey credential IDs). */
@@ -169,6 +175,8 @@ class ItemDetailViewModel @Inject constructor(
                 onCreated(cloned.id)
             } catch (e: OverLimitException) {
                 _state.value = _state.value.copy(limitReached = e.text)
+            } catch (e: Exception) {
+                _state.value = _state.value.copy(message = e.userMessage(uiText(R.string.vault_error_save_failed)))
             }
         }
     }
@@ -248,8 +256,12 @@ class ItemDetailViewModel @Inject constructor(
     fun removeAttachment(name: String) {
         val id = itemId ?: return
         viewModelScope.launch {
-            repository.removeAttachment(id, name)
-            _state.value = _state.value.copy(message = uiText(R.string.item_detail_removed, name))
+            try {
+                repository.removeAttachment(id, name)
+                _state.value = _state.value.copy(message = uiText(R.string.item_detail_removed, name))
+            } catch (e: Exception) {
+                _state.value = _state.value.copy(message = e.userMessage(uiText(R.string.vault_error_save_failed)))
+            }
         }
     }
 
@@ -262,8 +274,12 @@ class ItemDetailViewModel @Inject constructor(
     fun deletePasskey() {
         val item = _state.value.item ?: return
         viewModelScope.launch {
-            repository.upsert(Passkeys.without(item, System.currentTimeMillis()))
-            _state.value = _state.value.copy(message = uiText(R.string.passkeys_deleted))
+            try {
+                repository.upsert(Passkeys.without(item, System.currentTimeMillis()))
+                _state.value = _state.value.copy(message = uiText(R.string.passkeys_deleted))
+            } catch (e: Exception) {
+                _state.value = _state.value.copy(message = e.userMessage(uiText(R.string.vault_error_save_failed)))
+            }
         }
     }
 
@@ -282,6 +298,8 @@ class ItemDetailViewModel @Inject constructor(
                 _state.value = _state.value.copy(history = repository.passwordHistory(item.id), message = uiText(R.string.item_detail_password_restored))
             } catch (e: OverLimitException) {
                 _state.value = _state.value.copy(limitReached = e.text)
+            } catch (e: Exception) {
+                _state.value = _state.value.copy(message = e.userMessage(uiText(R.string.vault_error_save_failed)))
             }
         }
     }
@@ -290,12 +308,16 @@ class ItemDetailViewModel @Inject constructor(
     fun deleteFromHistory(secret: String?) {
         val id = itemId ?: return
         viewModelScope.launch {
-            repository.deleteFromHistory(id, secret)
-            _state.value = _state.value.copy(
-                history = repository.passwordHistory(id),
-                versions = repository.entryHistory(id),
-                message = uiText(if (secret == null) R.string.item_detail_history_cleared else R.string.item_detail_history_deleted),
-            )
+            try {
+                repository.deleteFromHistory(id, secret)
+                _state.value = _state.value.copy(
+                    history = repository.passwordHistory(id),
+                    versions = repository.entryHistory(id),
+                    message = uiText(if (secret == null) R.string.item_detail_history_cleared else R.string.item_detail_history_deleted),
+                )
+            } catch (e: Exception) {
+                _state.value = _state.value.copy(message = e.userMessage(uiText(R.string.vault_error_save_failed)))
+            }
         }
     }
 
@@ -303,12 +325,16 @@ class ItemDetailViewModel @Inject constructor(
     fun restoreHistoryVersion(historyIndex: Int) {
         val id = itemId ?: return
         viewModelScope.launch {
-            repository.restoreHistoryVersion(id, historyIndex, System.currentTimeMillis())
-            _state.value = _state.value.copy(
-                history = repository.passwordHistory(id),
-                versions = repository.entryHistory(id),
-                message = uiText(R.string.item_detail_version_restored),
-            )
+            try {
+                repository.restoreHistoryVersion(id, historyIndex, System.currentTimeMillis())
+                _state.value = _state.value.copy(
+                    history = repository.passwordHistory(id),
+                    versions = repository.entryHistory(id),
+                    message = uiText(R.string.item_detail_version_restored),
+                )
+            } catch (e: Exception) {
+                _state.value = _state.value.copy(message = e.userMessage(uiText(R.string.vault_error_save_failed)))
+            }
         }
     }
 
@@ -316,12 +342,16 @@ class ItemDetailViewModel @Inject constructor(
     fun deleteHistoryVersion(historyIndex: Int) {
         val id = itemId ?: return
         viewModelScope.launch {
-            repository.deleteHistoryVersion(id, historyIndex)
-            _state.value = _state.value.copy(
-                history = repository.passwordHistory(id),
-                versions = repository.entryHistory(id),
-                message = uiText(R.string.item_detail_history_deleted),
-            )
+            try {
+                repository.deleteHistoryVersion(id, historyIndex)
+                _state.value = _state.value.copy(
+                    history = repository.passwordHistory(id),
+                    versions = repository.entryHistory(id),
+                    message = uiText(R.string.item_detail_history_deleted),
+                )
+            } catch (e: Exception) {
+                _state.value = _state.value.copy(message = e.userMessage(uiText(R.string.vault_error_save_failed)))
+            }
         }
     }
 
@@ -334,8 +364,12 @@ class ItemDetailViewModel @Inject constructor(
     fun moveToTrash(now: Long) {
         val id = itemId ?: return
         viewModelScope.launch {
-            repository.moveToTrash(id, now)
-            _state.value = _state.value.copy(deleted = true)
+            try {
+                repository.moveToTrash(id, now)
+                _state.value = _state.value.copy(deleted = true)
+            } catch (e: Exception) {
+                _state.value = _state.value.copy(message = e.userMessage(uiText(R.string.vault_error_save_failed)))
+            }
         }
     }
 }

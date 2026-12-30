@@ -30,6 +30,9 @@ object BitwardenImport {
 
     private const val SOURCE = "Bitwarden"
     private const val MAX_PBKDF2_ITERATIONS = 2_000_000
+    private const val MAX_ARGON2_MEMORY_MIB = 1024
+    private const val MAX_ARGON2_ITERATIONS = 500
+    private const val MAX_ARGON2_PARALLELISM = 64
 
     fun looksLikeBitwarden(root: JSONObject): Boolean =
         root.optBoolean("encrypted", false) && (root.has("data") || root.has("encKeyValidation_MAC")) ||
@@ -52,6 +55,9 @@ object BitwardenImport {
         if (salt.isEmpty() || data.isEmpty()) throw ImportFormatException("Incomplete encrypted Bitwarden export")
         if (kdfType != 0 && kdfType != 1) throw ImportFormatException("Unsupported Bitwarden KDF type")
         if (kdfType == 0 && iterations !in 1..MAX_PBKDF2_ITERATIONS) throw ImportFormatException("Unsupported Bitwarden KDF iterations")
+        if (kdfType == 1 && (memoryMib !in 1..MAX_ARGON2_MEMORY_MIB || iterations !in 1..MAX_ARGON2_ITERATIONS || parallelism !in 1..MAX_ARGON2_PARALLELISM)) {
+            throw ImportFormatException("Unsupported Bitwarden Argon2 parameters")
+        }
 
         return FileImportState.NeedsPassword(SOURCE, ImportFormat.BITWARDEN_JSON) { password ->
             val decrypted = decryptExport(password, kdfType, iterations, memoryMib, parallelism, salt, validation, data)
@@ -85,13 +91,18 @@ object BitwardenImport {
                     val params = KdfParameters.Argon2(
                         variant = KdfParameters.Argon2.Variant.Argon2id,
                         salt = saltHash.toByteString(),
-                        parallelism = parallelism.coerceAtLeast(1).toUInt(),
-                        memory = (memoryMib.toLong() * 1024L * 1024L).toULong(),
-                        iterations = iterations.coerceAtLeast(1).toULong(),
+                        parallelism = parallelism.coerceIn(1, MAX_ARGON2_PARALLELISM).toUInt(),
+                        memory = (memoryMib.coerceIn(1, MAX_ARGON2_MEMORY_MIB).toLong() * 1024L * 1024L).toULong(),
+                        iterations = iterations.coerceIn(1, MAX_ARGON2_ITERATIONS).toULong(),
                         version = 0x13u,
                         secretKey = null,
                         associatedData = null,
                     )
+                    try {
+                        KdbxKdf.checkSupported(params)
+                    } catch (e: Exception) {
+                        throw ImportFormatException("Unsupported Bitwarden Argon2 parameters", e)
+                    }
                     KdbxKdf.transformKey(params, pwBytes)
                 }
                 else -> throw ImportFormatException("Unsupported KDF")
@@ -231,7 +242,8 @@ object BitwardenImport {
                         if (rpId.isNotEmpty() && credId.isNotEmpty() && keyValue.isNotEmpty()) {
                             val pem = if (keyValue.startsWith("-----BEGIN")) keyValue else {
                                 runCatching {
-                                    val der = Base64.getUrlDecoder().decode(keyValue.trimEnd('='))
+                                    val der = runCatching { Base64.getUrlDecoder().decode(keyValue.trimEnd('=')) }.getOrNull()
+                                        ?: Base64.getDecoder().decode(keyValue)
                                     "-----BEGIN PRIVATE KEY-----\n" + Base64.getMimeEncoder(64, "\n".toByteArray()).encodeToString(der) + "\n-----END PRIVATE KEY-----"
                                 }.getOrNull()
                             }
@@ -312,6 +324,7 @@ object BitwardenImport {
             totpPeriod = totp?.periodSeconds ?: 30,
             totpAlgorithm = totp?.algorithm ?: "SHA1",
             totpSteam = totp?.steam == true,
+            totpCounter = totp?.counter,
             notes = notes,
             createdAt = nowMillis,
             updatedAt = nowMillis,

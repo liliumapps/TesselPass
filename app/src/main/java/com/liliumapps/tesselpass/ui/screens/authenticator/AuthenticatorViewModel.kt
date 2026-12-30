@@ -32,11 +32,15 @@ class AuthenticatorViewModel @Inject constructor(
             .map { it.clipboardClearSeconds }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 30)
 
+    val readOnly: StateFlow<Boolean> = repository.readOnly
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), repository.isReadOnly)
+
     fun copy(text: String) {
         clipboard.copy(text, sensitive = true, clearAfterSeconds = clipboardSeconds.value)
     }
 
     fun advanceHotp(itemId: String) {
-        viewModelScope.launch { repository.advanceHotp(itemId, System.currentTimeMillis()) }
+        if (repository.isReadOnly) return
+        viewModelScope.launch { runCatching { repository.advanceHotp(itemId, System.currentTimeMillis()) } }
     }
 }
