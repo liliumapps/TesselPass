@@ -1617,4 +1617,16 @@ De um navegador: Gerenciador de senhas › Configurações › Exportar senhas (
 
     <string name="codes_hotp_counter">Código por contador · #%1$d</string>
     <string name="codes_hotp_next">Gerar próximo código</string>
+
+    <string name="item_detail_version_history">Histórico de versões</string>
+    <string name="item_detail_restore_version">Restaurar esta versão</string>
+    <string name="item_detail_restore_version_title">Restaurar versão?</string>
+    <string name="item_detail_restore_version_text">Substituir campos, notas e tags pela versão de %1$s? A versão atual continuará no histórico.</string>
+    <string name="item_detail_delete_version">Excluir versão</string>
+    <string name="item_detail_delete_version_text">Remover permanentemente a versão salva de %1$s?</string>
+    <string name="item_detail_version_restored">Versão restaurada</string>
+    <plurals name="item_detail_version_count">
+        <item quantity="one">%1$d versão</item>
+        <item quantity="other">%1$d versões</item>
+    </plurals>
 </resources>

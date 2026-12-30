@@ -1466,4 +1466,15 @@ Từ trình duyệt: Trình quản lý mật khẩu › Cài đặt › Xuất m
 
     <string name="codes_hotp_counter">Mã bộ đếm · #%1$d</string>
     <string name="codes_hotp_next">Tạo mã tiếp theo</string>
+
+    <string name="item_detail_version_history">Lịch sử phiên bản</string>
+    <string name="item_detail_restore_version">Khôi phục phiên bản này</string>
+    <string name="item_detail_restore_version_title">Khôi phục phiên bản?</string>
+    <string name="item_detail_restore_version_text">Thay thế các trường, ghi chú và thẻ bằng bản lưu từ %1$s? Phiên bản hiện tại vẫn được giữ trong lịch sử.</string>
+    <string name="item_detail_delete_version">Xóa phiên bản</string>
+    <string name="item_detail_delete_version_text">Xóa vĩnh viễn bản lưu từ %1$s?</string>
+    <string name="item_detail_version_restored">Đã khôi phục phiên bản</string>
+    <plurals name="item_detail_version_count">
+        <item quantity="other">%1$d phiên bản</item>
+    </plurals>
 </resources>

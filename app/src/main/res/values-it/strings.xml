@@ -1581,4 +1581,16 @@ Da un browser: Gestore delle password › Impostazioni › Esporta password (.cs
 
     <string name="codes_hotp_counter">Codice a contatore · #%1$d</string>
     <string name="codes_hotp_next">Genera codice successivo</string>
+
+    <string name="item_detail_version_history">Cronologia versioni</string>
+    <string name="item_detail_restore_version">Ripristina questa versione</string>
+    <string name="item_detail_restore_version_title">Ripristinare la versione?</string>
+    <string name="item_detail_restore_version_text">Sostituire campi, note e tag con la versione del %1$s? La versione attuale resterà nella cronologia.</string>
+    <string name="item_detail_delete_version">Elimina versione</string>
+    <string name="item_detail_delete_version_text">Rimuovere definitivamente la versione salvata del %1$s?</string>
+    <string name="item_detail_version_restored">Versione ripristinata</string>
+    <plurals name="item_detail_version_count">
+        <item quantity="one">%1$d versione</item>
+        <item quantity="other">%1$d versioni</item>
+    </plurals>
 </resources>

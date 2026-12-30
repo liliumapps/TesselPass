@@ -1643,4 +1643,18 @@
 
     <string name="codes_hotp_counter">Код по счётчику · #%1$d</string>
     <string name="codes_hotp_next">Следующий код</string>
+
+    <string name="item_detail_version_history">История версий</string>
+    <string name="item_detail_restore_version">Восстановить эту версию</string>
+    <string name="item_detail_restore_version_title">Восстановить версию?</string>
+    <string name="item_detail_restore_version_text">Заменить поля, заметки и теги версией от %1$s? Текущая версия останется в истории.</string>
+    <string name="item_detail_delete_version">Удалить версию</string>
+    <string name="item_detail_delete_version_text">Удалить сохранённую версию от %1$s навсегда?</string>
+    <string name="item_detail_version_restored">Версия восстановлена</string>
+    <plurals name="item_detail_version_count">
+        <item quantity="one">%1$d версия</item>
+        <item quantity="few">%1$d версии</item>
+        <item quantity="many">%1$d версий</item>
+        <item quantity="other">%1$d версий</item>
+    </plurals>
 </resources>

@@ -1,0 +1,71 @@
+package com.liliumapps.tesselpass
+
+import com.liliumapps.tesselpass.data.kdbx.Kdbx
+import com.liliumapps.tesselpass.data.kdbx.KdbxKdf
+import com.liliumapps.tesselpass.data.kdbx.VaultDocument
+import com.liliumapps.tesselpass.domain.CustomField
+import com.liliumapps.tesselpass.domain.ItemType
+import com.liliumapps.tesselpass.domain.VaultItem
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import java.time.Instant
+
+class EntryHistoryTest {
+
+    private fun emptyDb() = Kdbx.newDatabase(
+        Kdbx.credentials(Kdbx.passwordKey("test-password-123".toCharArray())),
+        KdbxKdf.argon2id(iterations = 1, memoryBytes = 64 * 1024L),
+    )
+
+    @Test
+    fun projectsFullSnapshotsAndRestoresNonDestructively() {
+        val t1 = Instant.ofEpochSecond(1_700_000_000)
+        val t2 = t1.plusSeconds(60)
+        val t3 = t2.plusSeconds(60)
+        var db = emptyDb()
+        val v1 = VaultItem(
+            type = ItemType.LOGIN,
+            title = "Example",
+            fields = mapOf("username" to "alice", "password" to "pw-v1", "url" to "https://v1.example"),
+            customFields = listOf(CustomField("PIN", "1111", secret = true)),
+            tags = listOf("old"),
+            notes = "Original notes",
+        )
+        db = VaultDocument.upsertItem(db, v1, t1)
+
+        val v2 = v1.copy(
+            title = "Example v2",
+            fields = mapOf("username" to "bob", "password" to "pw-v2", "url" to "https://v2.example"),
+            customFields = listOf(CustomField("PIN", "2222", secret = true)),
+            tags = listOf("new"),
+            notes = "Updated notes",
+        )
+        db = VaultDocument.upsertItem(db, v2, t2)
+
+        val versions = VaultDocument.entryHistory(db, v1.id)
+        assertEquals(1, versions.size)
+        val snap = versions.single()
+        assertEquals("Example", snap.snapshot.title)
+        assertEquals("alice", snap.snapshot.fields["username"])
+        assertEquals("pw-v1", snap.snapshot.fields["password"])
+        assertEquals("Original notes", snap.snapshot.notes)
+        assertEquals(listOf("old"), snap.snapshot.tags)
+
+        // Restore v1 — current v2 must move into history so nothing is lost.
+        db = VaultDocument.restoreHistoryVersion(db, v1.id, snap.index, t3)
+        val restored = VaultDocument.project(db).items.single()
+        assertEquals("Example", restored.title)
+        assertEquals("alice", restored.fields["username"])
+        assertEquals("pw-v1", restored.fields["password"])
+        assertEquals("Original notes", restored.notes)
+        assertEquals(listOf("old"), restored.tags)
+
+        val afterHistory = VaultDocument.entryHistory(db, v1.id)
+        assertEquals(2, afterHistory.size)
+        assertEquals("Example v2", afterHistory.first().snapshot.title)
+
+        // Delete one version cleanly.
+        db = VaultDocument.deleteHistoryVersion(db, v1.id, afterHistory.first().index)
+        assertEquals(1, VaultDocument.entryHistory(db, v1.id).size)
+    }
+}

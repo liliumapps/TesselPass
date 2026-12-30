@@ -255,6 +255,22 @@ class VaultRepository @Inject constructor(
         return withContext(Dispatchers.Default) { VaultDocument.passwordHistory(database, itemId) }
     }
 
+    /** Full historical KDBX snapshots of [itemId], newest first. */
+    suspend fun entryHistory(itemId: String): List<VaultDocument.EntryHistoryVersion> {
+        val database = crypto.currentDocument() ?: return emptyList()
+        return withContext(Dispatchers.Default) { VaultDocument.entryHistory(database, itemId) }
+    }
+
+    /** Restore a full historical snapshot onto [itemId] (pushing the current version to history). */
+    suspend fun restoreHistoryVersion(itemId: String, historyIndex: Int, now: Long) = mutate {
+        VaultDocument.restoreHistoryVersion(it, itemId, historyIndex, Instant.ofEpochMilli(now))
+    }
+
+    /** Delete one historical snapshot from [itemId]. */
+    suspend fun deleteHistoryVersion(itemId: String, historyIndex: Int) = mutate {
+        VaultDocument.deleteHistoryVersion(it, itemId, historyIndex)
+    }
+
     // ---- Attachments ----------------------------------------------------------------
 
     sealed interface AttachResult {

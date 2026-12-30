@@ -1617,4 +1617,16 @@ Desde navegador: abre Gestor de contraseñas › Ajustes › Exportar contraseñ
 
     <string name="codes_hotp_counter">Código de contador · #%1$d</string>
     <string name="codes_hotp_next">Generar siguiente código</string>
+
+    <string name="item_detail_version_history">Historial de versiones</string>
+    <string name="item_detail_restore_version">Restaurar esta versión</string>
+    <string name="item_detail_restore_version_title">¿Restaurar versión?</string>
+    <string name="item_detail_restore_version_text">¿Reemplazar los campos, notas y etiquetas con la versión del %1$s? La versión actual permanecerá en el historial.</string>
+    <string name="item_detail_delete_version">Eliminar versión</string>
+    <string name="item_detail_delete_version_text">¿Eliminar permanentemente la versión guardada del %1$s?</string>
+    <string name="item_detail_version_restored">Versión restaurada</string>
+    <plurals name="item_detail_version_count">
+        <item quantity="one">%1$d versión</item>
+        <item quantity="other">%1$d versiones</item>
+    </plurals>
 </resources>

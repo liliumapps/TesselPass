@@ -376,9 +376,13 @@ fun ItemDetailScreen(
             DetailsGroup(
                 item,
                 state.history,
+                state.versions,
                 onCopyOld = { copy(context.getString(R.string.item_detail_old_password), it, true) },
+                onCopyField = copy,
                 onRestore = viewModel::restorePassword,
                 onDelete = viewModel::deleteFromHistory,
+                onRestoreVersion = viewModel::restoreHistoryVersion,
+                onDeleteVersion = viewModel::deleteHistoryVersion,
             )
 
             Spacer(Modifier.height(16.dp))
@@ -525,11 +529,17 @@ private fun AttachmentRow(attachment: Attachment, onOpen: () -> Unit, onSave: ()
 private fun DetailsGroup(
     item: VaultItem,
     history: List<Pair<String, Long>>,
+    versions: List<com.liliumapps.tesselpass.data.kdbx.VaultDocument.EntryHistoryVersion>,
     onCopyOld: (String) -> Unit,
+    onCopyField: (label: String, value: String, sensitive: Boolean) -> Unit,
     onRestore: (String) -> Unit,
     onDelete: (String?) -> Unit,
+    onRestoreVersion: (Int) -> Unit,
+    onDeleteVersion: (Int) -> Unit,
 ) {
     var showHistory by rememberSaveable { mutableStateOf(false) }
+    var showVersions by rememberSaveable { mutableStateOf(false) }
+    var inspectingVersion by remember { mutableStateOf<com.liliumapps.tesselpass.data.kdbx.VaultDocument.EntryHistoryVersion?>(null) }
     var restoring by remember { mutableStateOf<Pair<String, Long>?>(null) }
     // An old password to forget, or the whole history (secret null).
     var deleting by remember { mutableStateOf<Pair<String?, Long>?>(null) }
@@ -601,6 +611,45 @@ private fun DetailsGroup(
                 }
             }
         }
+        if (versions.isNotEmpty()) {
+            item {
+                QpRow(
+                    title = stringResource(R.string.item_detail_version_history),
+                    trailing = {
+                        Text(
+                            if (showVersions) stringResource(R.string.action_hide) else pluralStringResource(R.plurals.item_detail_version_count, versions.size, versions.size),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    },
+                    onClick = { showVersions = !showVersions },
+                )
+            }
+            if (showVersions) {
+                versions.forEach { version ->
+                    item {
+                        QpRow(
+                            title = formatDate(version.modifiedAt),
+                            subtitle = listOfNotNull(
+                                version.snapshot.title.takeIf { it.isNotBlank() },
+                                version.snapshot.subtitle.takeIf { it.isNotBlank() },
+                            ).joinToString(" · ").ifBlank { stringResource(R.string.item_untitled) },
+                            showChevron = true,
+                            onClick = { inspectingVersion = version },
+                        )
+                    }
+                }
+            }
+        }
+    }
+    inspectingVersion?.let { version ->
+        EntryHistorySheet(
+            version = version,
+            onCopy = onCopyField,
+            onRestore = { inspectingVersion = null; onRestoreVersion(version.index) },
+            onDelete = { inspectingVersion = null; onDeleteVersion(version.index) },
+            onDismiss = { inspectingVersion = null },
+        )
     }
     restoring?.let { (secret, replacedAt) ->
         RestorePasswordDialog(replacedAt, onRestore = { restoring = null; onRestore(secret) }, onDismiss = { restoring = null })

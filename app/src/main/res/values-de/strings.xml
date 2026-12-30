@@ -1525,4 +1525,16 @@ Per Browser-Export: Passwortmanager › Einstellungen › Passwörter exportiere
 
     <string name="codes_hotp_counter">Zählercode · #%1$d</string>
     <string name="codes_hotp_next">Nächsten Code erzeugen</string>
+
+    <string name="item_detail_version_history">Versionsverlauf</string>
+    <string name="item_detail_restore_version">Diese Version wiederherstellen</string>
+    <string name="item_detail_restore_version_title">Version wiederherstellen?</string>
+    <string name="item_detail_restore_version_text">Felder, Notizen und Tags dieses Eintrags durch den Stand vom %1$s ersetzen? Die aktuelle Version bleibt im Verlauf.</string>
+    <string name="item_detail_delete_version">Version löschen</string>
+    <string name="item_detail_delete_version_text">Den gespeicherten Stand vom %1$s dauerhaft entfernen?</string>
+    <string name="item_detail_version_restored">Version wiederhergestellt</string>
+    <plurals name="item_detail_version_count">
+        <item quantity="one">%1$d Version</item>
+        <item quantity="other">%1$d Versionen</item>
+    </plurals>
 </resources>

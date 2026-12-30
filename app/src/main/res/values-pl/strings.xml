@@ -1643,4 +1643,18 @@ Z przeglądarki: Menedżer haseł › Ustawienia › Eksportuj hasła (.csv), sk
 
     <string name="codes_hotp_counter">Kod licznikowy · #%1$d</string>
     <string name="codes_hotp_next">Wygeneruj kolejny kod</string>
+
+    <string name="item_detail_version_history">Historia wersji</string>
+    <string name="item_detail_restore_version">Przywróć tę wersję</string>
+    <string name="item_detail_restore_version_title">Przywrócić wersję?</string>
+    <string name="item_detail_restore_version_text">Zastąpić pola, notatki i tagi wersją z %1$s? Bieżąca wersja pozostanie w historii.</string>
+    <string name="item_detail_delete_version">Usuń wersję</string>
+    <string name="item_detail_delete_version_text">Trwale usunąć zapisaną wersję z %1$s?</string>
+    <string name="item_detail_version_restored">Wersja przywrócona</string>
+    <plurals name="item_detail_version_count">
+        <item quantity="one">%1$d wersja</item>
+        <item quantity="few">%1$d wersje</item>
+        <item quantity="many">%1$d wersji</item>
+        <item quantity="other">%1$d wersji</item>
+    </plurals>
 </resources>

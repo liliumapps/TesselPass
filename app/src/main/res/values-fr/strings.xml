@@ -1581,4 +1581,16 @@ Depuis un navigateur : Gestionnaire de mots de passe › Paramètres › Exporte
 
     <string name="codes_hotp_counter">Code par compteur · #%1$d</string>
     <string name="codes_hotp_next">Générer le code suivant</string>
+
+    <string name="item_detail_version_history">Historique des versions</string>
+    <string name="item_detail_restore_version">Restaurer cette version</string>
+    <string name="item_detail_restore_version_title">Restaurer la version ?</string>
+    <string name="item_detail_restore_version_text">Remplacer les champs, notes et étiquettes par l\'état du %1$s ? La version actuelle restera dans l\'historique.</string>
+    <string name="item_detail_delete_version">Supprimer la version</string>
+    <string name="item_detail_delete_version_text">Supprimer définitivement l\'état enregistré du %1$s ?</string>
+    <string name="item_detail_version_restored">Version restaurée</string>
+    <plurals name="item_detail_version_count">
+        <item quantity="one">%1$d version</item>
+        <item quantity="other">%1$d versions</item>
+    </plurals>
 </resources>

@@ -50,6 +50,7 @@ private fun InputStream.readNBytesCompat(limit: Int): ByteArray {
 data class ItemDetailUiState(
     val item: VaultItem? = null,
     val history: List<Pair<String, Long>> = emptyList(),
+    val versions: List<com.liliumapps.tesselpass.data.kdbx.VaultDocument.EntryHistoryVersion> = emptyList(),
     val loading: Boolean = true,
     val deleted: Boolean = false,
     val busy: Boolean = false,
@@ -82,7 +83,8 @@ class ItemDetailViewModel @Inject constructor(
             }.collect { item ->
                 if (itemId != null) {
                     val history = if (item != null) repository.passwordHistory(item.id) else emptyList()
-                    _state.value = _state.value.copy(item = item, history = history, loading = false)
+                    val versions = if (item != null) repository.entryHistory(item.id) else emptyList()
+                    _state.value = _state.value.copy(item = item, history = history, versions = versions, loading = false)
                 }
             }
         }
@@ -93,7 +95,10 @@ class ItemDetailViewModel @Inject constructor(
         val item = repository.getById(id)
         _state.value = _state.value.copy(item = item, loading = false)
         viewModelScope.launch {
-            _state.value = _state.value.copy(history = repository.passwordHistory(id))
+            _state.value = _state.value.copy(
+                history = repository.passwordHistory(id),
+                versions = repository.entryHistory(id),
+            )
         }
     }
 
@@ -235,7 +240,34 @@ class ItemDetailViewModel @Inject constructor(
             repository.deleteFromHistory(id, secret)
             _state.value = _state.value.copy(
                 history = repository.passwordHistory(id),
+                versions = repository.entryHistory(id),
                 message = uiText(if (secret == null) R.string.item_detail_history_cleared else R.string.item_detail_history_deleted),
+            )
+        }
+    }
+
+    /** Restore an entire historical snapshot onto this item (current version stays in history). */
+    fun restoreHistoryVersion(historyIndex: Int) {
+        val id = itemId ?: return
+        viewModelScope.launch {
+            repository.restoreHistoryVersion(id, historyIndex, System.currentTimeMillis())
+            _state.value = _state.value.copy(
+                history = repository.passwordHistory(id),
+                versions = repository.entryHistory(id),
+                message = uiText(R.string.item_detail_version_restored),
+            )
+        }
+    }
+
+    /** Delete a single historical snapshot. */
+    fun deleteHistoryVersion(historyIndex: Int) {
+        val id = itemId ?: return
+        viewModelScope.launch {
+            repository.deleteHistoryVersion(id, historyIndex)
+            _state.value = _state.value.copy(
+                history = repository.passwordHistory(id),
+                versions = repository.entryHistory(id),
+                message = uiText(R.string.item_detail_history_deleted),
             )
         }
     }

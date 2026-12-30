@@ -1958,4 +1958,16 @@ From a browser export: open Password Manager › Settings › Export passwords (
 
     <string name="codes_hotp_counter">Counter code · #%1$d</string>
     <string name="codes_hotp_next">Generate next code</string>
+
+    <string name="item_detail_version_history">Version history</string>
+    <string name="item_detail_restore_version">Restore this version</string>
+    <string name="item_detail_restore_version_title">Restore version?</string>
+    <string name="item_detail_restore_version_text">Replace this item\'s fields, notes and tags with the snapshot from %1$s? The current version will stay in history.</string>
+    <string name="item_detail_delete_version">Delete version</string>
+    <string name="item_detail_delete_version_text">Permanently remove the saved snapshot from %1$s?</string>
+    <string name="item_detail_version_restored">Version restored</string>
+    <plurals name="item_detail_version_count">
+        <item quantity="one">%1$d version</item>
+        <item quantity="other">%1$d versions</item>
+    </plurals>
 </resources>

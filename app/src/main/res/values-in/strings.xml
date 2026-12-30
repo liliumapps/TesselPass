@@ -1466,4 +1466,15 @@ Dari peramban: buka Pengelola Kata Sandi › Setelan › Ekspor kata sandi (.csv
 
     <string name="codes_hotp_counter">Kode penghitung · #%1$d</string>
     <string name="codes_hotp_next">Buat kode berikutnya</string>
+
+    <string name="item_detail_version_history">Riwayat versi</string>
+    <string name="item_detail_restore_version">Pulihkan versi ini</string>
+    <string name="item_detail_restore_version_title">Pulihkan versi?</string>
+    <string name="item_detail_restore_version_text">Ganti bidang, catatan, dan tag item ini dengan versi dari %1$s? Versi saat ini tetap tersimpan di riwayat.</string>
+    <string name="item_detail_delete_version">Hapus versi</string>
+    <string name="item_detail_delete_version_text">Hapus permanen versi tersimpan dari %1$s?</string>
+    <string name="item_detail_version_restored">Versi dipulihkan</string>
+    <plurals name="item_detail_version_count">
+        <item quantity="other">%1$d versi</item>
+    </plurals>
 </resources>

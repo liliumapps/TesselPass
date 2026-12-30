@@ -1525,4 +1525,16 @@ Tarayıcıdan: Parola Yöneticisi › Ayarlar › Parolaları dışa aktar (.csv
 
     <string name="codes_hotp_counter">Sayaç kodu · #%1$d</string>
     <string name="codes_hotp_next">Sonraki kodu oluştur</string>
+
+    <string name="item_detail_version_history">Sürüm geçmişi</string>
+    <string name="item_detail_restore_version">Bu sürümü geri yükle</string>
+    <string name="item_detail_restore_version_title">Sürüm geri yüklensin mi?</string>
+    <string name="item_detail_restore_version_text">Bu öğenin alanları, notları ve etiketleri %1$s tarihli sürümle değiştirilsin mi? Mevcut sürüm geçmişte kalır.</string>
+    <string name="item_detail_delete_version">Sürümü sil</string>
+    <string name="item_detail_delete_version_text">%1$s tarihli kayıtlı sürüm kalıcı olarak silinsin mi?</string>
+    <string name="item_detail_version_restored">Sürüm geri yüklendi</string>
+    <plurals name="item_detail_version_count">
+        <item quantity="one">%1$d sürüm</item>
+        <item quantity="other">%1$d sürüm</item>
+    </plurals>
 </resources>

@@ -153,9 +153,82 @@ object VaultDocument {
         )
     }
 
+    /** A complete historical KDBX entry snapshot (index into `entry.history`, newest first in list). */
+    data class EntryHistoryVersion(
+        val index: Int,
+        val modifiedAt: Long,
+        val snapshot: VaultItem,
+    )
+
     fun passwordHistory(database: KeePassDatabase, id: String): List<Pair<String, Long>> {
         val located = locate(database, id) ?: return emptyList()
         return KdbxMapper.passwordHistory(located.entry)
+    }
+
+    /** Full historical snapshots of item [id], newest first. */
+    fun entryHistory(database: KeePassDatabase, id: String): List<EntryHistoryVersion> {
+        val located = locate(database, id) ?: return emptyList()
+        val sizes = attachmentSize(database)
+        val icons = database.content.meta.customIcons
+        val customIcon = { uuid: UUID -> icons[uuid]?.data }
+        val rootId = database.content.group.uuid
+        val folderId = if (located.parent == rootId || located.inRecycleBin) null else located.parent.toString()
+        return located.entry.history.mapIndexed { idx, version ->
+            val modifiedAt = (version.times?.lastModificationTime ?: version.times?.creationTime)?.toEpochMilli() ?: 0L
+            EntryHistoryVersion(
+                index = idx,
+                modifiedAt = modifiedAt,
+                snapshot = KdbxMapper.toItem(version, folderId, located.inRecycleBin, sizes, customIcon),
+            )
+        }.asReversed()
+    }
+
+    /**
+     * Restore historical version at [historyIndex] onto item [id]. The current version moves into
+     * history first, so even a restore can be undone.
+     */
+    fun restoreHistoryVersion(database: KeePassDatabase, id: String, historyIndex: Int, now: Instant): KeePassDatabase {
+        val located = locate(database, id) ?: return database
+        val entry = located.entry
+        val target = entry.history.getOrNull(historyIndex) ?: return database
+        val nextHistory = KdbxHistory.trim(
+            target,
+            entry.history + entry.copy(history = emptyList()),
+            KdbxHistory.limits(database),
+        )
+        val restored = entry.copy(
+            fields = target.fields,
+            binaries = target.binaries,
+            tags = target.tags,
+            customData = target.customData,
+            icon = target.icon,
+            customIconUuid = target.customIconUuid,
+            foregroundColor = target.foregroundColor,
+            backgroundColor = target.backgroundColor,
+            overrideUrl = target.overrideUrl,
+            qualityCheck = target.qualityCheck,
+            autoType = target.autoType,
+            times = (entry.times ?: TimeData.create(now)).copy(
+                lastModificationTime = now,
+                lastAccessTime = now,
+                expires = target.times?.expires ?: false,
+                expiryTime = target.times?.expiryTime ?: entry.times?.expiryTime,
+            ),
+            history = nextHistory,
+        )
+        return KdbxTree.withRoot(database, KdbxTree.replaceEntry(database.content.group, restored))
+            .removeUnusedBinaries()
+    }
+
+    /** Delete a single historical snapshot at [historyIndex] from item [id]. */
+    fun deleteHistoryVersion(database: KeePassDatabase, id: String, historyIndex: Int): KeePassDatabase {
+        val located = locate(database, id) ?: return database
+        val entry = located.entry
+        if (historyIndex !in entry.history.indices) return database
+        val kept = entry.history.filterIndexed { idx, _ -> idx != historyIndex }
+        val updated = entry.copy(history = kept)
+        return KdbxTree.withRoot(database, KdbxTree.replaceEntry(database.content.group, updated))
+            .removeUnusedBinaries()
     }
 
     /**
