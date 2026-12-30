@@ -46,8 +46,8 @@ android {
         applicationId = "com.liliumapps.tesselpass"
         minSdk = 30
         targetSdk = 36
-        versionCode = 6
-        versionName = "2.2.0"
+        versionCode = 7
+        versionName = "2.2.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "PRO_SIGNING_CERT_SHA256", "\"${proSigningCertSha256.replace("\"", "\\\"")}\"")

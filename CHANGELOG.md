@@ -2,6 +2,25 @@
 
 All notable changes to Tessel Pass are documented in this file.
 
+## [2.2.1] (versionCode 7) — 2026-12-30
+
+### Added
+- **Import preview:** Before importing, see how many entries are new, updated, already in the vault or have details left out, what the file holds, and every entry with its status. A summary follows the import. Imports from another app use the same preview and duplicate handling.
+- A warning when a vault's key derivation settings are weaker than recommended.
+
+### Security
+- Exporting an unencrypted CXF file asks for the master password, key file or fingerprint first.
+- Other apps can no longer trigger the launcher shortcuts, including the one that locks the vault.
+- Plain fields that reach a secret through a KeePass field reference are hidden like the secret itself, and CSV columns that hold secrets are imported as hidden fields.
+
+### Fixed
+- **Imports:** Bitwarden and Proton Pass passkeys (all of them, not only the first), newer Proton Pass website addresses and item types, 1Password archived items, dates and field types, Bitwarden Authenticator exports, nested folders, and spaces in CSV passwords. Details that can't be imported or that differ from a duplicate are kept or reported instead of dropped.
+- **Counter-based codes (HOTP):** The next code follows once one is copied or filled, without adding a history version, and a duplicated item no longer shares its counter.
+- **Database settings:** Unchanged key derivation settings and unusual history limits are kept exactly, and unsupported values are rejected instead of adjusted.
+- **Autofill:** Updating a login keeps its field references, and saving is no longer offered for read-only vaults.
+- **History:** Restoring or deleting a version always acts on the version shown.
+- Launcher shortcuts work from any screen, folder search settings survive a rename, changes that can't be saved show an error, running out of memory no longer closes the app, app icons load without slowing the list, the generator's pattern mode respects excluded characters, and the emergency sheet is fully translated.
+
 ## [2.2.0] (versionCode 6) — 2026-12-30
 
 ### Added

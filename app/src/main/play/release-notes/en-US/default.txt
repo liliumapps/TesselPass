@@ -1,5 +1,4 @@
-• Offline imports: Bitwarden, 1Password, Proton Pass, KeePass XML, CSV, Ente, FreeOTP+, Stratum & QR photos
-• CXF passkey export & file transfer, plus HOTP counter codes
-• Nested folders, full KDBX version history, field references & database settings
-• Full-field search operators, read-only vaults & manual SAF reload
-• Quick Unlock (PIN / last chars), Quick-Copy notification, Wi-Fi/2FA QR sheets, emergency sheet, launcher shortcuts, lock tile & Nitrokey/OnlyKey USB support
+• New import preview: see what is new, updated or already in your vault before importing
+• Better imports from Bitwarden, 1Password, Proton Pass and CSV, including passkeys and folders
+• Unencrypted exports now ask you to confirm it's you
+• Fixes for counter-based codes, autofill, shortcuts, history and database settings
