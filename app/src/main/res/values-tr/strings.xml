@@ -1519,4 +1519,7 @@ Tarayıcıdan: Parola Yöneticisi › Ayarlar › Parolaları dışa aktar (.csv
     <string name="guide_sync_desktop_steps">Tessel Pass standart KeePass KDBX 4.1 veritabanları yazar — YubiKey, TOTP kodları, ekler ve geçiş anahtarları dahil — böylece aynı dosyayı Linux, macOS veya Windows\'ta KeePassXC ile açabilirsiniz.</string>
 
     <string name="item_detail_linked_ref">Bağlı</string>
+
+    <string name="folders_parent">Üst klasör</string>
+    <string name="folders_parent_top_level">Üst düzey</string>
 </resources>

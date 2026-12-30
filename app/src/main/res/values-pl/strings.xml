@@ -1637,4 +1637,7 @@ Z przeglądarki: Menedżer haseł › Ustawienia › Eksportuj hasła (.csv), sk
     <string name="guide_sync_desktop_steps">Tessel Pass zapisuje standardowe bazy KeePass KDBX 4.1 — z YubiKey, kodami TOTP, załącznikami i kluczami dostępu — więc otworzysz ten sam plik w KeePassXC na Linuxie, macOS lub Windowsie.</string>
 
     <string name="item_detail_linked_ref">Powiązane</string>
+
+    <string name="folders_parent">Folder nadrzędny</string>
+    <string name="folders_parent_top_level">Poziom główny</string>
 </resources>

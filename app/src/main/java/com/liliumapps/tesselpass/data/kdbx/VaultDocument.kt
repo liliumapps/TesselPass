@@ -111,10 +111,14 @@ object VaultDocument {
         val items = mutableListOf<VaultItem>()
         val trashed = mutableListOf<Pair<Entry, UUID?>>()
 
-        fun walk(group: Group, isRoot: Boolean, inBin: Boolean) {
+        fun walk(group: Group, isRoot: Boolean, inBin: Boolean, parentId: String?, parentPath: String?, depth: Int) {
             if (group.uuid == templatesGroup) return
             val here = inBin || group.uuid == recycleBin
-            if (!isRoot && !here) folders += KdbxMapper.toFolder(group)
+            val currentFolder = if (!isRoot && !here) {
+                KdbxMapper.toFolder(group, parentId = parentId, parentPath = parentPath, depth = depth).also { folders += it }
+            } else {
+                null
+            }
             for (entry in group.entries) {
                 if (here) {
                     trashed += entry to entry.previousParentGroup
@@ -123,9 +127,18 @@ object VaultDocument {
                     items += KdbxMapper.toItem(entry, folderId, deleted = false, attachmentSize = sizes, customIcon = customIcon)
                 }
             }
-            group.groups.forEach { walk(it, isRoot = false, inBin = here) }
+            val nextParentId = currentFolder?.id
+            val nextParentPath = currentFolder?.path
+            val nextDepth = if (isRoot) 0 else depth + 1
+            val sortedChildren = group.groups.sortedWith(
+                compareBy(
+                    { it.customData[KdbxMapper.DATA_SORT]?.value?.toIntOrNull() ?: 0 },
+                    { it.name.lowercase() },
+                ),
+            )
+            sortedChildren.forEach { walk(it, isRoot = false, inBin = here, parentId = nextParentId, parentPath = nextParentPath, depth = nextDepth) }
         }
-        walk(root, isRoot = true, inBin = false)
+        walk(root, isRoot = true, inBin = false, parentId = null, parentPath = null, depth = 0)
 
         val folderIds = folders.map { it.id }.toSet()
         trashed.forEach { (entry, previous) ->
@@ -134,7 +147,7 @@ object VaultDocument {
         }
         return Projection(
             items = items,
-            folders = folders.sortedWith(compareBy({ it.sortOrder }, { it.name.lowercase() })),
+            folders = folders,
             templates = KdbxTemplates.templates(database),
             hasTrash = hasTrash(database),
         )
@@ -333,12 +346,34 @@ object VaultDocument {
     fun upsertFolder(database: KeePassDatabase, folder: Folder, now: Instant): KeePassDatabase {
         val root = database.content.group
         val id = KdbxMapper.uuidOf(folder.id)
+        val binId = KdbxTree.recycleBinId(database)
+        val templatesId = KdbxTemplates.groupId(database)
         val existing = KdbxTree.findGroup(root, id)
-            ?.takeIf { it.uuid != root.uuid && !KdbxTree.isInRecycleBin(root, it.uuid, KdbxTree.recycleBinId(database)) }
+            ?.takeIf { it.uuid != root.uuid && !KdbxTree.isInRecycleBin(root, it.uuid, binId) && it.uuid != templatesId }
+
+        val requestedParent = folder.parentId?.let { runCatching { UUID.fromString(it) }.getOrNull() }
+        val targetParent = requestedParent?.takeIf { pid ->
+            pid != id &&
+                pid != templatesId &&
+                KdbxTree.findGroup(root, pid) != null &&
+                !KdbxTree.isInRecycleBin(root, pid, binId) &&
+                (existing == null || KdbxTree.findGroup(existing, pid) == null)
+        } ?: root.uuid
+
         val newRoot = if (existing != null) {
-            KdbxTree.updateGroup(root, id) { KdbxMapper.toGroup(it, folder, now) }
+            val updated = KdbxTree.updateGroup(root, id) { KdbxMapper.toGroup(it, folder, now) }
+            val currentParent = KdbxTree.parentOf(updated, id)?.uuid
+            if (currentParent != null && currentParent != targetParent) {
+                val movedGroup = KdbxTree.findGroup(updated, id)!!.copy(
+                    previousParentGroup = currentParent,
+                    times = (KdbxTree.findGroup(updated, id)!!.times ?: TimeData.create(now)).copy(locationChanged = now),
+                )
+                KdbxTree.addGroup(KdbxTree.removeGroup(updated, id), targetParent, movedGroup)
+            } else {
+                updated
+            }
         } else {
-            KdbxTree.addGroup(root, root.uuid, KdbxMapper.toGroup(null, folder.copy(id = id.toString()), now))
+            KdbxTree.addGroup(root, targetParent, KdbxMapper.toGroup(null, folder.copy(id = id.toString()), now))
         }
         return KdbxTree.withRoot(database, newRoot)
     }

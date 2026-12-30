@@ -1460,4 +1460,7 @@ Dari peramban: buka Pengelola Kata Sandi › Setelan › Ekspor kata sandi (.csv
     <string name="guide_sync_desktop_steps">Tessel Pass menulis basis data KeePass KDBX 4.1 standar — termasuk YubiKey, kode TOTP, lampiran, dan kunci sandi — sehingga file yang sama bisa dibuka di KeePassXC di Linux, macOS, atau Windows.</string>
 
     <string name="item_detail_linked_ref">Tertaut</string>
+
+    <string name="folders_parent">Folder induk</string>
+    <string name="folders_parent_top_level">Tingkat atas</string>
 </resources>

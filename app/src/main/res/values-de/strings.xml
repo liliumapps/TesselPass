@@ -1519,4 +1519,7 @@ Per Browser-Export: Passwortmanager › Einstellungen › Passwörter exportiere
     <string name="guide_sync_desktop_steps">Tessel Pass schreibt standardmäßige KeePass-KDBX-4.1-Datenbanken — inklusive YubiKey, TOTP-Codes, Anhängen und Passkeys — sodass du dieselbe Datei in KeePassXC unter Linux, macOS oder Windows öffnen kannst.</string>
 
     <string name="item_detail_linked_ref">Verknüpft</string>
+
+    <string name="folders_parent">Übergeordneter Ordner</string>
+    <string name="folders_parent_top_level">Oberste Ebene</string>
 </resources>

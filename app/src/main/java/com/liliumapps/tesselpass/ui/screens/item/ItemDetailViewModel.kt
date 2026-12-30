@@ -110,7 +110,7 @@ class ItemDetailViewModel @Inject constructor(
         viewModelScope.launch { repository.toggleFavorite(id, now) }
     }
 
-    fun folderName(id: String?): String? = id?.let { folderId -> repository.folders.value.firstOrNull { it.id == folderId }?.name }
+    fun folderName(id: String?): String? = id?.let { folderId -> repository.folders.value.firstOrNull { it.id == folderId }?.path }
 
     /** The name of the template the item was made from, while the template exists. */
     /** The kinds of template [id]'s fields, by name, for items made from it. */

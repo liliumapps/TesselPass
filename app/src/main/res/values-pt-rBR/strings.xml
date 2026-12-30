@@ -1611,4 +1611,7 @@ De um navegador: Gerenciador de senhas › Configurações › Exportar senhas (
     <string name="guide_sync_desktop_steps">O Tessel Pass grava bancos KeePass KDBX 4.1 padrão — com YubiKey, códigos TOTP, anexos e chaves de acesso — para abrir o mesmo arquivo no KeePassXC no Linux, macOS ou Windows.</string>
 
     <string name="item_detail_linked_ref">Vinculado</string>
+
+    <string name="folders_parent">Pasta principal</string>
+    <string name="folders_parent_top_level">Nível superior</string>
 </resources>

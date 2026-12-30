@@ -1952,4 +1952,7 @@ From a browser export: open Password Manager › Settings › Export passwords (
     <string name="guide_sync_desktop_steps">Tessel Pass writes standard KeePass KDBX 4.1 databases — including YubiKey challenge-response, TOTP codes, attachments and passkeys — so you can open the same file in KeePassXC on Linux, macOS or Windows.</string>
 
     <string name="item_detail_linked_ref">Linked</string>
+
+    <string name="folders_parent">Parent folder</string>
+    <string name="folders_parent_top_level">Top level</string>
 </resources>

@@ -1637,4 +1637,7 @@
     <string name="guide_sync_desktop_steps">Tessel Pass використовує стандартний формат KeePass KDBX 4.1 — з підтримкою YubiKey, TOTP, вкладень і ключів доступу — тож той самий файл відкривається в KeePassXC на Linux, macOS і Windows.</string>
 
     <string name="item_detail_linked_ref">Пов\'язано</string>
+
+    <string name="folders_parent">Батьківська папка</string>
+    <string name="folders_parent_top_level">Верхній рівень</string>
 </resources>

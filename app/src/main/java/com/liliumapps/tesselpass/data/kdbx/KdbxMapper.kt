@@ -426,12 +426,20 @@ object KdbxMapper {
 
     // ---- Group <-> folder -----------------------------------------------------------
 
-    fun toFolder(group: Group): Folder = Folder(
+    fun toFolder(
+        group: Group,
+        parentId: String? = null,
+        parentPath: String? = null,
+        depth: Int = 0,
+    ): Folder = Folder(
         id = group.uuid.toString(),
         name = group.name,
         colorIndex = group.customData[DATA_COLOR]?.value?.toIntOrNull() ?: 0,
         iconKey = group.customData[DATA_ICON]?.value ?: "folder",
         sortOrder = group.customData[DATA_SORT]?.value?.toIntOrNull() ?: 0,
+        parentId = parentId,
+        path = if (parentPath.isNullOrBlank()) group.name else "$parentPath / ${group.name}",
+        depth = depth,
     )
 
     fun toGroup(existing: Group?, folder: Folder, now: Instant): Group {

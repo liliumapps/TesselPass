@@ -86,7 +86,12 @@ data class VaultListUiState(
     fun tabLabel(tab: FolderTab): UiText = when (tab) {
         FolderTab.All -> uiText(R.string.vault_tab_all)
         FolderTab.None -> uiText(R.string.vault_no_folder)
-        is FolderTab.In -> folders.firstOrNull { it.id == tab.folderId }?.name?.let(UiText::Raw) ?: uiText(R.string.vault_folder_default)
+        is FolderTab.In -> {
+            val folder = folders.firstOrNull { it.id == tab.folderId }
+            val duplicateName = folder != null && folders.count { it.name.equals(folder.name, ignoreCase = true) } > 1
+            val text = if (duplicateName) folder?.path else folder?.name
+            text?.let(UiText::Raw) ?: uiText(R.string.vault_folder_default)
+        }
     }
 }
 

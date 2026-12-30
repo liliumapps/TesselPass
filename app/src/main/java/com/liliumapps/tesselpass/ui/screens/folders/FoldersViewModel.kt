@@ -53,16 +53,36 @@ class FoldersViewModel @Inject constructor(
         return block == null
     }
 
-    fun saveFolder(existing: Folder?, name: String, colorIndex: Int = existing?.colorIndex ?: 0) {
+    fun saveFolder(
+        existing: Folder?,
+        name: String,
+        colorIndex: Int = existing?.colorIndex ?: 0,
+        parentId: String? = existing?.parentId,
+    ) {
         viewModelScope.launch {
-            val folder = existing?.copy(name = name, colorIndex = colorIndex)
-                ?: Folder(name = name, colorIndex = colorIndex, sortOrder = folders.value.size)
+            val folder = existing?.copy(name = name, colorIndex = colorIndex, parentId = parentId)
+                ?: Folder(name = name, colorIndex = colorIndex, sortOrder = folders.value.size, parentId = parentId)
             try {
                 repository.upsertFolder(folder)
             } catch (e: OverLimitException) {
                 _limitReached.value = e.text
             }
         }
+    }
+
+    /** Folders that can legally become [editing]'s parent (excludes self, descendants, and read-only). */
+    fun parentChoices(editing: Folder?): List<Folder> {
+        val all = folders.value
+        if (editing == null) return all
+        val blocked = mutableSetOf(editing.id)
+        var added = true
+        while (added) {
+            added = false
+            for (f in all) {
+                if (f.parentId in blocked && blocked.add(f.id)) added = true
+            }
+        }
+        return all.filter { it.id !in blocked }
     }
 
     fun deleteFolder(id: String) {

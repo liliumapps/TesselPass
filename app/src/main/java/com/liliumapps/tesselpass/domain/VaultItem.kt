@@ -125,4 +125,12 @@ data class Folder(
     val colorIndex: Int = 0,
     val iconKey: String = "folder",
     val sortOrder: Int = 0,
-)
+    /** Parent folder UUID, or null when directly under the KDBX root group. */
+    val parentId: String? = null,
+    /** Full breadcrumb path (e.g. "Work / Clients"); equals [name] for top-level folders. */
+    val path: String = name,
+    /** Nesting depth (0 for top-level folders). */
+    val depth: Int = 0,
+) {
+    val isNested: Boolean get() = depth > 0
+}

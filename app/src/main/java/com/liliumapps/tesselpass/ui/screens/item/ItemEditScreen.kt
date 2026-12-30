@@ -251,7 +251,7 @@ fun ItemEditScreen(
                 item {
                     QpValueRow(
                         title = stringResource(R.string.folder_title),
-                        value = (state.folders + listOfNotNull(state.newFolder)).firstOrNull { it.id == state.folderId }?.name ?: stringResource(R.string.item_edit_folder_none),
+                        value = (state.folders + listOfNotNull(state.newFolder)).firstOrNull { it.id == state.folderId }?.path ?: stringResource(R.string.item_edit_folder_none),
                         onClick = { pickingFolder = true },
                     )
                 }

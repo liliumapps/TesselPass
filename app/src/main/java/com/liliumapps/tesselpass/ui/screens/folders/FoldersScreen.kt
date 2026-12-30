@@ -5,10 +5,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -86,21 +89,27 @@ fun FoldersScreen(onBack: () -> Unit, viewModel: FoldersViewModel = hiltViewMode
                 QpGroup(footer = if (readOnly.isEmpty()) null else pluralStringResource(R.plurals.limits_folder_read_only, folders.size - readOnly.size, folders.size - readOnly.size)) {
                     folders.forEach { folder ->
                         item {
-                            QpRow(
-                                title = folder.name,
-                                subtitle = counts[folder.id]?.let { pluralStringResource(R.plurals.folders_item_count, it, it) } ?: stringResource(R.string.folders_empty),
-                                leading = {
-                                    val dot = if (folder.colorIndex == 0) MaterialTheme.colorScheme.primary else folderDotColor(folder.colorIndex)
-                                    LeadingIcon(Icons.Filled.Folder, tint = dot, background = dot.copy(alpha = 0.16f))
-                                },
-                                trailing = {
-                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                        if (folder.id in readOnly) ReadOnlyMark()
-                                        IconButton(onClick = { deleting = folder }) { Icon(Icons.Filled.DeleteOutline, contentDescription = stringResource(R.string.folders_delete_named, folder.name), tint = MaterialTheme.ext.textMed) }
-                                    }
-                                },
-                                onClick = { if (viewModel.canEdit(folder)) editing = folder },
-                            )
+                            val itemCountText = counts[folder.id]?.let { pluralStringResource(R.plurals.folders_item_count, it, it) } ?: stringResource(R.string.folders_empty)
+                            val parentPath = folder.path.substringBeforeLast(" / ", missingDelimiterValue = "").takeIf { folder.isNested }
+                            val subtitle = if (parentPath != null) "$parentPath · $itemCountText" else itemCountText
+                            val indent = (folder.depth.coerceAtMost(4) * 16).dp
+                            Box(Modifier.padding(start = indent)) {
+                                QpRow(
+                                    title = folder.name,
+                                    subtitle = subtitle,
+                                    leading = {
+                                        val dot = if (folder.colorIndex == 0) MaterialTheme.colorScheme.primary else folderDotColor(folder.colorIndex)
+                                        LeadingIcon(Icons.Filled.Folder, tint = dot, background = dot.copy(alpha = 0.16f))
+                                    },
+                                    trailing = {
+                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                            if (folder.id in readOnly) ReadOnlyMark()
+                                            IconButton(onClick = { deleting = folder }) { Icon(Icons.Filled.DeleteOutline, contentDescription = stringResource(R.string.folders_delete_named, folder.name), tint = MaterialTheme.ext.textMed) }
+                                        }
+                                    },
+                                    onClick = { if (viewModel.canEdit(folder)) editing = folder },
+                                )
+                            }
                         }
                     }
                 }
@@ -111,6 +120,11 @@ fun FoldersScreen(onBack: () -> Unit, viewModel: FoldersViewModel = hiltViewMode
     if (creating || editing != null) {
         var name by remember(editing) { mutableStateOf(editing?.name.orEmpty()) }
         var colorIndex by remember(editing) { mutableIntStateOf(editing?.colorIndex ?: 0) }
+        var parentId by remember(editing) { mutableStateOf(editing?.parentId) }
+        var parentMenu by remember { mutableStateOf(false) }
+        val parentChoices = remember(folders, editing) { viewModel.parentChoices(editing) }
+        val topLevelLabel = stringResource(R.string.folders_parent_top_level)
+        val selectedParentLabel = parentChoices.firstOrNull { it.id == parentId }?.path ?: topLevelLabel
         @OptIn(ExperimentalLayoutApi::class)
         AlertDialog(
             onDismissRequest = { creating = false; editing = null },
@@ -118,6 +132,28 @@ fun FoldersScreen(onBack: () -> Unit, viewModel: FoldersViewModel = hiltViewMode
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     QpTextField(value = name, onValueChange = { name = it }, label = stringResource(R.string.folders_name))
+                    if (parentChoices.isNotEmpty()) {
+                        Box {
+                            QpRow(
+                                title = stringResource(R.string.folders_parent),
+                                subtitle = selectedParentLabel,
+                                trailing = { Icon(Icons.Filled.ArrowDropDown, contentDescription = null, tint = MaterialTheme.ext.textMed) },
+                                onClick = { parentMenu = true },
+                            )
+                            DropdownMenu(expanded = parentMenu, onDismissRequest = { parentMenu = false }) {
+                                DropdownMenuItem(
+                                    text = { Text(topLevelLabel) },
+                                    onClick = { parentId = null; parentMenu = false },
+                                )
+                                parentChoices.forEach { candidate ->
+                                    DropdownMenuItem(
+                                        text = { Text(candidate.path) },
+                                        onClick = { parentId = candidate.id; parentMenu = false },
+                                    )
+                                }
+                            }
+                        }
+                    }
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         FolderDotColors.forEachIndexed { idx, swatch ->
                             val selected = idx == colorIndex
@@ -134,7 +170,7 @@ fun FoldersScreen(onBack: () -> Unit, viewModel: FoldersViewModel = hiltViewMode
                 }
             },
             confirmButton = {
-                TextButton(onClick = { viewModel.saveFolder(editing, name.trim(), colorIndex); creating = false; editing = null }, enabled = name.isNotBlank()) { Text(stringResource(R.string.action_save)) }
+                TextButton(onClick = { viewModel.saveFolder(editing, name.trim(), colorIndex, parentId); creating = false; editing = null }, enabled = name.isNotBlank()) { Text(stringResource(R.string.action_save)) }
             },
             dismissButton = { TextButton(onClick = { creating = false; editing = null }) { Text(stringResource(R.string.action_cancel)) } },
         )

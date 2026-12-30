@@ -1611,4 +1611,7 @@ Desde navegador: abre Gestor de contraseñas › Ajustes › Exportar contraseñ
     <string name="guide_sync_desktop_steps">Tessel Pass escribe bases de datos KeePass KDBX 4.1 estándar — con YubiKey, códigos TOTP, adjuntos y llaves de acceso — para abrir el mismo archivo en KeePassXC en Linux, macOS o Windows.</string>
 
     <string name="item_detail_linked_ref">Vinculado</string>
+
+    <string name="folders_parent">Carpeta superior</string>
+    <string name="folders_parent_top_level">Nivel superior</string>
 </resources>

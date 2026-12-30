@@ -762,7 +762,7 @@ private fun folderSections(state: VaultListUiState, items: List<VaultItem>): Lis
     val ids = state.folders.map { it.id }.toSet()
     state.folders.forEach { folder ->
         val group = items.filter { it.folderId == folder.id }
-        if (group.isNotEmpty()) add(Section("f-${folder.id}", UiText.Raw(folder.name), group, collapsible = true))
+        if (group.isNotEmpty()) add(Section("f-${folder.id}", UiText.Raw(folder.path), group, collapsible = true))
     }
     val loose = items.filter { it.folderId == null || it.folderId !in ids }
     if (loose.isNotEmpty()) add(Section(NO_FOLDER_KEY, uiText(R.string.vault_no_folder), loose, collapsible = true))

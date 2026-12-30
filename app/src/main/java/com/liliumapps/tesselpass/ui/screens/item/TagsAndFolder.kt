@@ -222,8 +222,8 @@ fun FolderPickerSheet(
     var query by rememberSaveable { mutableStateOf("") }
     val all = folders + listOfNotNull(newFolder)
     val q = query.trim()
-    val shown = if (q.isEmpty()) all else all.filter { it.name.contains(q, ignoreCase = true) }
-    val exact = all.any { it.name.equals(q, ignoreCase = true) }
+    val shown = if (q.isEmpty()) all else all.filter { it.name.contains(q, ignoreCase = true) || it.path.contains(q, ignoreCase = true) }
+    val exact = all.any { it.name.equals(q, ignoreCase = true) || it.path.equals(q, ignoreCase = true) }
 
     QpModalSheet(onDismiss = onDismiss) {
         Column(
@@ -267,18 +267,23 @@ fun FolderPickerSheet(
                 }
                 shown.forEach { folder ->
                     item {
-                        QpRow(
-                            title = folder.name,
-                            leading = { LeadingIcon(Icons.Filled.Folder) },
-                            trailing = {
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    if (folder.id == newFolder?.id) QpBadge(stringResource(R.string.folder_new_badge))
-                                    if (folder.id in readOnlyIds) ReadOnlyMark()
-                                    if (folder.id == selectedId) Icon(Icons.Filled.Check, contentDescription = stringResource(R.string.action_selected), tint = MaterialTheme.colorScheme.primary)
-                                }
-                            },
-                            onClick = { onSelect(folder.id); onDismiss() },
-                        )
+                        val parentPath = folder.path.substringBeforeLast(" / ", missingDelimiterValue = "").takeIf { folder.isNested }
+                        val indent = if (q.isEmpty()) (folder.depth.coerceAtMost(4) * 14).dp else 0.dp
+                        androidx.compose.foundation.layout.Box(Modifier.padding(start = indent)) {
+                            QpRow(
+                                title = folder.name,
+                                subtitle = parentPath,
+                                leading = { LeadingIcon(Icons.Filled.Folder) },
+                                trailing = {
+                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        if (folder.id == newFolder?.id) QpBadge(stringResource(R.string.folder_new_badge))
+                                        if (folder.id in readOnlyIds) ReadOnlyMark()
+                                        if (folder.id == selectedId) Icon(Icons.Filled.Check, contentDescription = stringResource(R.string.action_selected), tint = MaterialTheme.colorScheme.primary)
+                                    }
+                                },
+                                onClick = { onSelect(folder.id); onDismiss() },
+                            )
+                        }
                     }
                 }
             }
