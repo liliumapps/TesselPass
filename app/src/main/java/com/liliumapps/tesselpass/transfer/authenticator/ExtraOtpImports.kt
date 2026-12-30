@@ -79,6 +79,7 @@ object ExtraOtpImports {
                 kind = ImportedToken.Kind.HOTP,
                 algorithm = Totp.normalizeAlgorithm(query["algorithm"]),
                 digits = query["digits"]?.toIntOrNull() ?: 6,
+                counter = query["counter"]?.toLongOrNull()?.coerceAtLeast(0L) ?: 0L,
             )
         }
         val config = Totp.parseUri(trimmed) ?: return null
@@ -139,6 +140,7 @@ object ExtraOtpImports {
             algorithm = algo,
             digits = digits,
             period = period,
+            counter = obj.optLong("counter", 0L).coerceAtLeast(0L),
         )
     }
 
@@ -194,6 +196,7 @@ object ExtraOtpImports {
                 algorithm = algo,
                 digits = obj.optInt("Digits", 6),
                 period = obj.optInt("Period", 30),
+                counter = obj.optLong("Counter", 0L).coerceAtLeast(0L),
             )
         }
         return OtpImportFile(tokens, unreadable)

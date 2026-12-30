@@ -1463,4 +1463,7 @@ Dari peramban: buka Pengelola Kata Sandi › Setelan › Ekspor kata sandi (.csv
 
     <string name="folders_parent">Folder induk</string>
     <string name="folders_parent_top_level">Tingkat atas</string>
+
+    <string name="codes_hotp_counter">Kode penghitung · #%1$d</string>
+    <string name="codes_hotp_next">Buat kode berikutnya</string>
 </resources>

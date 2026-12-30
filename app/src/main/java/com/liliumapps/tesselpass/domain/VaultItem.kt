@@ -44,6 +44,8 @@ data class VaultItem(
     val totpPeriod: Int = 30,
     val totpAlgorithm: String = "SHA1",
     val totpSteam: Boolean = false,     // Steam Guard code (KeePassXC's encoder=steam)
+    /** Non-null when this item holds a counter-based HOTP secret (RFC 4226) instead of TOTP. */
+    val totpCounter: Long? = null,
     val tags: List<String> = emptyList(),
     val notes: String = "",
     val createdAt: Long = 0L,
@@ -70,6 +72,7 @@ data class VaultItem(
         get() = (fields["url"] ?: fields["endpoint"])?.takeIf { it.isNotBlank() }
 
     val hasTotp: Boolean get() = !totpSecret.isNullOrBlank()
+    val isHotp: Boolean get() = hasTotp && totpCounter != null && !totpSteam
 
     fun isExpired(now: Long): Boolean = expiresAt != null && expiresAt <= now
 

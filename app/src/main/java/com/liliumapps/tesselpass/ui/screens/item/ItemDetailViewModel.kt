@@ -110,6 +110,11 @@ class ItemDetailViewModel @Inject constructor(
         viewModelScope.launch { repository.toggleFavorite(id, now) }
     }
 
+    fun advanceHotp(now: Long) {
+        val id = itemId ?: return
+        viewModelScope.launch { repository.advanceHotp(id, now) }
+    }
+
     fun folderName(id: String?): String? = id?.let { folderId -> repository.folders.value.firstOrNull { it.id == folderId }?.path }
 
     /** The name of the template the item was made from, while the template exists. */

@@ -1522,4 +1522,7 @@ Per Browser-Export: Passwortmanager › Einstellungen › Passwörter exportiere
 
     <string name="folders_parent">Übergeordneter Ordner</string>
     <string name="folders_parent_top_level">Oberste Ebene</string>
+
+    <string name="codes_hotp_counter">Zählercode · #%1$d</string>
+    <string name="codes_hotp_next">Nächsten Code erzeugen</string>
 </resources>

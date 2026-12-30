@@ -23,6 +23,7 @@ data class ImportedToken(
     val digits: Int = 6,
     val period: Int = 30,
     val note: String = "",
+    val counter: Long = 0L,
 ) {
     enum class Kind { TOTP, STEAM, HOTP, UNSUPPORTED }
 
@@ -102,7 +103,6 @@ object OtpImport {
         val attached = mutableListOf<VaultItem>()
         for (token in file.tokens) {
             when {
-                token.kind == ImportedToken.Kind.HOTP -> counterBased++
                 !isSupported(token) -> unsupported++
                 else -> {
                     val key = secretKey(token.secretBase32)
@@ -189,12 +189,14 @@ object OtpImport {
 
     private fun attachToken(existing: VaultItem, token: ImportedToken, key: String, now: Long): VaultItem {
         val steam = token.kind == ImportedToken.Kind.STEAM
+        val hotp = token.kind == ImportedToken.Kind.HOTP
         return existing.copy(
             totpSecret = key,
             totpDigits = if (steam) Totp.STEAM_DIGITS else token.digits,
             totpPeriod = token.period,
             totpAlgorithm = if (steam) "SHA1" else token.algorithm,
             totpSteam = steam,
+            totpCounter = if (hotp) token.counter.coerceAtLeast(0L) else null,
             updatedAt = now,
         )
     }
@@ -205,12 +207,14 @@ object OtpImport {
 
     private fun isSupported(token: ImportedToken): Boolean = when (token.kind) {
         ImportedToken.Kind.TOTP -> token.algorithm in algorithms && token.digits in 4..9 && token.period in 1..86_400
+        ImportedToken.Kind.HOTP -> token.algorithm in algorithms && token.digits in 4..9 && token.counter >= 0L
         ImportedToken.Kind.STEAM -> token.period in 1..86_400
         else -> false
     }
 
     fun toItem(token: ImportedToken, fallbackTitle: String, now: Long): VaultItem {
         val steam = token.kind == ImportedToken.Kind.STEAM
+        val hotp = token.kind == ImportedToken.Kind.HOTP
         return VaultItem(
             type = ItemType.LOGIN,
             title = token.issuer.trim().ifBlank { token.account.trim() }.ifBlank { fallbackTitle },
@@ -220,6 +224,7 @@ object OtpImport {
             totpPeriod = token.period,
             totpAlgorithm = if (steam) "SHA1" else token.algorithm,
             totpSteam = steam,
+            totpCounter = if (hotp) token.counter.coerceAtLeast(0L) else null,
             notes = token.note.trim(),
             createdAt = now,
             updatedAt = now,

@@ -56,11 +56,13 @@ class OtpImportPlanTest {
             ),
         )
         val plan = OtpImport.plan(file, emptyList(), "Fallback", now = 0L)
-        assertEquals(1, plan.counterBased)
+        assertEquals(0, plan.counterBased)
         assertEquals(4, plan.unsupported)
-        assertEquals(1, plan.items.size)
-        assertTrue(plan.items.single().totpSteam)
-        assertEquals(5, plan.items.single().totpDigits)
+        assertEquals(2, plan.items.size)
+        assertTrue(plan.items[0].isHotp)
+        assertEquals(0L, plan.items[0].totpCounter)
+        assertTrue(plan.items[1].totpSteam)
+        assertEquals(5, plan.items[1].totpDigits)
     }
 
     @Test

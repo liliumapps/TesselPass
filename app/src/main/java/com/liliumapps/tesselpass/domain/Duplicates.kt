@@ -39,6 +39,7 @@ object Duplicates {
             totpPeriod = if (takeTotp) other.totpPeriod else acc.totpPeriod,
             totpAlgorithm = if (takeTotp) other.totpAlgorithm else acc.totpAlgorithm,
             totpSteam = if (takeTotp) other.totpSteam else acc.totpSteam,
+            totpCounter = if (takeTotp) other.totpCounter else acc.totpCounter,
         )
         // Merge linked apps together with their pinned signing certificates.
         val existingApps = AppLinks.appIds(merged).toSet()

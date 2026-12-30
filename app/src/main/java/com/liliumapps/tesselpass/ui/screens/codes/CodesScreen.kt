@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -58,6 +59,7 @@ fun VaultItem.totpConfig() = Totp.Config(
     periodSeconds = totpPeriod,
     algorithm = totpAlgorithm,
     steam = totpSteam,
+    counter = totpCounter,
 )
 
 /** "482 913" / "48 29 13 7". */
@@ -135,12 +137,24 @@ fun CodesScreen(
                             overflow = TextOverflow.Ellipsis,
                         )
                         Text(groupCode(code), style = CodeStyle.copy(color = MaterialTheme.ext.textHigh), modifier = Modifier.sensitiveData())
-                        if (seconds <= 5) {
+                        if (item.isHotp) {
+                            Text(
+                                stringResource(R.string.codes_hotp_counter, item.totpCounter ?: 0L),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.ext.textLow,
+                            )
+                        } else if (seconds <= 5) {
                             val next = Totp.generate(config, now + seconds * 1000L)
                             Text(stringResource(R.string.codes_next, groupCode(next)), style = SecretStyle.copy(color = MaterialTheme.ext.textLow, fontSize = MaterialTheme.typography.bodySmall.fontSize), modifier = Modifier.sensitiveData())
                         }
                     }
-                    CountdownRing(fraction = Totp.progress(config, now), secondsLeft = seconds, size = 36.dp)
+                    if (item.isHotp) {
+                        IconButton(onClick = { viewModel.advanceHotp(item.id) }) {
+                            Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.codes_hotp_next), tint = MaterialTheme.colorScheme.primary)
+                        }
+                    } else {
+                        CountdownRing(fraction = Totp.progress(config, now), secondsLeft = seconds, size = 36.dp)
+                    }
                 }
             }
             item {

@@ -1522,4 +1522,7 @@ Tarayıcıdan: Parola Yöneticisi › Ayarlar › Parolaları dışa aktar (.csv
 
     <string name="folders_parent">Üst klasör</string>
     <string name="folders_parent_top_level">Üst düzey</string>
+
+    <string name="codes_hotp_counter">Sayaç kodu · #%1$d</string>
+    <string name="codes_hotp_next">Sonraki kodu oluştur</string>
 </resources>

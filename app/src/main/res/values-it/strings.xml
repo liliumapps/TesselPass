@@ -1578,4 +1578,7 @@ Da un browser: Gestore delle password › Impostazioni › Esporta password (.cs
 
     <string name="folders_parent">Cartella superiore</string>
     <string name="folders_parent_top_level">Livello principale</string>
+
+    <string name="codes_hotp_counter">Codice a contatore · #%1$d</string>
+    <string name="codes_hotp_next">Genera codice successivo</string>
 </resources>

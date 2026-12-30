@@ -1614,4 +1614,7 @@ Desde navegador: abre Gestor de contraseñas › Ajustes › Exportar contraseñ
 
     <string name="folders_parent">Carpeta superior</string>
     <string name="folders_parent_top_level">Nivel superior</string>
+
+    <string name="codes_hotp_counter">Código de contador · #%1$d</string>
+    <string name="codes_hotp_next">Generar siguiente código</string>
 </resources>

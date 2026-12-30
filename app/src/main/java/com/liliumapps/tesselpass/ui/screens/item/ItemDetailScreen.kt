@@ -47,6 +47,7 @@ import androidx.compose.material.icons.filled.EventBusy
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PictureAsPdf
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
@@ -260,10 +261,24 @@ fun ItemDetailScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Column(Modifier.weight(1f)) {
-                                    Text(stringResource(R.string.item_detail_one_time_code), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.ext.textLow)
+                                    Text(
+                                        if (item.isHotp) {
+                                            stringResource(R.string.codes_hotp_counter, item.totpCounter ?: 0L)
+                                        } else {
+                                            stringResource(R.string.item_detail_one_time_code)
+                                        },
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.ext.textLow,
+                                    )
                                     Text(groupCode(code), style = CodeStyle.copy(color = MaterialTheme.ext.textHigh), modifier = Modifier.sensitiveData())
                                 }
-                                CountdownRing(Totp.progress(config, now), Totp.secondsRemaining(config, now), size = 36.dp)
+                                if (item.isHotp) {
+                                    IconButton(onClick = { viewModel.advanceHotp(System.currentTimeMillis()) }) {
+                                        Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.codes_hotp_next), tint = MaterialTheme.colorScheme.primary)
+                                    }
+                                } else {
+                                    CountdownRing(Totp.progress(config, now), Totp.secondsRemaining(config, now), size = 36.dp)
+                                }
                             }
                         }
                     }

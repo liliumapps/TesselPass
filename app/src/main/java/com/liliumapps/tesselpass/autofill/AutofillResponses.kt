@@ -215,6 +215,7 @@ class AutofillResponses(private val context: Context) {
         periodSeconds = item.totpPeriod,
         algorithm = item.totpAlgorithm,
         steam = item.totpSteam,
+        counter = item.totpCounter,
     )
 
     // ---- Presentations ---------------------------------------------------------------

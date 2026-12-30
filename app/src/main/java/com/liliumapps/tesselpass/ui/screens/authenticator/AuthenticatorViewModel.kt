@@ -13,9 +13,11 @@ import com.liliumapps.tesselpass.domain.VaultItem
 import com.liliumapps.tesselpass.util.SecureClipboard
 import javax.inject.Inject
 
+import kotlinx.coroutines.launch
+
 @HiltViewModel
 class AuthenticatorViewModel @Inject constructor(
-    repository: VaultRepository,
+    private val repository: VaultRepository,
     settingsRepository: SettingsRepository,
     private val clipboard: SecureClipboard,
 ) : ViewModel() {
@@ -32,5 +34,9 @@ class AuthenticatorViewModel @Inject constructor(
 
     fun copy(text: String) {
         clipboard.copy(text, sensitive = true, clearAfterSeconds = clipboardSeconds.value)
+    }
+
+    fun advanceHotp(itemId: String) {
+        viewModelScope.launch { repository.advanceHotp(itemId, System.currentTimeMillis()) }
     }
 }

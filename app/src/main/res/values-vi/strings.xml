@@ -1463,4 +1463,7 @@ Từ trình duyệt: Trình quản lý mật khẩu › Cài đặt › Xuất m
 
     <string name="folders_parent">Thư mục cha</string>
     <string name="folders_parent_top_level">Cấp cao nhất</string>
+
+    <string name="codes_hotp_counter">Mã bộ đếm · #%1$d</string>
+    <string name="codes_hotp_next">Tạo mã tiếp theo</string>
 </resources>

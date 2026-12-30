@@ -1578,4 +1578,7 @@ Depuis un navigateur : Gestionnaire de mots de passe › Paramètres › Exporte
 
     <string name="folders_parent">Dossier parent</string>
     <string name="folders_parent_top_level">Niveau supérieur</string>
+
+    <string name="codes_hotp_counter">Code par compteur · #%1$d</string>
+    <string name="codes_hotp_next">Générer le code suivant</string>
 </resources>

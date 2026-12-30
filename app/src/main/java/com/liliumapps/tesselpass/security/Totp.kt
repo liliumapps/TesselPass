@@ -24,11 +24,14 @@ object Totp {
         val account: String = "",
         /** Steam Guard: the same HMAC, written in [STEAM_ALPHABET] instead of decimal digits. */
         val steam: Boolean = false,
+        /** Non-null for RFC 4226 counter-based HOTP; null for time-based TOTP. */
+        val counter: Long? = null,
     ) {
         // Clamp to sane RFC bounds so a malformed secret/URI can never divide-by-zero or
         // overflow Int in 10^digits.
         val safeDigits: Int get() = digits.coerceIn(4, 9)
         val safePeriod: Int get() = periodSeconds.coerceAtLeast(1)
+        val isHotp: Boolean get() = counter != null && !steam
     }
 
     /** Steam Guard's code alphabet, as in KeePassXC and the Steam app. */
@@ -37,13 +40,22 @@ object Totp {
     /** Steam Guard codes have five characters. */
     const val STEAM_DIGITS = 5
 
-    /** Generate the current code for [config] at [timeMillis]. */
+    /** Generate the current code for [config] at [timeMillis] (or using [Config.counter] for HOTP). */
     fun generate(config: Config, timeMillis: Long): String {
+        if (config.isHotp) return generateHotp(config, config.counter ?: 0L)
         val key = Base32.decode(config.secretBase32)
         if (key.isEmpty()) return "".padStart(config.safeDigits, '0')
         val counter = timeMillis / 1000L / config.safePeriod
         val binary = truncate(key, counter, macAlgo(config.algorithm))
         return if (config.steam) steamCode(binary, config.safeDigits) else decimalCode(binary, config.safeDigits)
+    }
+
+    /** Generate an RFC 4226 HOTP code for [config] at [counter]. */
+    fun generateHotp(config: Config, counter: Long = config.counter ?: 0L): String {
+        val key = Base32.decode(config.secretBase32)
+        if (key.isEmpty()) return "".padStart(config.safeDigits, '0')
+        val binary = truncate(key, counter.coerceAtLeast(0L), macAlgo(config.algorithm))
+        return decimalCode(binary, config.safeDigits)
     }
 
     /** Seconds remaining in the current step. */
@@ -111,7 +123,7 @@ object Totp {
             val uri = URI(trimmed)
             if (!uri.scheme.equals("otpauth", ignoreCase = true)) return null
             val host = uri.host?.lowercase()
-            if (host != "totp" && host != "steam") return null
+            if (host != "totp" && host != "steam" && host != "hotp") return null
             val query = parseQuery(uri.rawQuery.orEmpty())
             // KeePassXC marks Steam Guard codes with an encoder; any other encoder is unknown.
             val encoder = query["encoder"]?.lowercase()
@@ -119,6 +131,11 @@ object Totp {
             val secret = query["secret"]?.replace(" ", "")?.uppercase()
                 ?.takeIf { isValidSecret(it) }
                 ?: return null
+            val hotpCounter = if (host == "hotp") {
+                query["counter"]?.toLongOrNull()?.takeIf { it >= 0L } ?: return null
+            } else {
+                null
+            }
             val label = uri.path?.trimStart('/') ?: ""
             val (labelIssuer, account) = if (label.contains(":")) {
                 val parts = label.split(":", limit = 2)
@@ -128,8 +145,8 @@ object Totp {
             }
             val issuer = query["issuer"] ?: labelIssuer
             val digits = query["digits"]?.toIntOrNull()
-            val steam = encoder == "steam" || host == "steam" ||
-                (issuer.equals("Steam", ignoreCase = true) && (digits == null || digits == STEAM_DIGITS))
+            val steam = hotpCounter == null && (encoder == "steam" || host == "steam" ||
+                (issuer.equals("Steam", ignoreCase = true) && (digits == null || digits == STEAM_DIGITS)))
             Config(
                 secretBase32 = secret,
                 digits = digits ?: if (steam) STEAM_DIGITS else 6,
@@ -138,6 +155,7 @@ object Totp {
                 issuer = issuer,
                 account = account,
                 steam = steam,
+                counter = hotpCounter,
             )
         } catch (e: Exception) {
             null
@@ -163,13 +181,22 @@ object Totp {
         val issuer = encode(config.issuer)
         val label = if (config.account.isBlank()) issuer else "$issuer:${encode(config.account)}"
         return buildString {
-            append("otpauth://totp/").append(label)
-            append("?secret=").append(config.secretBase32.replace(" ", "").uppercase())
-            append("&period=").append(config.safePeriod)
-            append("&digits=").append(config.safeDigits)
-            if (config.issuer.isNotBlank()) append("&issuer=").append(issuer)
-            if (config.steam) append("&encoder=steam")
-            append("&algorithm=").append(normalizeAlgorithm(config.algorithm))
+            if (config.isHotp) {
+                append("otpauth://hotp/").append(label)
+                append("?secret=").append(config.secretBase32.replace(" ", "").uppercase())
+                append("&counter=").append((config.counter ?: 0L).coerceAtLeast(0L))
+                append("&digits=").append(config.safeDigits)
+                if (config.issuer.isNotBlank()) append("&issuer=").append(issuer)
+                append("&algorithm=").append(normalizeAlgorithm(config.algorithm))
+            } else {
+                append("otpauth://totp/").append(label)
+                append("?secret=").append(config.secretBase32.replace(" ", "").uppercase())
+                append("&period=").append(config.safePeriod)
+                append("&digits=").append(config.safeDigits)
+                if (config.issuer.isNotBlank()) append("&issuer=").append(issuer)
+                if (config.steam) append("&encoder=steam")
+                append("&algorithm=").append(normalizeAlgorithm(config.algorithm))
+            }
         }
     }
 

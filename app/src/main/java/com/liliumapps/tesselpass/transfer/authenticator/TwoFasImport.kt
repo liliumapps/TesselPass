@@ -85,6 +85,7 @@ object TwoFasImport {
             algorithm = otp.text("algorithm").ifEmpty { "SHA1" }.uppercase(),
             digits = otp.optInt("digits", 6),
             period = otp.optInt("period", 30),
+            counter = otp.optLong("counter", 0L).coerceAtLeast(0L),
         )
     }
 }

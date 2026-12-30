@@ -157,6 +157,7 @@ object AegisImport {
             digits = info.optInt("digits", 6),
             period = info.optInt("period", 30),
             note = entry.text("note"),
+            counter = info.optLong("counter", 0L).coerceAtLeast(0L),
         )
     }
 }

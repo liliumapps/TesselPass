@@ -1640,4 +1640,7 @@
 
     <string name="folders_parent">Родительская папка</string>
     <string name="folders_parent_top_level">Верхний уровень</string>
+
+    <string name="codes_hotp_counter">Код по счётчику · #%1$d</string>
+    <string name="codes_hotp_next">Следующий код</string>
 </resources>

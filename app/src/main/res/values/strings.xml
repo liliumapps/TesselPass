@@ -1955,4 +1955,7 @@ From a browser export: open Password Manager › Settings › Export passwords (
 
     <string name="folders_parent">Parent folder</string>
     <string name="folders_parent_top_level">Top level</string>
+
+    <string name="codes_hotp_counter">Counter code · #%1$d</string>
+    <string name="codes_hotp_next">Generate next code</string>
 </resources>

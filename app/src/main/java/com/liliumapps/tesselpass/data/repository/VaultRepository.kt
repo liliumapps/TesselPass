@@ -180,6 +180,15 @@ class VaultRepository @Inject constructor(
         mutateLocked { VaultDocument.setFavorite(it, id, !item.favorite, Instant.ofEpochMilli(now)) }
     }
 
+    /** Advance an HOTP item's counter by 1 and persist it in KDBX. */
+    suspend fun advanceHotp(id: String, now: Long): VaultItem? = mutex.withLock {
+        val item = getById(id) ?: return@withLock null
+        val counter = item.totpCounter ?: return@withLock item
+        val next = item.copy(totpCounter = counter + 1L, updatedAt = now)
+        mutateLocked { VaultDocument.upsertItem(it, next, Instant.ofEpochMilli(now)) }
+        next
+    }
+
     // ---- Many items at once ---------------------------------------------------------
     // One write each, so a selection of fifty items is saved (and re-encrypted) once.
 

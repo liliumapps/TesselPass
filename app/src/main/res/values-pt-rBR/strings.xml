@@ -1614,4 +1614,7 @@ De um navegador: Gerenciador de senhas › Configurações › Exportar senhas (
 
     <string name="folders_parent">Pasta principal</string>
     <string name="folders_parent_top_level">Nível superior</string>
+
+    <string name="codes_hotp_counter">Código por contador · #%1$d</string>
+    <string name="codes_hotp_next">Gerar próximo código</string>
 </resources>

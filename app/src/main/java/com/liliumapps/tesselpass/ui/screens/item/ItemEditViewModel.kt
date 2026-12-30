@@ -50,6 +50,7 @@ data class ItemEditUiState(
     val totpPeriod: Int = 30,
     val totpAlgorithm: String = "SHA1",
     val totpSteam: Boolean = false,
+    val totpCounter: Long? = null,
     val totpError: UiText? = null,
     val folders: List<Folder> = emptyList(),
     /** Tags already used in this vault, most used first. */
@@ -139,6 +140,7 @@ class ItemEditViewModel @Inject constructor(
                     totpPeriod = item.totpPeriod,
                     totpAlgorithm = item.totpAlgorithm,
                     totpSteam = item.totpSteam,
+                    totpCounter = item.totpCounter,
                     folders = folders,
                     knownTags = knownTags,
                     knownFieldNames = knownFieldNames,
@@ -309,6 +311,7 @@ class ItemEditViewModel @Inject constructor(
                 totpPeriod = 30,
                 totpAlgorithm = "SHA1",
                 totpSteam = false,
+                totpCounter = null,
                 totpError = null,
             )
             return
@@ -322,6 +325,7 @@ class ItemEditViewModel @Inject constructor(
                     totpPeriod = config.safePeriod,
                     totpAlgorithm = config.algorithm,
                     totpSteam = config.steam,
+                    totpCounter = config.counter,
                     totpError = null,
                 )
             } else {
@@ -339,6 +343,7 @@ class ItemEditViewModel @Inject constructor(
                 totpPeriod = 30,
                 totpAlgorithm = "SHA1",
                 totpSteam = false,
+                totpCounter = null,
                 totpError = if (Totp.isValidSecret(cleaned)) null else uiText(R.string.item_edit_totp_invalid_secret),
             )
         }
@@ -414,6 +419,7 @@ class ItemEditViewModel @Inject constructor(
             totpPeriod = s.totpPeriod,
             totpAlgorithm = s.totpAlgorithm,
             totpSteam = s.totpSteam,
+            totpCounter = s.totpCounter,
             tags = s.tags,
             notes = s.notes,
             createdAt = existing?.createdAt ?: now,

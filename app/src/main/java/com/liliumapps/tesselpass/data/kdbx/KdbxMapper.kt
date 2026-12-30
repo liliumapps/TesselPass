@@ -64,10 +64,21 @@ object KdbxMapper {
     private const val KEEPASS_OTP_LENGTH = "TimeOtp-Length"
     private const val KEEPASS_OTP_PERIOD = "TimeOtp-Period"
     private const val KEEPASS_OTP_ALGORITHM = "TimeOtp-Algorithm"
+    private const val KEEPASS_HOTP_BASE32 = "HmacOtp-Secret-Base32"
+    private const val KEEPASS_HOTP_HEX = "HmacOtp-Secret-Hex"
+    private const val KEEPASS_HOTP_BASE64 = "HmacOtp-Secret-Base64"
+    private const val KEEPASS_HOTP_TEXT = "HmacOtp-Secret"
+    private const val KEEPASS_HOTP_COUNTER = "HmacOtp-Counter"
+    private const val KEEPASS_HOTP_LENGTH = "HmacOtp-Length"
+    private const val KEEPASS_HOTP_ALGORITHM = "HmacOtp-Algorithm"
 
     private val keepassTotpAttributes = setOf(
         KEEPASS_OTP_BASE32, KEEPASS_OTP_HEX, KEEPASS_OTP_BASE64, KEEPASS_OTP_TEXT,
         KEEPASS_OTP_LENGTH, KEEPASS_OTP_PERIOD, KEEPASS_OTP_ALGORITHM,
+    )
+    private val keepassHotpAttributes = setOf(
+        KEEPASS_HOTP_BASE32, KEEPASS_HOTP_HEX, KEEPASS_HOTP_BASE64, KEEPASS_HOTP_TEXT,
+        KEEPASS_HOTP_COUNTER, KEEPASS_HOTP_LENGTH, KEEPASS_HOTP_ALGORITHM,
     )
 
     // ---- Entry -> item --------------------------------------------------------------
@@ -119,6 +130,7 @@ object KdbxMapper {
             totpPeriod = config?.periodSeconds ?: 30,
             totpAlgorithm = config?.algorithm ?: "SHA1",
             totpSteam = config?.steam == true,
+            totpCounter = config?.counter,
             tags = entry.tags,
             notes = attributes[KdbxField.NOTES]?.content.orEmpty(),
             createdAt = created,
@@ -246,6 +258,19 @@ object KdbxMapper {
                 algorithm = Totp.normalizeAlgorithm(attributes[KEEPASS_OTP_ALGORITHM]?.content),
             )
             return config to keepassTotpAttributes.filterTo(mutableSetOf()) { it in attributes }
+        }
+        val keepassHotpSecret = attributes[KEEPASS_HOTP_BASE32]?.content?.replace(" ", "")?.uppercase()
+            ?: attributes[KEEPASS_HOTP_HEX]?.content?.let(::hexToBase32)
+            ?: attributes[KEEPASS_HOTP_BASE64]?.content?.let(::base64ToBase32)
+            ?: attributes[KEEPASS_HOTP_TEXT]?.content?.let { Base32.encode(it.toByteArray(Charsets.UTF_8)) }
+        if (keepassHotpSecret != null && Totp.isValidSecret(keepassHotpSecret)) {
+            val config = Totp.Config(
+                secretBase32 = keepassHotpSecret,
+                digits = attributes[KEEPASS_HOTP_LENGTH]?.content?.trim()?.toIntOrNull() ?: 6,
+                algorithm = Totp.normalizeAlgorithm(attributes[KEEPASS_HOTP_ALGORITHM]?.content),
+                counter = attributes[KEEPASS_HOTP_COUNTER]?.content?.trim()?.toLongOrNull()?.coerceAtLeast(0L) ?: 0L,
+            )
+            return config to keepassHotpAttributes.filterTo(mutableSetOf()) { it in attributes }
         }
         return null
     }
@@ -398,6 +423,7 @@ object KdbxMapper {
                 issuer = item.title,
                 account = item.fields["username"].orEmpty(),
                 steam = item.totpSteam,
+                counter = item.totpCounter,
             )
             fields[OTP] = protected(Totp.toUri(config))
         }

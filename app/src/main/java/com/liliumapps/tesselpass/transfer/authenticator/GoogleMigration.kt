@@ -84,6 +84,7 @@ object GoogleMigration {
         var algorithm = 0
         var digits = 0
         var type = 0
+        var counter = 0L
         try {
             while (reader.hasMore()) {
                 val (field, wire) = reader.tag()
@@ -97,6 +98,7 @@ object GoogleMigration {
                     field == 4 && wire == VARINT -> algorithm = reader.varint().toInt()
                     field == 5 && wire == VARINT -> digits = reader.varint().toInt()
                     field == 6 && wire == VARINT -> type = reader.varint().toInt()
+                    field == 7 && wire == VARINT -> counter = reader.varint().coerceAtLeast(0L)
                     else -> reader.skip(wire)
                 }
             }
@@ -127,7 +129,7 @@ object GoogleMigration {
                 else -> -1
             }
             val base32 = Base32.encode(secret)
-            return ImportedToken(issuer = issuer.trim(), account = account, secretBase32 = base32, kind = kind, algorithm = algo, digits = length)
+            return ImportedToken(issuer = issuer.trim(), account = account, secretBase32 = base32, kind = kind, algorithm = algo, digits = length, counter = counter)
         } finally {
             secret.fill(0)
         }
