@@ -96,6 +96,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -249,15 +255,18 @@ private val installedAppIconCache = LruCache<String, CachedAppIcon>(96)
 @Composable
 private fun rememberInstalledAppIcon(packageName: String): ImageBitmap? {
     val context = LocalContext.current
-    return remember(packageName) {
-        val cached = installedAppIconCache.get(packageName)
-        if (cached != null) return@remember cached.bitmap
-        val resolved = runCatching {
-            context.packageManager.getApplicationIcon(packageName).toBitmap(width = 96, height = 96).asImageBitmap()
-        }.getOrNull()
-        installedAppIconCache.put(packageName, CachedAppIcon(resolved))
-        resolved
+    var icon by remember(packageName) { mutableStateOf(installedAppIconCache.get(packageName)) }
+    LaunchedEffect(packageName) {
+        if (icon != null) return@LaunchedEffect
+        // Reading and drawing another app's icon can take several frames; the list keeps scrolling.
+        icon = withContext(Dispatchers.IO) {
+            val bitmap = runCatching {
+                context.packageManager.getApplicationIcon(packageName).toBitmap(width = 96, height = 96).asImageBitmap()
+            }.getOrNull()
+            CachedAppIcon(bitmap).also { installedAppIconCache.put(packageName, it) }
+        }
     }
+    return icon?.bitmap
 }
 
 /** A custom icon's image, decoded once per icon; null when it isn't a readable image. */
