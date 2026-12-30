@@ -1,12 +1,12 @@
 package com.liliumapps.tesselpass.transfer.importers
 
 import com.liliumapps.tesselpass.credentials.Passkey
-import com.liliumapps.tesselpass.credentials.Passkeys
 import com.liliumapps.tesselpass.domain.CustomField
 import com.liliumapps.tesselpass.domain.ItemType
 import com.liliumapps.tesselpass.domain.VaultItem
 import com.liliumapps.tesselpass.transfer.importers.PasswordFileImport.folderCache
 import com.liliumapps.tesselpass.transfer.importers.PasswordFileImport.folderFor
+import com.liliumapps.tesselpass.transfer.importers.PasswordFileImport.objects
 import com.liliumapps.tesselpass.transfer.importers.PasswordFileImport.optText
 import com.liliumapps.tesselpass.transfer.importers.PasswordFileImport.parseTotp
 import org.json.JSONObject
@@ -52,7 +52,7 @@ object ProtonPassImport {
         )
     }
 
-    private fun parseItem(raw: JSONObject, folderId: String?, nowMillis: Long): VaultItem? {
+    private fun parseItem(raw: JSONObject, folderId: String?, nowMillis: Long): List<VaultItem>? {
         val data = raw.optJSONObject("data") ?: return null
         val metadata = data.optJSONObject("metadata") ?: JSONObject()
         val content = data.optJSONObject("content") ?: JSONObject()
@@ -65,7 +65,7 @@ object ProtonPassImport {
         val fields = linkedMapOf<String, String>()
         val customFields = mutableListOf<CustomField>()
         var totpRaw: String? = null
-        var passkey: Passkey? = null
+        val passkeys = mutableListOf<Passkey>()
 
         val itemType = when (type) {
             "login" -> {
@@ -81,7 +81,7 @@ object ProtonPassImport {
                 urls.firstOrNull()?.let { fields["url"] = it }
                 urls.drop(1).forEachIndexed { idx, extra -> customFields += CustomField("KP2A_URL_${idx + 1}", extra) }
 
-                content.optJSONArray("passkeys")?.optJSONObject(0)?.let { pk ->
+                content.optJSONArray("passkeys").objects().forEach { pk ->
                     val rpId = pk.optText("domain").trim()
                     val credId = pk.optText("credentialId").trim()
                     val keyB64 = pk.optText("key").trim()
@@ -92,7 +92,7 @@ object ProtonPassImport {
                             val pem = "-----BEGIN PRIVATE KEY-----\n" +
                                 Base64.getMimeEncoder(64, "\n".toByteArray()).encodeToString(der) +
                                 "\n-----END PRIVATE KEY-----"
-                            passkey = Passkey(
+                            passkeys += Passkey(
                                 rpId = rpId.lowercase(),
                                 username = pk.optText("userName").ifBlank { user },
                                 credentialId = credId.trimEnd('='),
@@ -149,7 +149,7 @@ object ProtonPassImport {
         }
 
         val totp = parseTotp(totpRaw)
-        var item = VaultItem(
+        val item = VaultItem(
             type = itemType,
             title = title.ifBlank { fields["username"] ?: "Imported" },
             folderId = folderId,
@@ -166,7 +166,6 @@ object ProtonPassImport {
             updatedAt = updated,
             passwordUpdatedAt = updated,
         )
-        passkey?.let { item = Passkeys.withPasskey(item, it, updated) }
-        return item
+        return ImportPasskeys.attach(item, passkeys, updated)
     }
 }

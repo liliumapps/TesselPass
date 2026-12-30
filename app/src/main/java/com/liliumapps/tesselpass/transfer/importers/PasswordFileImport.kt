@@ -235,6 +235,8 @@ object PasswordFileImport {
 
     internal fun JSONObject.optText(key: String): String = if (isNull(key)) "" else optString(key)
     internal fun JSONObject.optTextOrNull(key: String): String? = if (isNull(key)) null else optString(key).takeIf { it.isNotEmpty() }
+    internal fun JSONArray?.objects(): List<JSONObject> =
+        if (this == null) emptyList() else (0 until length()).mapNotNull(::optJSONObject)
     internal fun JSONArray.optText(index: Int): String? = if (isNull(index)) null else optString(index)
 
     internal fun folderCache(): MutableMap<String, Folder> = linkedMapOf()

@@ -2,13 +2,13 @@ package com.liliumapps.tesselpass.transfer.importers
 
 import app.keemobile.kotpass.database.header.KdfParameters
 import com.liliumapps.tesselpass.credentials.Passkey
-import com.liliumapps.tesselpass.credentials.Passkeys
 import com.liliumapps.tesselpass.data.kdbx.KdbxKdf
 import com.liliumapps.tesselpass.domain.CustomField
 import com.liliumapps.tesselpass.domain.Folder
 import com.liliumapps.tesselpass.domain.ItemType
 import com.liliumapps.tesselpass.domain.VaultItem
 import com.liliumapps.tesselpass.security.Pbkdf2
+import com.liliumapps.tesselpass.transfer.importers.PasswordFileImport.objects
 import com.liliumapps.tesselpass.transfer.importers.PasswordFileImport.optText
 import com.liliumapps.tesselpass.transfer.importers.PasswordFileImport.parseTotp
 import okio.ByteString.Companion.toByteString
@@ -182,8 +182,7 @@ object BitwardenImport {
             if (items.size >= PasswordFileImport.MAX_ITEMS) break
             val obj = rawItems.optJSONObject(i)
             if (obj == null) { skipped++; continue }
-            val parsed = parseItem(obj, folderIdMap, nowMillis)
-            if (parsed == null) skipped++ else items += parsed
+            items += parseItem(obj, folderIdMap, nowMillis)
         }
         val usedFolderIds = items.mapNotNullTo(mutableSetOf()) { it.folderId }
         return ParsedVaultImport(
@@ -195,7 +194,7 @@ object BitwardenImport {
         )
     }
 
-    private fun parseItem(obj: JSONObject, folders: Map<String, Folder>, nowMillis: Long): VaultItem? {
+    private fun parseItem(obj: JSONObject, folders: Map<String, Folder>, nowMillis: Long): List<VaultItem> {
         val bwType = obj.optInt("type", 1)
         val title = obj.optText("name").trim()
         val notes = obj.optText("notes")
@@ -216,7 +215,7 @@ object BitwardenImport {
 
         val fields = linkedMapOf<String, String>()
         var totpRaw: String? = null
-        var passkey: Passkey? = null
+        val passkeys = mutableListOf<Passkey>()
 
         val itemType = when (bwType) {
             1 -> {
@@ -235,7 +234,7 @@ object BitwardenImport {
                     uris.drop(1).forEachIndexed { idx, extra -> customFields += CustomField("KP2A_URL_${idx + 1}", extra) }
 
                     // Bitwarden FIDO2 passkey export
-                    login.optJSONArray("fido2Credentials")?.optJSONObject(0)?.let { pk ->
+                    login.optJSONArray("fido2Credentials").objects().forEach { pk ->
                         val rpId = pk.optText("rpId").trim()
                         val credId = ImportPasskeys.bitwardenCredentialId(pk.optText("credentialId"))
                         val keyValue = pk.optText("keyValue").trim()
@@ -248,7 +247,7 @@ object BitwardenImport {
                                 }.getOrNull()
                             }
                             if (pem != null) {
-                                passkey = Passkey(
+                                passkeys += Passkey(
                                     rpId = rpId.lowercase(),
                                     username = pk.optText("userName").ifBlank { fields["username"].orEmpty() },
                                     credentialId = credId,
@@ -312,7 +311,7 @@ object BitwardenImport {
             customFields += CustomField("TOTP", totpRaw, secret = true)
         }
 
-        var item = VaultItem(
+        val item = VaultItem(
             type = itemType,
             title = title.ifBlank { fields["username"] ?: "Imported" },
             folderId = folderId,
@@ -330,8 +329,7 @@ object BitwardenImport {
             updatedAt = nowMillis,
             passwordUpdatedAt = nowMillis,
         )
-        passkey?.let { item = Passkeys.withPasskey(item, it, nowMillis) }
-        return item
+        return ImportPasskeys.attach(item, passkeys, nowMillis)
     }
 
     private fun utf8(chars: CharArray): ByteArray {

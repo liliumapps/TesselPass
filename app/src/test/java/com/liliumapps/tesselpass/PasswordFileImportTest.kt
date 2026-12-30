@@ -392,6 +392,26 @@ class PasswordFileImportTest {
         assertEquals(null, ImportPasskeys.bitwardenCredentialId("not an id!"))
     }
 
+    @Test
+    fun everyPasskeyOfALoginIsImported() {
+        val json = """
+            {"encrypted": false, "items": [{"type": 1, "name": "GitHub", "login": {
+              "username": "alice", "password": "pw", "uris": [{"uri": "https://github.com"}],
+              "fido2Credentials": [
+                {"rpId": "github.com", "credentialId": "b64.AQID", "userHandle": "dXNlcg", "userName": "alice", "keyValue": "MIIB"},
+                {"rpId": "github.com", "credentialId": "b64.BAUG", "userHandle": "dXNlcg", "userName": "bob", "keyValue": "MIIC"}
+              ]
+            }}]}
+        """.trimIndent()
+        val items = parse(json).items
+        assertEquals(listOf("AQID", "BAUG"), items.map { Passkeys.of(it)!!.credentialId })
+        assertEquals("pw", items[0].fields["password"])
+        assertEquals(mapOf("username" to "bob", "url" to "https://github.com"), items[1].fields)
+    }
+
+    private fun parse(text: String, fileName: String = "export.json") =
+        (PasswordFileImport.read(text.toByteArray(), fileName, 1_000L) as FileImportState.Ready).parsed
+
     private fun buildZip(vararg entries: Pair<String, ByteArray>): ByteArray {
         val out = ByteArrayOutputStream()
         ZipOutputStream(out).use { zos ->

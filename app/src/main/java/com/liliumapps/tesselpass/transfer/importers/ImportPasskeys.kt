@@ -1,6 +1,10 @@
 package com.liliumapps.tesselpass.transfer.importers
 
+import com.liliumapps.tesselpass.credentials.Passkey
+import com.liliumapps.tesselpass.credentials.Passkeys
 import com.liliumapps.tesselpass.credentials.WebAuthn
+import com.liliumapps.tesselpass.domain.ItemType
+import com.liliumapps.tesselpass.domain.VaultItem
 import java.nio.ByteBuffer
 import java.util.UUID
 
@@ -23,6 +27,30 @@ internal object ImportPasskeys {
                 WebAuthn.b64(ByteBuffer.allocate(16).putLong(guid.mostSignificantBits).putLong(guid.leastSignificantBits).array())
             }
             else -> base64Url(id)
+        }
+    }
+
+    /**
+     * [item] with the first of [passkeys], and an item of its own for each further one: an entry
+     * holds a single passkey, as in KeePassXC.
+     */
+    fun attach(item: VaultItem, passkeys: List<Passkey>, now: Long): List<VaultItem> {
+        val first = passkeys.firstOrNull() ?: return listOf(item)
+        return listOf(Passkeys.withPasskey(item, first, now)) + passkeys.drop(1).map { passkey ->
+            val login = VaultItem(
+                type = ItemType.LOGIN,
+                title = item.title,
+                folderId = item.folderId,
+                fields = buildMap {
+                    if (passkey.username.isNotEmpty()) put("username", passkey.username)
+                    put("url", item.url ?: "https://${passkey.rpId}")
+                },
+                tags = item.tags,
+                createdAt = item.createdAt,
+                updatedAt = item.updatedAt,
+                passwordUpdatedAt = item.passwordUpdatedAt,
+            )
+            Passkeys.withPasskey(login, passkey, now)
         }
     }
 
