@@ -237,9 +237,9 @@ object BitwardenImport {
                     // Bitwarden FIDO2 passkey export
                     login.optJSONArray("fido2Credentials")?.optJSONObject(0)?.let { pk ->
                         val rpId = pk.optText("rpId").trim()
-                        val credId = pk.optText("credentialId").trim()
+                        val credId = ImportPasskeys.bitwardenCredentialId(pk.optText("credentialId"))
                         val keyValue = pk.optText("keyValue").trim()
-                        if (rpId.isNotEmpty() && credId.isNotEmpty() && keyValue.isNotEmpty()) {
+                        if (rpId.isNotEmpty() && credId != null && keyValue.isNotEmpty()) {
                             val pem = if (keyValue.startsWith("-----BEGIN")) keyValue else {
                                 runCatching {
                                     val der = runCatching { Base64.getUrlDecoder().decode(keyValue.trimEnd('=')) }.getOrNull()
@@ -251,8 +251,8 @@ object BitwardenImport {
                                 passkey = Passkey(
                                     rpId = rpId.lowercase(),
                                     username = pk.optText("userName").ifBlank { fields["username"].orEmpty() },
-                                    credentialId = credId.trimEnd('='),
-                                    userHandle = pk.optText("userHandle").trimEnd('='),
+                                    credentialId = credId,
+                                    userHandle = ImportPasskeys.base64Url(pk.optText("userHandle")).orEmpty(),
                                     privateKeyPem = pem,
                                 )
                             }

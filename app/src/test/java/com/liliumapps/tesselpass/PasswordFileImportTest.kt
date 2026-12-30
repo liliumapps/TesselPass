@@ -9,6 +9,7 @@ import com.liliumapps.tesselpass.transfer.importers.CsvImport
 import com.liliumapps.tesselpass.transfer.importers.FileImportState
 import com.liliumapps.tesselpass.transfer.importers.ImportFormat
 import com.liliumapps.tesselpass.transfer.importers.ImportFormatException
+import com.liliumapps.tesselpass.transfer.importers.ImportPasskeys
 import com.liliumapps.tesselpass.transfer.importers.ImportWrongPasswordException
 import com.liliumapps.tesselpass.transfer.importers.PasswordFileImport
 import org.junit.Assert.assertArrayEquals
@@ -95,7 +96,7 @@ class PasswordFileImportTest {
                   "login": {
                     "username": "alice", "password": "pw", "totp": "otpauth://totp/GitHub:alice?secret=JBSWY3DPEHPK3PXP",
                     "uris": [{"uri": "https://github.com"}, {"uri": "https://gist.github.com"}],
-                    "fido2Credentials": [{"rpId": "github.com", "credentialId": "Y3JlZA", "userHandle": "dXNlcg", "userName": "alice", "keyValue": "MIIB"}]
+                    "fido2Credentials": [{"rpId": "github.com", "credentialId": "00112233-4455-6677-8899-aabbccddeeff", "userHandle": "dXNlcg", "userName": "alice", "keyValue": "MIIB"}]
                   }
                 },
                 {
@@ -123,6 +124,8 @@ class PasswordFileImportTest {
         val pk = Passkeys.of(login)!!
         assertEquals("github.com", pk.rpId)
         assertEquals("alice", pk.username)
+        // Bitwarden writes the ID's 16 bytes as a GUID.
+        assertArrayEquals(ByteArray(16) { (it * 0x11).toByte() }, pk.credentialIdBytes)
 
         val card = parsed.items[1]
         assertEquals(ItemType.CARD, card.type)
@@ -380,6 +383,13 @@ class PasswordFileImportTest {
         val hotp = parsed.items.first { it.title == "HmacEntry" }
         assertEquals("GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ", hotp.totpSecret)
         assertEquals(4L, hotp.totpCounter)
+    }
+
+    @Test
+    fun bitwardenCredentialIdsBecomeBase64Url() {
+        assertEquals("ABEiM0RVZneImaq7zN3u_w", ImportPasskeys.bitwardenCredentialId("00112233-4455-6677-8899-AABBCCDDEEFF"))
+        assertEquals("-_8B", ImportPasskeys.bitwardenCredentialId("b64.-_8B"))
+        assertEquals(null, ImportPasskeys.bitwardenCredentialId("not an id!"))
     }
 
     private fun buildZip(vararg entries: Pair<String, ByteArray>): ByteArray {
