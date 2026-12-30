@@ -27,6 +27,11 @@ object CsvImport {
     /** What LastPass writes as the address of a secure note. */
     private const val LASTPASS_NOTE_URL = "http://sn"
 
+    private val secretWords = setOf(
+        "pin", "cvv", "cvc", "csc", "pass", "pwd", "password", "passcode", "passphrase", "passwort", "secret", "key", "token", "otp", "totp",
+        "seed", "mnemonic", "recovery", "backup", "security", "answer", "ssn", "iban", "cardnumber", "accountnumber", "routingnumber", "privatekey", "apikey",
+    )
+
     /** Noise columns from browser/manager CSVs that add clutter as custom fields. */
     private val ignoredExtraColumns = setOf(
         "httprealm", "formactionorigin", "guid", "timecreated", "timelastused", "timepasswordchanged",
@@ -163,11 +168,12 @@ object CsvImport {
                     v.lineSequence().forEach { line ->
                         val sep = line.indexOf(": ")
                         if (sep > 0) {
-                            customFields += CustomField(line.substring(0, sep).trim(), line.substring(sep + 2).trim())
+                            val label = line.substring(0, sep).trim()
+                            customFields += CustomField(label, line.substring(sep + 2).trim(), secret = looksSecret(label))
                         }
                     }
                 } else {
-                    customFields += CustomField(h, v)
+                    customFields += CustomField(h, v, secret = looksSecret(h))
                 }
             }
             if (totpRaw.isNotEmpty() && totp == null) {
@@ -203,6 +209,12 @@ object CsvImport {
             folders = folders.values.toList(),
             skipped = skipped,
         )
+    }
+
+    /** Whether a column of this name holds something to hide, such as "PIN", "cvv2" or "recovery_code". */
+    internal fun looksSecret(header: String): Boolean {
+        val words = header.replace(Regex("(?<=[a-z])(?=[A-Z])"), " ").lowercase().split(Regex("[^\\p{L}]+"))
+        return words.any { it in secretWords } || words.joinToString("").let { name -> secretWords.any { it.length > 4 && it in name } }
     }
 
     internal fun guessColumns(headers: List<String>): CsvColumnMap {

@@ -601,6 +601,13 @@ class PasswordFileImportTest {
         assertEquals(emptyList<Any>(), items[2].customFields)
     }
 
+    @Test
+    fun csvExtraColumnsWithSecretsAreHidden() {
+        val item = parse("name,url,username,password,PIN,cvv2,Recovery Codes,apiKey,Department,Shipping\nA,https://a.example,al,pw,1,2,3,4,5,6\n", "x.csv").items.single()
+        assertEquals(setOf("PIN", "cvv2", "Recovery Codes", "apiKey"), item.customFields.filter { it.secret }.map { it.label }.toSet())
+        assertEquals(setOf("Department", "Shipping"), item.customFields.filterNot { it.secret }.map { it.label }.toSet())
+    }
+
     private fun buildZip(vararg entries: Pair<String, ByteArray>): ByteArray {
         val out = ByteArrayOutputStream()
         ZipOutputStream(out).use { zos ->
