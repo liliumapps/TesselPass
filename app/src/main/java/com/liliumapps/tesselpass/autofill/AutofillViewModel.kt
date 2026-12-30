@@ -30,6 +30,7 @@ class AutofillViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.Eagerly, crypto.isUnlocked && repository.loaded.value)
 
     val items: StateFlow<List<VaultItem>> = repository.items
+    val isReadOnly: Boolean get() = repository.isReadOnly
     /** Null until DataStore emits the user's real preferences, avoiding frame-1 default races. */
     val loadedSettings: StateFlow<AppSettings?> = settingsRepository.settings.stateIn(viewModelScope, SharingStarted.Eagerly, null)
     val settings: StateFlow<AppSettings> = settingsRepository.settings.stateIn(viewModelScope, SharingStarted.Eagerly, AppSettings())

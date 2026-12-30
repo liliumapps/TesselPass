@@ -67,7 +67,7 @@ class TesselPassAutofillService : AutofillService() {
         val responses = AutofillResponses(this)
         val inlineRequest = if (settings.autofillInline) request.inlineSuggestionsRequest else null
         val inline = AutofillResponses.Inline(inlineRequest)
-        val saveInfo = if (settings.autofillOfferSave) responses.saveInfo(form) else null
+        val saveInfo = if (settings.autofillOfferSave && !repository.isReadOnly) responses.saveInfo(form) else null
 
         // One entry, locked or not: "Fill with Tessel Pass" opens the guided flow (unlock if
         // needed, then pick, suggestions first) and fills what's picked.
@@ -109,6 +109,8 @@ class TesselPassAutofillService : AutofillService() {
     }
 
     override fun onSaveRequest(request: SaveRequest, callback: SaveCallback) {
+        // Asked before the vault became read-only: there's nowhere to save it.
+        if (repository.isReadOnly) return callback.onSuccess()
         // The last context has what was typed (possibly inside a now-invisible container when
         // FLAG_SAVE_ON_ALL_VIEWS_INVISIBLE fires); earlier ones may hold a username from step 1
         // or the visible webDomain before the container hid.

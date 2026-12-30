@@ -191,7 +191,7 @@ class AutofillActivity : FragmentActivity() {
         val result: android.os.Parcelable = if (mode == Mode.PICK || mode == Mode.FILL_ITEM) {
             dataset
         } else {
-            FillResponse.Builder().addDataset(dataset).apply { responses.saveInfo(form)?.let(::setSaveInfo) }.build()
+            FillResponse.Builder().addDataset(dataset).apply { if (!viewModel.isReadOnly) responses.saveInfo(form)?.let(::setSaveInfo) }.build()
         }
         // A counter-based code works once: save the next counter before handing this one over.
         if (item.isHotp && (codeFilled || copyCodeAfterSeconds != null)) {
